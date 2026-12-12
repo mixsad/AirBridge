@@ -51,7 +51,7 @@ iPhone Air 只支持 eSIM，手上那张实体卡因为实名 / 一证五卡的�
 
 ### 1. 装到安卓手机
 
-从 [Releases](../../releases) 下载 APK，或自己构建：
+从 [Releases](https://github.com/mixsad/AirBridge/releases) 下载 APK，或自己构建：
 
 ```bash
 bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
