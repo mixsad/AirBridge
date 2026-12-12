@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirBridge</string>
+    <string name="notification_listener_label">AirBridge 通知转发</string>
+    <string name="channel_status">转发服务状态</string>
+    <string name="channel_status_desc">常驻通知，用于保持转发服务存活</string>
+    <string name="status_title">AirBridge 正在监听</string>
+    <string name="status_text_idle">短信 · 通知 · 来电</string>
+    <string name="status_text_pending">待发送 %1$d 条</string>
+</resources>

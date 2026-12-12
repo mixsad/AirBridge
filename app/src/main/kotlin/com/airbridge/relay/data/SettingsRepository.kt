@@ -1,0 +1,166 @@
+package com.airbridge.relay.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class ChannelConfig(
+    val id: String,
+    val enabled: Boolean = false,
+    val params: Map<String, String> = emptyMap()
+)
+
+@Serializable
+data class Rules(
+    /** 总开关：关掉后什么都不转发，但采集和队列保留。 */
+    val paused: Boolean = false,
+    val smsEnabled: Boolean = true,
+    val notificationEnabled: Boolean = false,
+    val callEnabled: Boolean = true,
+    /** MODE_BLACKLIST：转发除名单外的全部通知；MODE_WHITELIST：只转发名单内的通知 */
+    val notificationMode: String = MODE_BLACKLIST,
+    val notificationPackages: Set<String> = DEFAULT_PACKAGES,
+    val keywordInclude: List<String> = emptyList(),
+    val keywordExclude: List<String> = emptyList(),
+    val quietHoursEnabled: Boolean = false,
+    val quietStartMinute: Int = 23 * 60,
+    val quietEndMinute: Int = 7 * 60,
+    val onlyUrgentInQuietHours: Boolean = true,
+    val dedupeSeconds: Int = 30
+) {
+    companion object {
+        const val MODE_BLACKLIST = "BLACKLIST"
+        const val MODE_WHITELIST = "WHITELIST"
+
+        val DEFAULT_PACKAGES: Set<String> = setOf(
+            "com.airbridge.relay",
+            "com.android.systemui",
+            "com.android.settings",
+            "com.android.launcher3",
+            "com.miui.home",
+            "com.miui.securitycenter",
+            "com.hihonor.launcher",
+            "com.hihonor.systemmanager",
+            "com.huawei.systemmanager"
+        )
+    }
+}
+
+@Serializable
+data class CallForwardConfig(
+    val targetNumber: String = "",
+    val simSlot: Int = -1,
+    val mode: String = MODE_NO_ANSWER,
+    val scheduleEnabled: Boolean = false,
+    val scheduleOnMinute: Int = 8 * 60,
+    val scheduleOffMinute: Int = 22 * 60,
+    val lastMessage: String = ""
+) {
+    companion object {
+        const val MODE_ALWAYS = "ALWAYS"
+        const val MODE_NO_ANSWER = "NO_ANSWER"
+    }
+}
+
+class SettingsRepository(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    private val _revision = MutableStateFlow(0L)
+
+    /** 每次设置变更都会自增，界面据此重新读取。 */
+    val revision: StateFlow<Long> = _revision
+
+    var rules: Rules = read(KEY_RULES, Rules())
+        private set
+
+    var callForward: CallForwardConfig = read(KEY_CALL_FORWARD, CallForwardConfig())
+        private set
+
+    var channels: List<ChannelConfig> = read(KEY_CHANNELS, emptyList())
+        private set
+
+    var recentPackages: List<String> = read(KEY_RECENT_PACKAGES, emptyList())
+        private set
+
+    /** 应用最近一次成功设置的呼叫转移状态（用于定时任务和未接来电判断）。 */
+    var callForwardActive: Boolean = prefs.getBoolean(KEY_CALL_FORWARD_ACTIVE, false)
+        private set
+
+    /** 新手引导是否走过一遍。 */
+    var onboardingDone: Boolean = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        private set
+
+    fun setOnboardingDone(done: Boolean) {
+        if (onboardingDone == done) return
+        onboardingDone = done
+        prefs.edit().putBoolean(KEY_ONBOARDING_DONE, done).apply()
+        bump()
+    }
+
+    fun updateRules(block: (Rules) -> Rules) {
+        rules = block(rules)
+        write(KEY_RULES, rules)
+    }
+
+    fun updateCallForward(block: (CallForwardConfig) -> CallForwardConfig) {
+        callForward = block(callForward)
+        write(KEY_CALL_FORWARD, callForward)
+    }
+
+    fun channel(id: String): ChannelConfig = channels.firstOrNull { it.id == id } ?: ChannelConfig(id)
+
+    fun updateChannel(config: ChannelConfig) {
+        channels = channels.filterNot { it.id == config.id } + config
+        write(KEY_CHANNELS, channels)
+    }
+
+    fun noteRecentPackage(pkg: String) {
+        if (pkg in recentPackages) return
+        recentPackages = (listOf(pkg) + recentPackages).take(MAX_RECENT_PACKAGES)
+        write(KEY_RECENT_PACKAGES, recentPackages)
+    }
+
+    fun setCallForwardActive(active: Boolean) {
+        if (callForwardActive == active) return
+        callForwardActive = active
+        prefs.edit().putBoolean(KEY_CALL_FORWARD_ACTIVE, active).apply()
+        bump()
+    }
+
+    private inline fun <reified T> read(key: String, default: T): T =
+        prefs.getString(key, null)
+            ?.let { raw -> runCatching { json.decodeFromString<T>(raw) }.getOrNull() }
+            ?: default
+
+    private inline fun <reified T> write(key: String, value: T) {
+        prefs.edit().putString(key, json.encodeToString(value)).apply()
+        bump()
+    }
+
+    private fun bump() {
+        _revision.value = _revision.value + 1
+    }
+
+    private companion object {
+        const val PREFS = "airbridge"
+        const val KEY_RULES = "rules"
+        const val KEY_CALL_FORWARD = "call_forward"
+        const val KEY_CHANNELS = "channels"
+        const val KEY_RECENT_PACKAGES = "recent_packages"
+        const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"
+        const val KEY_ONBOARDING_DONE = "onboarding_done"
+        const val MAX_RECENT_PACKAGES = 60
+    }
+}

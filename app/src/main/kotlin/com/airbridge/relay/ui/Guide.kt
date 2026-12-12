@@ -1,0 +1,840 @@
+package com.airbridge.relay.ui
+
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.core.Relay
+import com.airbridge.relay.data.CallForwardConfig
+import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.send.BarkSender
+import com.airbridge.relay.send.SendResult
+import com.airbridge.relay.send.SenderRegistry
+import com.airbridge.relay.telephony.CallForwardingManager
+import com.airbridge.relay.util.Perms
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/* ---------- 状态模型 ---------- */
+
+enum class SetupStep(val title: String) {
+    WELCOME("欢迎"),
+    PERMISSIONS("基础权限"),
+    NOTIFICATION_ACCESS("通知使用权"),
+    BACKGROUND("后台放行"),
+    CHANNEL("推送通道"),
+    CALL_FORWARD("呼叫转移"),
+    DONE("完成")
+}
+
+data class SetupState(
+    val sms: Boolean,
+    val phone: Boolean,
+    val callLog: Boolean,
+    val callPhone: Boolean,
+    val postNotifications: Boolean,
+    val notificationListener: Boolean,
+    val battery: Boolean,
+    val channelReady: Boolean,
+    val callForwardReady: Boolean
+) {
+    fun done(step: SetupStep): Boolean = when (step) {
+        SetupStep.WELCOME, SetupStep.DONE -> true
+        SetupStep.PERMISSIONS -> sms && phone && callLog && callPhone && postNotifications
+        SetupStep.NOTIFICATION_ACCESS -> notificationListener
+        SetupStep.BACKGROUND -> battery
+        SetupStep.CHANNEL -> channelReady
+        SetupStep.CALL_FORWARD -> callForwardReady
+    }
+
+    /** 第一个还没做完的步骤；全部做完返回 null。 */
+    fun nextPending(): SetupStep? = SetupStep.entries.firstOrNull {
+        it != SetupStep.WELCOME && it != SetupStep.DONE && !done(it)
+    }
+}
+
+val ALL_PERMISSIONS = arrayOf(
+    Manifest.permission.RECEIVE_SMS,
+    Manifest.permission.READ_PHONE_STATE,
+    Manifest.permission.READ_CALL_LOG,
+    Manifest.permission.CALL_PHONE,
+    Manifest.permission.POST_NOTIFICATIONS
+)
+
+@Composable
+fun rememberSetupState(revision: Long, extraTick: Int = 0): SetupState {
+    val context = LocalContext.current
+    return remember(revision, extraTick) {
+        val snapshot = Perms.snapshot(context)
+        SetupState(
+            sms = snapshot.sms,
+            phone = snapshot.phone,
+            callLog = snapshot.callLog,
+            callPhone = snapshot.callPhone,
+            postNotifications = snapshot.postNotifications,
+            notificationListener = snapshot.notificationListener,
+            battery = snapshot.ignoreBatteryOptimizations,
+            channelReady = SenderRegistry.enabled(AppGraph.settings).isNotEmpty(),
+            callForwardReady = AppGraph.settings.callForward.targetNumber.isNotBlank()
+        )
+    }
+}
+
+/* ---------- 引导页 ---------- */
+
+@Composable
+fun GuideScreen(onFinish: () -> Unit) {
+    val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
+    val resumeTick = rememberResumeTick()
+    var permissionTick by remember { mutableIntStateOf(0) }
+    val state = rememberSetupState(revision, resumeTick + permissionTick)
+
+    val steps = SetupStep.entries
+    var step by rememberSaveable { mutableStateOf(SetupStep.WELCOME) }
+    val index = steps.indexOf(step)
+
+    // 通道测试失败时不让"下一步"变成主按钮，避免测试没通过就糊里糊涂往下走
+    var channelTestOk by rememberSaveable { mutableStateOf<Boolean?>(null) }
+
+    // 权限弹窗的按钮在屏幕底部，和向导底部按钮几乎重合。连点"允许"时，
+    // 弹窗切换的空隙里点击会落到我们的按钮上，所以这段时间一律不响应。
+    var permissionInFlight by remember { mutableStateOf(false) }
+    var guardUntil by remember { mutableLongStateOf(0L) }
+
+    // 每次前进后按钮冷却一小段时间并置灰：防止连点一口气走完，
+    // 也让用户看得出现在还不能点。
+    var cooling by remember { mutableStateOf(false) }
+    LaunchedEffect(cooling) {
+        if (cooling) {
+            delay(ADVANCE_COOLDOWN_MILLIS)
+            cooling = false
+        }
+    }
+
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        permissionTick++
+        permissionInFlight = false
+        guardUntil = System.currentTimeMillis() + PERMISSION_COOLDOWN_MILLIS
+    }
+
+    fun requestPermissions() {
+        if (permissionInFlight || System.currentTimeMillis() < guardUntil) return
+        permissionInFlight = true
+        launcher.launch(ALL_PERMISSIONS)
+    }
+
+    fun advance() {
+        if (permissionInFlight || cooling || System.currentTimeMillis() < guardUntil) return
+        guardUntil = System.currentTimeMillis() + ADVANCE_COOLDOWN_MILLIS
+        cooling = true
+        // 用调用时的当前步骤算下一步，不依赖组合时算出来的序号
+        val nextIndex = steps.indexOf(step) + 1
+        if (nextIndex < steps.size) step = steps[nextIndex] else onFinish()
+    }
+
+    GlassScaffold { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 20.dp)
+        ) {
+            GuideHeader(
+                index = index,
+                total = steps.size,
+                title = step.title,
+                onBack = {
+                    val current = steps.indexOf(step)
+                    if (current > 0) step = steps[current - 1]
+                }
+            )
+
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    (fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 5 }) togetherWith
+                        (fadeOut(tween(200)) + slideOutHorizontally(tween(260)) { -it / 5 })
+                },
+                modifier = Modifier.weight(1f),
+                label = "step"
+            ) { current ->
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    when (current) {
+                        SetupStep.WELCOME -> WelcomeStep()
+                        SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
+                        SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
+                        SetupStep.BACKGROUND -> BackgroundStep(state)
+                        SetupStep.CHANNEL -> ChannelStep(onTestResult = { channelTestOk = it })
+                        SetupStep.CALL_FORWARD -> CallForwardStep()
+                        SetupStep.DONE -> DoneStep(state)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+
+            GuideFooter(
+                step = step,
+                done = state.done(step) && !(step == SetupStep.CHANNEL && channelTestOk == false),
+                enabled = !permissionInFlight && !cooling,
+                onNext = ::advance
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Unit) {
+    Column(Modifier.padding(top = 8.dp, bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                        .bounceClick(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "上一步",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column {
+                Text(
+                    "第 ${index + 1} 步 / 共 $total 步",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(title, style = MaterialTheme.typography.titleLarge)
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(total) { i ->
+                val strength by animateFloatAsState(
+                    targetValue = if (i <= index) 1f else 0.22f,
+                    animationSpec = tween(320),
+                    label = "segment"
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(SystemBlue.copy(alpha = strength))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideFooter(step: SetupStep, done: Boolean, enabled: Boolean, onNext: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        when {
+            step == SetupStep.WELCOME -> GlassButton(
+                text = "开始设置",
+                onClick = onNext,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                scaleOnPress = false,
+                triggerOnPress = true,
+                icon = Icons.Rounded.AutoAwesome
+            )
+
+            step == SetupStep.DONE -> GlassButton(
+                text = "进入应用",
+                onClick = onNext,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                scaleOnPress = false,
+                triggerOnPress = true,
+                icon = Icons.Rounded.Check
+            )
+
+            done -> GlassButton(
+                text = "下一步",
+                onClick = onNext,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+                scaleOnPress = false,
+                triggerOnPress = true,
+                icon = Icons.AutoMirrored.Rounded.ArrowForward
+            )
+
+            else -> {
+                GlassButton(
+                    text = "跳过，稍后再说",
+                    onClick = onNext,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                    scaleOnPress = false,
+                    triggerOnPress = true,
+                    primary = false
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "这一项还没完成，可以先进应用，之后在「状态」页继续。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/* ---------- 各步内容 ---------- */
+
+@Composable
+private fun WelcomeStep() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(16.dp))
+        Box(
+            Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(SystemBlue, SystemCyan))),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.SwapHoriz,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(48.dp)
+            )
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            "让这台安卓机替你收短信",
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "短信、验证码、通知和来电都会转到你的 iPhone。接下来 6 步，大约 3 分钟。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(26.dp))
+    }
+
+    FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻推送到 iPhone，验证码自动进剪贴板")
+    FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
+    FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，这台安卓机关机也能转")
+}
+
+@Composable
+private fun FeatureRow(icon: ImageVector, title: String, body: String) {
+    GlassTile {
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(SystemBlue.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionsStep(
+    state: SetupState,
+    busy: Boolean,
+    onRequest: () -> Unit
+) {
+    GlassCard {
+        Text("先给 5 个权限", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "这些权限只用来读短信、识别来电和设置呼叫转移，数据不会上传到任何地方。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(14.dp))
+        PermRow("短信", "接收短信", state.sms)
+        PermRow("电话状态", "知道有电话打进来", state.phone)
+        PermRow("通话记录", "读来电号码", state.callLog)
+        PermRow("拨打电话", "设置呼叫转移", state.callPhone)
+        PermRow("通知", "显示常驻通知", state.postNotifications)
+        Spacer(Modifier.height(14.dp))
+        GlassButton(
+            text = if (busy) "正在等待系统授权…" else "一键授予",
+            onClick = onRequest,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            icon = Icons.Rounded.Shield
+        )
+    }
+}
+
+@Composable
+private fun PermRow(title: String, description: String, granted: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StatusDot(if (granted) SystemGreen else SystemOrange)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            if (granted) "已授予" else "未授予",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (granted) SystemGreen else SystemOrange
+        )
+    }
+}
+
+@Composable
+private fun NotificationAccessStep(state: SetupState) {
+    val context = LocalContext.current
+    GlassCard {
+        Text("打开通知使用权", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "有了它，这台手机才能读到其他 App 的通知。它同时是来电号码的备用来源，" +
+                "系统电话应用不给号码时靠它补上。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        GlassButton(
+            text = "去系统设置开启",
+            onClick = { Perms.openNotificationListenerSettings(context) },
+            modifier = Modifier.fillMaxWidth(),
+            icon = Icons.Rounded.OpenInNew
+        )
+        Spacer(Modifier.height(12.dp))
+        StatusLine(state.notificationListener, "已经开启", "还没开启，从设置里回来后会刷新")
+    }
+}
+
+@Composable
+private fun BackgroundStep(state: SetupState) {
+    val context = LocalContext.current
+    GlassCard {
+        Text("别让系统杀掉它", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "小米和荣耀会清理后台。这几项不放行，锁屏后转发就会中断，这是整个方案最脆弱的一环。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        ActionRow(
+            icon = Icons.Rounded.BatteryChargingFull,
+            title = "忽略电池优化",
+            description = "允许后台持续运行",
+            done = state.battery,
+            onClick = { Perms.requestIgnoreBatteryOptimizations(context) }
+        )
+        Spacer(Modifier.height(10.dp))
+        ActionRow(
+            icon = Icons.Rounded.Shield,
+            title = "自启动 / 启动管理",
+            description = "重启后自动恢复",
+            done = null,
+            onClick = { Perms.openAutoStart(context) }
+        )
+        Spacer(Modifier.height(10.dp))
+        ActionRow(
+            icon = Icons.Rounded.Tune,
+            title = "厂商省电策略",
+            description = "小米 / 荣耀自己的后台限制",
+            done = null,
+            onClick = { Perms.openAppDetails(context) }
+        )
+        Spacer(Modifier.height(12.dp))
+        TipRow(
+            "小米：应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制。" +
+                "荣耀：设置 → 应用 → 应用启动 → AirBridge → 允许后台活动、关闭自动管理。"
+        )
+    }
+}
+
+@Composable
+private fun ActionRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    done: Boolean?,
+    onClick: () -> Unit
+) {
+    GlassTile(onClick = onClick) {
+        Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (done == true) {
+            Text("已完成", style = MaterialTheme.typography.labelMedium, color = SystemGreen)
+        } else {
+            Text("去设置", style = MaterialTheme.typography.labelMedium, color = SystemBlue)
+        }
+    }
+}
+
+@Composable
+private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val initial = remember { AppGraph.settings.channel("bark") }
+
+    var key by remember { mutableStateOf(initial.params["device_key"].orEmpty()) }
+    var server by remember { mutableStateOf(initial.params["server"].orEmpty()) }
+    var busy by remember { mutableStateOf(false) }
+    var resultOk by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var extracted by remember { mutableStateOf(false) }
+    val barkGuide = remember { BarkSender().guide().take(3) }
+
+    GlassCard {
+        Text("先配一个推送通道", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "推荐 Bark，三步就能配好：",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        barkGuide.forEachIndexed { index, step -> GuideStepRow(index + 1, step) }
+        Spacer(Modifier.height(12.dp))
+        GlassTextField(
+            value = key,
+            onValueChange = {
+                // 输入过程中一律不动，保存或测试时才清洗，避免逐字输入到一半被拆掉
+                key = it
+                extracted = false
+                onTestResult(null)
+            },
+            label = "Device Key",
+            hint = "Bark 首页那串字符",
+            secret = true
+        )
+        if (extracted) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "已从粘贴的推送地址里取出 Device Key",
+                style = MaterialTheme.typography.bodySmall,
+                color = SystemBlue
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        GlassTextField(
+            value = server,
+            onValueChange = { server = it },
+            label = "服务器地址（可选）",
+            hint = "默认 https://api.day.app"
+        )
+        Spacer(Modifier.height(14.dp))
+        GlassButton(
+            text = if (busy) "发送中…" else "保存并测试",
+            onClick = {
+                // 粘贴整条推送地址时，只取中间的 Key，并回填到输入框
+                val deviceKey = BarkSender.extractKey(key)
+                extracted = deviceKey != key.trim()
+                key = deviceKey
+                val params = buildMap {
+                    put("device_key", deviceKey)
+                    if (server.isNotBlank()) put("server", server.trim())
+                }
+                val config = ChannelConfig("bark", enabled = true, params = params)
+                AppGraph.settings.updateChannel(config)
+                busy = true
+                message = null
+                scope.launch {
+                    val result = BarkSender().send(context, testEvent(), config)
+                    busy = false
+                    resultOk = result is SendResult.Ok
+                    onTestResult(resultOk)
+                    message = when (result) {
+                        is SendResult.Ok -> "发送成功，去 iPhone 上看看。"
+                        is SendResult.Err -> "发送失败：${result.message}"
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = key.isNotBlank() && !busy,
+            icon = Icons.AutoMirrored.Rounded.Send
+        )
+        message?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (resultOk) SystemGreen else MaterialTheme.colorScheme.error
+            )
+        }
+    }
+
+    GlassCard {
+        Text("其他通道", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "飞书、企业微信、钉钉、Telegram、ntfy、邮箱、自定义 Webhook 都可以，进应用后在「通道」页配置。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CallForwardStep() {
+    val context = LocalContext.current
+    val initial = remember { AppGraph.settings.callForward }
+
+    var number by remember { mutableStateOf(initial.targetNumber) }
+    var mode by remember { mutableStateOf(initial.mode) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    GlassCard {
+        Text("把电话转给 iPhone", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "用的是运营商呼叫转移，网络侧完成，这台安卓机关机也能转。转移产生的通话按运营商规则计费。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(14.dp))
+        GlassTextField(
+            value = number,
+            onValueChange = { number = it },
+            label = "iPhone 的号码",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+        )
+        Spacer(Modifier.height(14.dp))
+        Text("转移方式", style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassChip(
+                text = "无应答（推荐）",
+                selected = mode == CallForwardConfig.MODE_NO_ANSWER,
+                onClick = { mode = CallForwardConfig.MODE_NO_ANSWER }
+            )
+            GlassChip(
+                text = "无条件",
+                selected = mode == CallForwardConfig.MODE_ALWAYS,
+                onClick = { mode = CallForwardConfig.MODE_ALWAYS }
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (mode == CallForwardConfig.MODE_NO_ANSWER) {
+                "这台手机先响铃并推送来电，没人接再转给 iPhone。"
+            } else {
+                "iPhone 立即响铃，这台手机不响，也拿不到来电号码。"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(14.dp))
+        GlassButton(
+            text = if (busy) "执行中…" else "开通呼叫转移",
+            onClick = {
+                val target = number.trim()
+                if (target.isBlank()) {
+                    message = "先填 iPhone 的号码"
+                    return@GlassButton
+                }
+                AppGraph.settings.updateCallForward { it.copy(targetNumber = target, mode = mode) }
+                val mmi = CallForwardingManager.mmi(CallForwardingManager.Action.ACTIVATE, mode, target)
+                busy = true
+                message = "正在执行 $mmi …"
+                CallForwardingManager.execute(context, initial.simSlot, mmi) { outcome ->
+                    busy = false
+                    message = outcome.message
+                    if (!outcome.failed) AppGraph.settings.setCallForwardActive(true)
+                    AppGraph.settings.updateCallForward { it.copy(lastMessage = outcome.message) }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = number.isNotBlank() && !busy,
+            icon = Icons.Rounded.Call
+        )
+        Spacer(Modifier.height(10.dp))
+        GlassButton(
+            text = if (busy) "正在关闭…" else "关闭呼叫转移",
+            onClick = {
+                busy = true
+                message = "正在依次关闭无条件 / 无应答 / 遇忙 / 不可及 …"
+                CallForwardingManager.cancelAll(context, initial.simSlot) { outcome ->
+                    busy = false
+                    message = outcome.message
+                    if (!outcome.failed) AppGraph.settings.setCallForwardActive(false)
+                    AppGraph.settings.updateCallForward { it.copy(lastMessage = outcome.message) }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            primary = false,
+            icon = Icons.Rounded.CallEnd
+        )
+        message?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(it, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun DoneStep(state: SetupState) {
+    val context = LocalContext.current
+    GlassCard {
+        Text("设置完成", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text("下面是当前状态。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(14.dp))
+        SummaryRow("短信转发", state.sms)
+        SummaryRow("通知转发", state.notificationListener)
+        SummaryRow("推送通道", state.channelReady)
+        SummaryRow("呼叫转移", state.callForwardReady)
+        Spacer(Modifier.height(16.dp))
+        GlassButton(
+            text = "发一条测试推送",
+            onClick = { Relay.submit(context, testEvent()) },
+            modifier = Modifier.fillMaxWidth(),
+            primary = false,
+            icon = Icons.Rounded.Bolt
+        )
+    }
+}
+
+@Composable
+private fun SummaryRow(title: String, ok: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        StatusDot(if (ok) SystemGreen else SystemOrange)
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(
+            if (ok) "已就绪" else "未完成",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (ok) SystemGreen else SystemOrange
+        )
+    }
+}
+
+@Composable
+private fun StatusLine(ok: Boolean, okText: String, pendingText: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StatusDot(if (ok) SystemGreen else SystemOrange)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            if (ok) okText else pendingText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private const val PERMISSION_COOLDOWN_MILLIS = 1_500L
+private const val ADVANCE_COOLDOWN_MILLIS = 900L

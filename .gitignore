@@ -1,0 +1,19 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 本机路径，不入库
+local.properties
+
+# 构建产物（可随时重建）
+dist/
+
+# 签名文件
+*.keystore
+*.jks
