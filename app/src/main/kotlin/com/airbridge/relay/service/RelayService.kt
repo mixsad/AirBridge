@@ -17,8 +17,10 @@ import com.airbridge.relay.AirBridgeApp
 import com.airbridge.relay.MainActivity
 import com.airbridge.relay.R
 import com.airbridge.relay.collect.CallCollector
+import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.data.AppDatabase
+import com.airbridge.relay.receive.NtfyReceiver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,7 +49,7 @@ class RelayService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForegroundCompat()
-        CallCollector.start(this)
+        applyMode()
 
         ContextCompat.registerReceiver(
             this,
@@ -67,6 +69,13 @@ class RelayService : Service() {
             }
         }
         scope.launch {
+            // 接收端联机状态变化时刷新常驻通知上的文案
+            NtfyReceiver.state.collect {
+                getSystemService(NotificationManager::class.java)
+                    ?.notify(NOTIFICATION_ID, buildNotification())
+            }
+        }
+        scope.launch {
             while (isActive) {
                 delay(FLUSH_INTERVAL_MILLIS)
                 MessageQueue.flush(this@RelayService)
@@ -76,14 +85,28 @@ class RelayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForegroundCompat()
+        // 用户在设置里切换了模式，或者改了接收端配置，这里重新对齐
+        applyMode()
         return START_STICKY
     }
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenReceiver) }
         CallCollector.stop(this)
+        NtfyReceiver.stop()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** 发送端跑采集 + 来电监听；接收端只维持 ntfy 连接，不碰本机短信和通话。 */
+    private fun applyMode() {
+        if (AppGraph.settings.receiver.enabled) {
+            CallCollector.stop(this)
+            NtfyReceiver.apply(this)
+        } else {
+            NtfyReceiver.stop()
+            CallCollector.start(this)
+        }
     }
 
     private fun startForegroundCompat() {
@@ -102,7 +125,16 @@ class RelayService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val text = if (pendingCount > 0) {
+        val text = if (AppGraph.settings.receiver.enabled) {
+            when (NtfyReceiver.state.value) {
+                is NtfyReceiver.State.Connected -> getString(R.string.status_text_receiving)
+                is NtfyReceiver.State.Unconfigured ->
+                    getString(R.string.status_text_receive_unconfigured)
+                is NtfyReceiver.State.Connecting ->
+                    getString(R.string.status_text_receive_connecting)
+                else -> getString(R.string.status_text_receive_offline)
+            }
+        } else if (pendingCount > 0) {
             getString(R.string.status_text_pending, pendingCount)
         } else {
             getString(R.string.status_text_idle)

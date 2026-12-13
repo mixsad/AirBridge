@@ -10,7 +10,7 @@ class NtfySender : Sender {
 
     override val id = "ntfy"
     override val displayName = "ntfy"
-    override val description = "ntfy.sh 或自建 ntfy 服务"
+    override val description = "ntfy.sh 或自建服务；安卓接收端用 AirBridge 自带的接收模式"
 
     override fun params() = listOf(
         ParamSpec("server", "服务器地址", "默认 https://ntfy.sh"),
@@ -19,9 +19,13 @@ class NtfySender : Sender {
     )
 
     override fun guide() = listOf(
-        GuideStep("在 iPhone 的 App Store 装 ntfy。", "官方文档", "https://docs.ntfy.sh/"),
+        GuideStep(
+            "接收端是 iPhone：在 App Store 装 ntfy，或在 F-Droid 装。",
+            "官方文档",
+            "https://docs.ntfy.sh/"
+        ),
+        GuideStep("接收端是安卓：在 AirBridge 的「接收」页填同一台服务器和同一个主题，打开接收模式，不用另装 ntfy。"),
         GuideStep("想一个别人猜不到的主题名，填到「Topic」，比如 my-airbridge-7x9k2。"),
-        GuideStep("在 iPhone 的 ntfy 里点添加订阅，填同一个主题名。"),
         GuideStep("官方服务器是 https://ntfy.sh；自己搭的话在「服务器地址」填你的地址。")
     )
 
@@ -33,10 +37,18 @@ class NtfySender : Sender {
         val token = config.params["token"].orEmpty()
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
 
+        // 类型标签让 AirBridge 接收端知道这是短信、通知还是来电；
+        // 普通 ntfy 客户端会把它当普通标签显示，不影响阅读。
+        val tags = buildList {
+            add("airbridge")
+            add(event.type.wire)
+            if (urgent) add("rotating_light")
+        }
+
         val headers = buildMap {
             put("Title", event.title)
             put("Priority", if (urgent) "4" else "3")
-            put("Tags", if (urgent) "rotating_light" else "iphone")
+            put("Tags", tags.joinToString(","))
             if (token.isNotBlank()) put("Authorization", "Bearer $token")
         }
 

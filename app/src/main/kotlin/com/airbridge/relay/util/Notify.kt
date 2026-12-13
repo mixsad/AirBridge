@@ -8,11 +8,15 @@ import androidx.core.app.NotificationManagerCompat
 import com.airbridge.relay.AirBridgeApp
 import com.airbridge.relay.MainActivity
 import com.airbridge.relay.R
+import com.airbridge.relay.core.EventType
+import com.airbridge.relay.receive.CopyCodeReceiver
 
-/** 消息发不出去时在手机上提醒，避免"悄无声息地不转发"。 */
+/** 消息发不出去时在手机上提醒，避免"悄无声息地不转发"；接收端收到消息时也走这里。 */
 object Notify {
 
     private const val ID_STUCK = 1002
+    private const val ID_INBOX_BASE = 10_000
+    private const val GROUP_INBOX = "airbridge_inbox"
 
     fun stuck(context: Context, pending: Int, error: String?) {
         val open = PendingIntent.getActivity(
@@ -38,6 +42,60 @@ object Notify {
             .setOnlyAlertOnce(true)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(ID_STUCK, notification) }
+    }
+
+    /**
+     * 接收端收到一条消息：弹本地通知（高优先级，锁屏也会亮屏提示）。
+     * 识别出验证码时附带「复制验证码」按钮。
+     */
+    fun received(
+        context: Context,
+        id: Long,
+        type: EventType,
+        title: String,
+        body: String,
+        code: String?
+    ) {
+        val notificationId = ID_INBOX_BASE + id.toInt()
+        val open = PendingIntent.getActivity(
+            context,
+            notificationId,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val category = when (type) {
+            EventType.CALL, EventType.MISSED_CALL -> NotificationCompat.CATEGORY_CALL
+            EventType.SMS -> NotificationCompat.CATEGORY_MESSAGE
+            else -> NotificationCompat.CATEGORY_MESSAGE
+        }
+
+        val builder = NotificationCompat.Builder(context, AirBridgeApp.CHANNEL_INBOX)
+            .setSmallIcon(R.drawable.ic_stat_relay)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(category)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(GROUP_INBOX)
+            .setAutoCancel(true)
+            .setWhen(System.currentTimeMillis())
+            .setContentIntent(open)
+
+        code?.let { value ->
+            val copy = PendingIntent.getBroadcast(
+                context,
+                notificationId,
+                Intent(context, CopyCodeReceiver::class.java)
+                    .putExtra(CopyCodeReceiver.EXTRA_CODE, value)
+                    .putExtra(CopyCodeReceiver.EXTRA_NOTIFICATION_ID, notificationId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, "复制验证码", copy)
+        }
+
+        // Android 13+ 没给通知权限时这里会静默失败，页面里会提示去授权
+        runCatching { NotificationManagerCompat.from(context).notify(notificationId, builder.build()) }
     }
 
     fun clear(context: Context) {

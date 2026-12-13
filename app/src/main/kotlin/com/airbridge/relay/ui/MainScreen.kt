@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,9 +58,10 @@ import kotlin.math.roundToInt
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("状态", Icons.Rounded.Dashboard),
+    RECEIVER("接收", Icons.Rounded.Inbox),
     CHANNELS("通道", Icons.AutoMirrored.Rounded.Send),
     RULES("规则", Icons.Rounded.Tune),
-    CALL_FORWARD("呼叫转移", Icons.Rounded.Call),
+    CALL_FORWARD("转移", Icons.Rounded.Call),
     LOGS("日志", Icons.AutoMirrored.Rounded.List)
 }
 
@@ -73,7 +75,10 @@ fun MainScreen() {
         return
     }
 
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var tab by rememberSaveable {
+        // 只做接收端的手机上，打开 App 直接进接收页
+        mutableStateOf(if (AppGraph.settings.receiver.enabled) Tab.RECEIVER else Tab.HOME)
+    }
 
     GlassScaffold(
         bottomBar = { GlassTabBar(selected = tab, onSelect = { tab = it }) }
@@ -86,6 +91,7 @@ fun MainScreen() {
         ) { current ->
             when (current) {
                 Tab.HOME -> HomeScreen(revision) { tab = it }
+                Tab.RECEIVER -> ReceiverScreen(revision)
                 Tab.CHANNELS -> ChannelsScreen(revision)
                 Tab.RULES -> RulesScreen(revision)
                 Tab.CALL_FORWARD -> CallForwardScreen(revision)

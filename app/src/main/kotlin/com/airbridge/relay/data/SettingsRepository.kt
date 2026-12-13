@@ -51,6 +51,28 @@ data class Rules(
     }
 }
 
+/**
+ * 接收端配置。
+ *
+ * 打开 [enabled] 后这台手机变成接收端：不再采集本机短信 / 通知 / 来电，
+ * 而是订阅 ntfy 主题，把另一台 AirBridge 推过来的消息弹成本地通知。
+ * 服务器、主题、token 与发送通道里的 ntfy 是各自独立的一份。
+ */
+@Serializable
+data class ReceiverConfig(
+    val enabled: Boolean = false,
+    val server: String = "https://ntfy.sh",
+    val topic: String = "",
+    val token: String = ""
+) {
+    /** 主题名相当于密码，按 ntfy 的规则只保留字母、数字、下划线和连字符。 */
+    fun normalized(): ReceiverConfig = copy(
+        server = server.trim().ifBlank { "https://ntfy.sh" }.trimEnd('/'),
+        topic = topic.trim().replace(Regex("[^A-Za-z0-9_-]+"), "-").trim('-'),
+        token = token.trim()
+    )
+}
+
 @Serializable
 data class CallForwardConfig(
     val targetNumber: String = "",
@@ -88,6 +110,9 @@ class SettingsRepository(context: Context) {
     var callForward: CallForwardConfig = read(KEY_CALL_FORWARD, CallForwardConfig())
         private set
 
+    var receiver: ReceiverConfig = read(KEY_RECEIVER, ReceiverConfig())
+        private set
+
     var channels: List<ChannelConfig> = read(KEY_CHANNELS, emptyList())
         private set
 
@@ -117,6 +142,11 @@ class SettingsRepository(context: Context) {
     fun updateCallForward(block: (CallForwardConfig) -> CallForwardConfig) {
         callForward = block(callForward)
         write(KEY_CALL_FORWARD, callForward)
+    }
+
+    fun updateReceiver(block: (ReceiverConfig) -> ReceiverConfig) {
+        receiver = block(receiver).normalized()
+        write(KEY_RECEIVER, receiver)
     }
 
     fun channel(id: String): ChannelConfig = channels.firstOrNull { it.id == id } ?: ChannelConfig(id)
@@ -157,6 +187,7 @@ class SettingsRepository(context: Context) {
         const val PREFS = "airbridge"
         const val KEY_RULES = "rules"
         const val KEY_CALL_FORWARD = "call_forward"
+        const val KEY_RECEIVER = "receiver"
         const val KEY_CHANNELS = "channels"
         const val KEY_RECENT_PACKAGES = "recent_packages"
         const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"

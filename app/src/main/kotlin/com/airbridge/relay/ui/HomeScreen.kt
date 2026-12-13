@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -53,6 +54,7 @@ import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.Rules
+import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.telephony.CallForwardingManager
 import com.airbridge.relay.util.Perms
@@ -70,6 +72,10 @@ enum class InfoTopic(val title: String, val body: String) {
     NOTIFICATION_LISTENER(
         "通知使用权",
         "读取其他 App 的通知，同时也是系统电话应用不给号码时的备用来源。"
+    ),
+    POST_NOTIFICATIONS(
+        "通知权限",
+        "接收端靠它把收到的消息弹到通知栏。没有这个权限，界面里能看到记录，但手机不会亮屏提醒。"
     ),
     PHONE(
         "电话权限",
@@ -91,6 +97,8 @@ fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit) {
     val status = remember(resumeTick, revision, permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(revision, resumeTick + permissionTick)
     val rules = remember(revision) { AppGraph.settings.rules }
+    val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
+    val receiverState by NtfyReceiver.state.collectAsStateWithLifecycle()
     val pending by remember { AppDatabase.get(context).messageDao().pendingCount() }
         .collectAsStateWithLifecycle(initialValue = 0)
 
@@ -118,20 +126,52 @@ fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { EnterFade(0) { HeroCard(status.serviceRunning, pending, rules.paused) } }
-        item { EnterFade(1) { NextStepCard(state, onNavigate, permissionInFlight, ::requestPermissions) } }
-        item { EnterFade(2) { ToggleCard(rules) } }
-        item { EnterFade(3) { CallForwardCard(revision) { onNavigate(Tab.CALL_FORWARD) } } }
-        item { EnterFade(4) { QuickActionCard(onNavigate) } }
-        item { EnterFade(5) { HealthCard(status, ::requestPermissions) { info = it } } }
+        item { EnterFade(0) { HeroCard(status.serviceRunning, pending, rules.paused, receiverMode, receiverState) } }
+        if (!receiverMode) {
+            item { EnterFade(1) { NextStepCard(state, onNavigate, permissionInFlight, ::requestPermissions) } }
+            item { EnterFade(2) { ToggleCard(rules) } }
+            item { EnterFade(3) { CallForwardCard(revision) { onNavigate(Tab.CALL_FORWARD) } } }
+        }
+        item { EnterFade(4) { QuickActionCard(onNavigate, receiverMode) } }
+        item { EnterFade(5) { HealthCard(status, receiverMode, ::requestPermissions) { info = it } } }
     }
 
     info?.let { topic -> InfoSheet(topic.title, topic.body) { info = null } }
 }
 
 @Composable
-private fun HeroCard(running: Boolean, pending: Int, paused: Boolean) {
+private fun HeroCard(
+    running: Boolean,
+    pending: Int,
+    paused: Boolean,
+    receiverMode: Boolean,
+    receiverState: NtfyReceiver.State
+) {
     val context = LocalContext.current
+    val connected = receiverState is NtfyReceiver.State.Connected
+
+    val title = when {
+        !running -> "服务没启动"
+        receiverMode && connected -> "正在接收"
+        receiverMode -> "接收端未连接"
+        paused -> "已暂停转发"
+        else -> "正在监听"
+    }
+    val subtitle = when {
+        !running -> "点下面的按钮把它拉起来"
+        receiverMode && connected -> "短信 · 通知 · 来电，来自另一台手机"
+        receiverMode -> "到「接收」页检查服务器和主题"
+        paused -> "服务在跑，但消息不往外发"
+        pending > 0 -> "有 $pending 条待发送"
+        else -> "短信 · 通知 · 来电"
+    }
+    val dotColor = when {
+        !running -> SystemOrange
+        receiverMode -> if (connected) SystemGreen else SystemOrange
+        paused -> SystemOrange
+        else -> SystemGreen
+    }
+
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -142,7 +182,7 @@ private fun HeroCard(running: Boolean, pending: Int, paused: Boolean) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Rounded.SwapHoriz,
+                    if (receiverMode) Icons.Rounded.Inbox else Icons.Rounded.SwapHoriz,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
@@ -151,32 +191,13 @@ private fun HeroCard(running: Boolean, pending: Int, paused: Boolean) {
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusDot(
-                        when {
-                            !running -> SystemOrange
-                            paused -> SystemOrange
-                            else -> SystemGreen
-                        },
-                        pulsing = running && !paused
-                    )
+                    StatusDot(dotColor, pulsing = running && !paused && (!receiverMode || connected))
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        when {
-                            !running -> "服务没启动"
-                            paused -> "已暂停转发"
-                            else -> "正在监听"
-                        },
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Text(title, style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    when {
-                        !running -> "点下面的按钮把它拉起来"
-                        paused -> "服务在跑，但消息不往外发"
-                        pending > 0 -> "有 $pending 条待发送"
-                        else -> "短信 · 通知 · 来电"
-                    },
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -188,6 +209,15 @@ private fun HeroCard(running: Boolean, pending: Int, paused: Boolean) {
                 text = "启动服务",
                 onClick = { RelayService.start(context) },
                 modifier = Modifier.fillMaxWidth()
+            )
+        } else if (receiverMode) {
+            Spacer(Modifier.height(14.dp))
+            GlassButton(
+                text = "重新连接",
+                onClick = { NtfyReceiver.apply(context) },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+                icon = Icons.Rounded.Refresh
             )
         } else {
             Spacer(Modifier.height(14.dp))
@@ -398,21 +428,29 @@ private fun ToggleRow(
 }
 
 @Composable
-private fun QuickActionCard(onNavigate: (Tab) -> Unit) {
+private fun QuickActionCard(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
     val context = LocalContext.current
     GlassCard {
         Text("快捷操作", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(12.dp))
-        QuickTile(Icons.Rounded.Bolt, "发一条测试推送", "确认 iPhone 能收到") {
-            Relay.submit(context, testEvent())
+        if (receiverMode) {
+            QuickTile(Icons.Rounded.Inbox, "接收记录", "看收到的消息和验证码") {
+                onNavigate(Tab.RECEIVER)
+            }
+        } else {
+            QuickTile(Icons.Rounded.Bolt, "发一条测试推送", "确认另一台手机能收到") {
+                Relay.submit(context, testEvent())
+            }
         }
         Spacer(Modifier.height(10.dp))
         QuickTile(Icons.AutoMirrored.Rounded.List, "转发记录", "看每条消息的状态和错误") {
             onNavigate(Tab.LOGS)
         }
-        Spacer(Modifier.height(10.dp))
-        QuickTile(Icons.Rounded.Refresh, "重新走一遍引导", "从头检查权限、通道和呼叫转移") {
-            AppGraph.settings.setOnboardingDone(false)
+        if (!receiverMode) {
+            Spacer(Modifier.height(10.dp))
+            QuickTile(Icons.Rounded.Refresh, "重新走一遍引导", "从头检查权限、通道和呼叫转移") {
+                AppGraph.settings.setOnboardingDone(false)
+            }
         }
     }
 }
@@ -447,6 +485,7 @@ private fun QuickTile(
 @Composable
 private fun HealthCard(
     status: Perms.Snapshot,
+    receiverMode: Boolean,
     onRequestPermissions: (Array<String>) -> Unit,
     onInfo: (InfoTopic) -> Unit
 ) {
@@ -464,24 +503,36 @@ private fun HealthCard(
         HealthRow("前台服务", status.serviceRunning, "启动", InfoTopic.SERVICE, onInfo) {
             RelayService.start(context)
         }
-        HealthRow("短信权限", status.sms, "授予", InfoTopic.SMS, onInfo) {
-            onRequestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS))
-        }
-        HealthRow(
-            "通知使用权",
-            status.notificationListener,
-            "开启",
-            InfoTopic.NOTIFICATION_LISTENER,
-            onInfo
-        ) { Perms.openNotificationListenerSettings(context) }
 
-        HealthRow(
-            "电话权限",
-            status.phone && status.callLog && status.callPhone,
-            "授予",
-            InfoTopic.PHONE,
-            onInfo
-        ) { onRequestPermissions(ALL_PERMISSIONS) }
+        if (receiverMode) {
+            // 接收端不读短信、不读通知、不碰通话，只关心通知权限
+            HealthRow(
+                "通知权限",
+                status.postNotifications,
+                "授予",
+                InfoTopic.POST_NOTIFICATIONS,
+                onInfo
+            ) { onRequestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) }
+        } else {
+            HealthRow("短信权限", status.sms, "授予", InfoTopic.SMS, onInfo) {
+                onRequestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS))
+            }
+            HealthRow(
+                "通知使用权",
+                status.notificationListener,
+                "开启",
+                InfoTopic.NOTIFICATION_LISTENER,
+                onInfo
+            ) { Perms.openNotificationListenerSettings(context) }
+
+            HealthRow(
+                "电话权限",
+                status.phone && status.callLog && status.callPhone,
+                "授予",
+                InfoTopic.PHONE,
+                onInfo
+            ) { onRequestPermissions(ALL_PERMISSIONS) }
+        }
 
         HealthRow(
             "电池优化",

@@ -11,6 +11,8 @@ object Relay {
     /** 返回发送任务的 Job；被规则过滤或去重时返回 null。 */
     fun submit(context: Context, event: RelayEvent): Job? {
         val app = context.applicationContext
+        // 接收端不转发本机消息，否则两台手机互收会绕成环
+        if (AppGraph.settings.receiver.enabled) return null
         val rules = AppGraph.settings.rules
         val filtered = RuleEngine.evaluate(event, rules) ?: return null
         if (Dedupe.isDuplicate(filtered, rules.dedupeSeconds)) return null

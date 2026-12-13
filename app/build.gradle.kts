@@ -14,8 +14,8 @@ android {
         applicationId = "com.airbridge.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.4.2"
+        versionCode = 13
+        versionName = "0.5.0"
     }
 
     // 签名信息通过 ~/.gradle/gradle.properties 或 -P 注入，不入库

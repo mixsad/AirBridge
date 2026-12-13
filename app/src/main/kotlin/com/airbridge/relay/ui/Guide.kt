@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Shield
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.CallForwardConfig
 import com.airbridge.relay.data.ChannelConfig
@@ -148,6 +150,7 @@ fun rememberSetupState(revision: Long, extraTick: Int = 0): SetupState {
 
 @Composable
 fun GuideScreen(onFinish: () -> Unit) {
+    val context = LocalContext.current
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -231,7 +234,14 @@ fun GuideScreen(onFinish: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (current) {
-                        SetupStep.WELCOME -> WelcomeStep()
+                        SetupStep.WELCOME -> WelcomeStep(
+                            onReceiveOnly = {
+                                // 只做接收端：跳过短信/电话/通知使用权，直接进接收页
+                                AppGraph.settings.updateReceiver { it.copy(enabled = true) }
+                                RelayService.start(context)
+                                onFinish()
+                            }
+                        )
                         SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
                         SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
                         SetupStep.BACKGROUND -> BackgroundStep(state)
@@ -365,7 +375,7 @@ private fun GuideFooter(step: SetupStep, done: Boolean, enabled: Boolean, onNext
 /* ---------- 各步内容 ---------- */
 
 @Composable
-private fun WelcomeStep() {
+private fun WelcomeStep(onReceiveOnly: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(16.dp))
         Box(
@@ -390,7 +400,7 @@ private fun WelcomeStep() {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "短信、验证码、通知和来电都会转到你的 iPhone。接下来 6 步，大约 3 分钟。",
+            "短信、验证码、通知和来电都会转到你的另一台手机。接下来 6 步，大约 3 分钟。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -398,9 +408,25 @@ private fun WelcomeStep() {
         Spacer(Modifier.height(26.dp))
     }
 
-    FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻推送到 iPhone，验证码自动进剪贴板")
+    FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发出去，验证码自动识别")
     FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
     FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，这台安卓机关机也能转")
+
+    Spacer(Modifier.height(4.dp))
+    GlassButton(
+        text = "这台手机只做接收端",
+        onClick = onReceiveOnly,
+        modifier = Modifier.fillMaxWidth(),
+        primary = false,
+        icon = Icons.Rounded.Inbox
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+        "跳过短信和电话权限，直接进接收页。适合把旧手机放在家里收消息。",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
 }
 
 @Composable

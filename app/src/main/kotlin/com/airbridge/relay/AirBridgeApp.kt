@@ -33,11 +33,24 @@ class AirBridgeApp : Application() {
             }
         )
 
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_INBOX,
+                getString(R.string.channel_inbox),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = getString(R.string.channel_inbox_desc)
+                enableVibration(true)
+                setShowBadge(true)
+            }
+        )
+
         FlushScheduler.periodic(this)
     }
 
     companion object {
         const val CHANNEL_STATUS = "relay_status"
         const val CHANNEL_ALERT = "relay_alert"
+        const val CHANNEL_INBOX = "relay_inbox"
     }
 }

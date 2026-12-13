@@ -56,6 +56,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".receive.CopyCodeReceiver"
+            android:exported="false" />
+
         <service
             android:name=".collect.NotificationCollector"
             android:exported="true"
@@ -72,7 +76,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="relays_sms_notifications_and_call_alerts_to_a_paired_device" />
+                android:value="relays_and_receives_sms_notifications_and_call_alerts_between_paired_devices" />
         </service>
     </application>
 </manifest>

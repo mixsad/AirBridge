@@ -16,19 +16,24 @@
 | `send` | `Sender` / `SenderRegistry` | 通道接口与注册表 |
 | | `BarkSender` 等 8 个 | 各通道实现 |
 | | `Http` / `Sign` | OkHttp 封装、HMAC 签名、响应解析 |
+| `receive` | `NtfyReceiver` | 接收端：ntfy WebSocket 订阅、指数退避重连、网络恢复重连 |
+| | `NtfyMessage` | WebSocket 消息 DTO：类型标签、标题、正文、时间 |
+| | `CopyCodeReceiver` | 通知上的「复制验证码」按钮 |
 | `work` | `SendWorker` | 补发积压消息 |
 | | `CallForwardWorker` | 定时开关呼叫转移 |
 | | `FlushScheduler` | WorkManager 任务编排 |
 | `service` | `RelayService` | 常驻前台服务、来电监听、周期补发 |
 | | `BootReceiver` | 开机 / 更新后拉起服务 |
 | `telephony` | `CallForwardingManager` | MMI 码、USSD、拨号盘兜底、卡槽列表 |
-| `data` | `AppDatabase` / `MessageDao` / `MessageEntity` | Room 持久化队列与日志 |
-| | `SettingsRepository` | 设置、通道配置、呼叫转移配置（SharedPreferences + JSON） |
+| `data` | `AppDatabase` / `MessageDao` / `MessageEntity` | Room 持久化队列与日志（v2 起包含接收记录） |
+| | `ReceivedDao` / `ReceivedEntity` | 接收端收到的消息，按时间倒序保留 30 天 |
+| | `SettingsRepository` | 设置、通道配置、呼叫转移配置、接收端配置（SharedPreferences + JSON） |
 | `ui` | `Theme` | 配色（iOS 系统色）、字号阶梯 |
 | | `Glass` | 玻璃组件：极光背景、卡片、按钮、输入框、开关、芯片、状态点、动效、说明弹层 |
-| | `Guide` | 新手引导：状态模型、6 步向导、每步的表单 |
+| | `Guide` | 新手引导：状态模型、6 步向导、每步的表单；支持「只做接收端」跳过 |
 | | `MainScreen` | 引导入口 + 玻璃标签栏 + 页面切换 |
 | | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、快捷操作、运行状况 |
+| | `ReceiverScreen` | 接收模式开关、服务器 / 主题配置、收到的消息列表 |
 | | `ChannelsScreen` / `RulesScreen` / `CallForwardScreen` / `LogsScreen` | 四个功能页 |
 | `util` | `Perms` | 权限快照与系统设置页跳转 |
 
@@ -54,6 +59,18 @@
 
 重试规则：每条消息记录已成功的通道，重试时只补发失败的通道，不会重复推送；
 累计 5 次仍失败标记为失败并写进日志；30 天后自动清理。
+
+### 接收端
+
+```
+ntfy 服务器 ──WebSocket(/topic/ws)──► NtfyReceiver ─► 验证码识别 ─┬─► Room(received)
+                                                                  └─► 本地通知（可复制验证码）
+```
+
+- WebSocket 每 30 秒 ping 一次；断线按 1/2/4/8/16/30 秒退避重连，网络恢复时立刻重连。
+- 发送端在 ntfy 的 `Tags` 里带上 `airbridge` 和事件类型（sms / notification / call / missed_call），
+  接收端据此选图标和通知类别；没有标签的外部消息按普通通知处理。
+- 接收端和发送端共用一个前台服务，但模式互斥：接收模式下不采集本机短信、通知和通话。
 
 ## 界面
 
@@ -119,6 +136,9 @@ Android 11+ 的包可见性限制让应用无法枚举已安装 App，也拿不�
 - 免打扰与去重都是进程内状态，进程被杀后去重窗口会重置。
 - 定时开关用 WorkManager 的 15 分钟周期，后台不能拉起拨号盘，USSD 被拒时只能等下一轮。
 - 来电号码拿不到时只能显示"未知号码"。
+- 接收端转发过去的是通知，不会写进系统短信收件箱。
+- 接收端依赖 ntfy 服务器；公共 ntfy.sh 会经手消息内容，敏感场景请自建。
+- 接收端连接靠前台服务 + WebSocket，被厂商省电策略杀掉后收不到，需要用户放行。
 
 ## 后续路线
 
