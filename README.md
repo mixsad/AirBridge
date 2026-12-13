@@ -1,10 +1,10 @@
 # AirBridge
 
-把安卓备用机上的**短信 / 验证码 / App 通知 / 来电**，转发到你的 iPhone。
+把安卓备用机上的**短信 / 验证码 / App 通知 / 来电**，转发到你的 iPhone，或者另一台安卓。
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.4.2-lightgrey)
+![version](https://img.shields.io/badge/version-0.5.0-lightgrey)
 
 <p align="center">
   <img src="docs/images/guide.jpg" width="30%" alt="引导页">
@@ -22,8 +22,9 @@
 由它转发到你的 iPhone 上。人只带 iPhone 出门，也不会漏掉信息。
 
 - **电话**：使用运营商呼叫转移，在运营商网络侧完成，**安卓机关机也能转**。
-- **短信 / 通知 / 来电提醒**：App 采集后推送到 iPhone。
+- **短信 / 通知 / 来电提醒**：App 采集后推送到 iPhone，或者另一台安卓。
 - **iPhone 侧不装任何定制 App**：用 Bark（验证码自动进剪贴板）或邮箱（iOS 17+ 自动填充）就能收。
+- **安卓接收端也不装别的**：同一个 APK 打开「接收」页，内置 ntfy 直接收。
 
 ## 功能
 
