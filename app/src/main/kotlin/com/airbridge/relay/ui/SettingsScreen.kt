@@ -2,9 +2,17 @@ package com.airbridge.relay.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +38,8 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.BottomSheetDefaults
@@ -48,14 +58,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.airbridge.relay.BuildConfig
+import com.airbridge.relay.R
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.data.ThemeMode
 import com.airbridge.relay.feedback.FeedbackResult
@@ -89,6 +102,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     var feedbackOk by remember { mutableStateOf(false) }
+    var showTip by rememberSaveable { mutableStateOf(false) }
     val feedbackConfigured = remember { FeedbackSender.configured }
 
     GlassScaffold { padding ->
@@ -225,6 +239,15 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                     LinkRow(Icons.Rounded.Code, "源码仓库", FeedbackSender.REPO_URL, uriHandler)
                     Hairline(start = 32.dp)
                     LinkRow(Icons.Rounded.BugReport, "问题反馈", FeedbackSender.ISSUES_URL, uriHandler)
+                    Hairline(start = 32.dp)
+                    TipToggleRow(expanded = showTip) { showTip = !showTip }
+                    AnimatedVisibility(
+                        visible = showTip,
+                        enter = expandVertically(tween(240)) + fadeIn(tween(200)),
+                        exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
+                    ) {
+                        TipPanel()
+                    }
                 }
             }
 
@@ -538,6 +561,71 @@ private fun PrivacyLine(text: String) {
         Text(
             text,
             style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** 作者卡片里的折叠入口：默认收起，点开显示赞赏码。 */
+@Composable
+private fun TipToggleRow(expanded: Boolean, onToggle: () -> Unit) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "tipChevron"
+    )
+    SurfaceRow(onClick = onToggle) {
+        Icon(
+            Icons.Rounded.FavoriteBorder,
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(19.dp)
+        )
+        Spacer(Modifier.width(13.dp))
+        Text("打赏作者", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Rounded.ExpandMore,
+            contentDescription = if (expanded) "收起" else "展开",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier
+                .size(20.dp)
+                .rotate(rotation)
+        )
+    }
+}
+
+@Composable
+private fun TipPanel() {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 2.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            "如果软件能帮助到你，或者觉得还不错的话，可以给作者一点支持，感激不尽。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(14.dp))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White)
+                .border(0.5.dp, hairlineColor(), RoundedCornerShape(18.dp))
+                .padding(12.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.tip_wechat),
+                contentDescription = "微信赞赏码",
+                modifier = Modifier.size(196.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "打开微信扫一扫，扫描上方赞赏码",
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
