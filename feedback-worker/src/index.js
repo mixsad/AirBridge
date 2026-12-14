@@ -59,11 +59,13 @@ export default {
     ].filter(Boolean).join("\n");
 
     const barkServer = (env.BARK_SERVER || "https://api.day.app").replace(/\/+$/, "");
-    if (!env.BARK_DEVICE_KEY) {
-      console.error("missing_bark_device_key");
-      return json({ ok: false, error: "not_configured" }, 500);
+    const deviceKey = env.BARK_DEVICE_KEY || "";
+    // 常见错误：把整条 https://api.day.app/KEY/... 粘进来。Key 只应该是字母数字和 -_。
+    if (!deviceKey || !/^[A-Za-z0-9_-]+$/.test(deviceKey)) {
+      console.error("invalid_bark_device_key");
+      return json({ ok: false, error: "invalid_key_format" }, 500);
     }
-    const barkUrl = `${barkServer}/${env.BARK_DEVICE_KEY}`;
+    const barkUrl = `${barkServer}/${deviceKey}`;
 
     const response = await fetch(barkUrl, {
       method: "POST",
@@ -80,7 +82,7 @@ export default {
     if (!response.ok) {
       // 只记录状态码。不要打印响应体或 URL，避免 Device Key 进日志。
       console.error("bark_failed", response.status);
-      return json({ ok: false, error: "push_failed" }, 502);
+      return json({ ok: false, error: "push_failed", upstream: response.status }, 502);
     }
 
     return json({ ok: true });

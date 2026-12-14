@@ -147,8 +147,9 @@ Android 11+ 的包可见性限制让应用无法枚举已安装 App，也拿不�
 - 接收端依赖 ntfy 服务器；公共 ntfy.sh 会经手消息内容，敏感场景请自建。
 - 接收端连接靠前台服务 + WebSocket，被厂商省电策略杀掉后收不到，需要用户放行。
 - 检查更新依赖 `api.github.com`，国内网络可能失败，界面只能提供手动打开 Release 页的退路。
-- 反馈 Worker 是公开端点，存在被刷的风险；需要配 Cloudflare 限流，避免 Bark 通知被刷。
-- Bark Device Key 只存在 Worker 密钥里；不要写进 App 或仓库。
+- 反馈中转是公开端点，存在被刷的风险；需要限流，避免 Bark 通知被刷。
+- Bark Device Key 只存在中转的部署环境变量里；不要写进 App 或仓库。
+- `workers.dev` 在国内 DNS 污染且 SNI 被阻断，Cloudflare Worker 只能作海外备选。
 
 ## 后续路线
 

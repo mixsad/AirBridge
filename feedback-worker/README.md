@@ -1,5 +1,8 @@
 # AirBridge 反馈中转 Worker
 
+> 备选方案：`*.workers.dev` 在国内会被 DNS 污染和 SNI 阻断，实际部署请优先用
+> [feedback-relay/](../feedback-relay/)（Node.js，国内可达）。这个 Worker 适合海外访问或作为备用。
+
 把 App 里的「期望功能 / 定制 App」反馈推到作者的 iPhone（Bark）。
 
 App 里只保存这个 Worker 的公开地址；Bark 的 Device Key 存在 Cloudflare 服务端，

@@ -18,6 +18,10 @@ dist/
 feedback-worker/node_modules/
 feedback-worker/.wrangler/
 
+# 反馈中转的 Bark 密钥（只在服务端部署时使用）
+feedback-relay/bark.key
+feedback-relay/deploy-config.json
+
 # 签名文件
 *.keystore
 *.jks

@@ -117,9 +117,9 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 - **期望功能 / 定制 App**：填完一键发送，作者 iPhone 上的 Bark 会收到推送；
   反馈服务未配置时自动回退到邮件 App。
 
-反馈服务是一个独立的 Cloudflare Worker（[feedback-worker/](feedback-worker/)），
-Bark 的 Device Key 只存在服务端，不会打进 APK。部署步骤见
-[feedback-worker/README.md](feedback-worker/README.md)。
+反馈走一个国内可达的 Node.js 中转（[feedback-relay/](feedback-relay/)），再由中转直连 Bark。
+Bark 的 Device Key 只存在部署环境变量里，不会打进 APK。
+[feedback-worker/](feedback-worker/) 是 Cloudflare 版本，`workers.dev` 在国内不可达，仅作备选。
 
 ## 项目结构
 
@@ -139,7 +139,8 @@ airbridge/
 │       ├── ui/          界面（含设置页、主题模式）
 │       ├── data/        Room 数据库、设置仓库
 │       └── util/        权限与设置页跳转
-├── feedback-worker/     反馈中转：Cloudflare Worker + Resend
+├── feedback-relay/      反馈中转：Node.js（国内可达），直连 Bark
+├── feedback-worker/     反馈中转备选：Cloudflare Worker + Bark
 ├── docs/                文档与截图
 ├── scripts/             env.sh（挂工具链）、build.sh（一键构建）
 ├── gradle/              版本目录与 wrapper

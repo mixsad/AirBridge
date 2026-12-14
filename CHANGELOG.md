@@ -14,9 +14,11 @@
   网络失败时给手动打开 Release 页的链接。
 - **作者信息**：GitHub 主页、源码仓库、问题反馈。
 - **许可与隐私**：PolyForm Noncommercial 1.0.0 与五条隐私承诺。
-- **期望功能 / 定制 App 反馈**：表单 + 一键发送；由 Cloudflare Worker 推送到 Bark，
-  Device Key 只存在服务端；未配置端点时回退到「用邮件发送」。
-- **feedback-worker/**：Worker 源码、wrangler 配置和部署说明。
+- **期望功能 / 定制 App 反馈**：表单 + 一键发送；由国内可达的 Node.js 中转
+  （`feedback-relay/`）直连 Bark 推送，Device Key 只存在服务端环境变量；
+  未配置端点时回退到「用邮件发送」。
+- **feedback-relay/**：Node.js 20 中转服务（无依赖），国内可达。
+- **feedback-worker/**：Cloudflare Worker 备选方案（`workers.dev` 国内不可达）。
 
 ### 变更
 
