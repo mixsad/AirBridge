@@ -14,6 +14,10 @@ local.properties
 # 构建产物（可随时重建）
 dist/
 
+# 反馈 Worker
+feedback-worker/node_modules/
+feedback-worker/.wrangler/
+
 # 签名文件
 *.keystore
 *.jks

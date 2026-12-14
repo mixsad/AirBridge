@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +51,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
 import kotlin.math.roundToInt
@@ -79,6 +79,13 @@ fun MainScreen() {
         // 只做接收端的手机上，打开 App 直接进接收页
         mutableStateOf(if (AppGraph.settings.receiver.enabled) Tab.RECEIVER else Tab.HOME)
     }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+
+    if (showSettings) {
+        BackHandler { showSettings = false }
+        SettingsScreen(revision, onBack = { showSettings = false })
+        return
+    }
 
     GlassScaffold(
         bottomBar = { GlassTabBar(selected = tab, onSelect = { tab = it }) }
@@ -90,7 +97,11 @@ fun MainScreen() {
             label = "tab"
         ) { current ->
             when (current) {
-                Tab.HOME -> HomeScreen(revision) { tab = it }
+                Tab.HOME -> HomeScreen(
+                    revision = revision,
+                    onNavigate = { tab = it },
+                    onOpenSettings = { showSettings = true }
+                )
                 Tab.RECEIVER -> ReceiverScreen(revision)
                 Tab.CHANNELS -> ChannelsScreen(revision)
                 Tab.RULES -> RulesScreen(revision)
@@ -104,7 +115,7 @@ fun MainScreen() {
 /** 悬浮的玻璃标签栏，选中的高亮胶囊会在标签之间滑动。 */
 @Composable
 private fun GlassTabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val density = LocalDensity.current
     val tabs = Tab.entries
     val index = tabs.indexOf(selected)

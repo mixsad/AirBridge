@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +90,7 @@ enum class InfoTopic(val title: String, val body: String) {
 }
 
 @Composable
-fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit) {
+fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -126,6 +128,35 @@ fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isAppDark()) Color.White.copy(0.12f) else Color.White.copy(0.74f)
+                        )
+                        .border(
+                            1.dp,
+                            if (isAppDark()) Color.White.copy(0.22f) else Color.White.copy(0.9f),
+                            CircleShape
+                        )
+                        .bounceClick { onOpenSettings() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = "设置",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
         item { EnterFade(0) { HeroCard(status.serviceRunning, pending, rules.paused, receiverMode, receiverState) } }
         if (!receiverMode) {
             item { EnterFade(1) { NextStepCard(state, onNavigate, permissionInFlight, ::requestPermissions) } }

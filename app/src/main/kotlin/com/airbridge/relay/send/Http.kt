@@ -42,6 +42,15 @@ object Http {
         return execute(request)
     }
 
+    suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): Result {
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .apply { headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+        return execute(request)
+    }
+
     private suspend fun execute(request: Request): Result = withContext(Dispatchers.IO) {
         try {
             client.newCall(request).execute().use { response ->

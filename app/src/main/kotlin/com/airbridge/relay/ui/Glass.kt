@@ -18,7 +18,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +75,7 @@ import kotlinx.coroutines.delay
 /** 液态玻璃的底：缓慢流动的极光色块。Android 12+ 额外做一层高斯模糊。 */
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val transition = rememberInfiniteTransition(label = "aurora")
     val p1 by transition.animateFloat(
         0f, 1f,
@@ -169,7 +168,7 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val shape = RoundedCornerShape(corner)
     val fill = if (dark) listOf(Color.White.copy(0.14f), Color.White.copy(0.05f))
     else listOf(Color.White.copy(0.84f), Color.White.copy(0.54f))
@@ -201,7 +200,7 @@ fun GlassTile(
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val shape = RoundedCornerShape(20.dp)
     val fill = if (dark) listOf(Color.White.copy(0.10f), Color.White.copy(0.04f))
     else listOf(Color.White.copy(0.72f), Color.White.copy(0.44f))
@@ -234,7 +233,7 @@ fun GlassButton(
     scaleOnPress: Boolean = true,
     triggerOnPress: Boolean = false
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val shape = CircleShape
     val fill = when {
         primary -> Brush.horizontalGradient(listOf(SystemBlue, SystemCyan))
@@ -304,7 +303,7 @@ fun GlassTextField(
     secret: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -328,7 +327,7 @@ fun GlassTextField(
 
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -350,7 +349,7 @@ fun GlassChip(
     onClick: () -> Unit,
     icon: ImageVector? = null
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     val shape = CircleShape
     val fill = when {
         selected -> Brush.horizontalGradient(listOf(SystemBlue, SystemCyan))
@@ -508,7 +507,7 @@ fun EnterFade(index: Int = 0, content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InfoSheet(title: String, body: String, onDismiss: () -> Unit) {
-    val dark = isSystemInDarkTheme()
+    val dark = isAppDark()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = if (dark) Color(0xFF1B2130).copy(alpha = 0.98f) else Color.White.copy(alpha = 0.98f),

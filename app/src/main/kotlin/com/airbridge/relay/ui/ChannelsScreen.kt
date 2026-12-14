@@ -1,7 +1,6 @@
 package com.airbridge.relay.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -148,7 +147,7 @@ private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) 
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isSystemInDarkTheme()) {
+        containerColor = if (isAppDark()) {
             Color(0xFF1B2130).copy(alpha = 0.98f)
         } else {
             Color.White.copy(alpha = 0.98f)

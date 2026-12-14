@@ -4,7 +4,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.5.0-lightgrey)
+![version](https://img.shields.io/badge/version-0.6.0-lightgrey)
 
 <p align="center">
   <img src="docs/images/guide.jpg" width="30%" alt="引导页">
@@ -39,6 +39,7 @@
 - **暂停转发**：一键停掉所有外发，采集和队列保留，恢复后补发。
 - **失败重试、断网补发、转发日志**，发不出去时手机会弹通知告诉你。
 - **首次打开有 7 步引导**，每一步只放当前要做的事；之后状态页会一直提示「下一步」。
+- **设置页**：检查更新、浅色 / 深色 / 跟随系统、作者与许可、期望功能反馈。
 - 液态玻璃界面：流动极光背景、半透明玻璃卡片、滑动标签栏，浅色深色都适配。
 
 ## 支持的通道
@@ -104,6 +105,21 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 
 放行后锁屏放着也能转发。发不出去时手机会弹「有 N 条消息没发出去」，点进去看原因。
 
+## 设置与反馈
+
+状态页右上角的齿轮进入设置：
+
+- **检查更新**：读 GitHub 最新 Release 并比较版本，有新版本显示更新摘要与下载入口；
+  连不上 GitHub 时给手动打开 Release 页的链接。
+- **外观**：跟随系统 / 浅色 / 深色，切换即时生效。
+- **作者**：GitHub 主页、源码仓库、问题反馈。
+- **许可与隐私**：PolyForm Noncommercial 1.0.0 与隐私承诺。
+- **期望功能 / 定制 App**：填完一键发送到作者邮箱；反馈服务未配置时自动回退到邮件 App。
+
+反馈服务是一个独立的 Cloudflare Worker（[feedback-worker/](feedback-worker/)），
+Resend 的 API Key 只存在服务端，不会打进 APK。部署步骤见
+[feedback-worker/README.md](feedback-worker/README.md)。
+
 ## 项目结构
 
 ```
@@ -114,12 +130,15 @@ airbridge/
 │       ├── core/        规则引擎、去重、队列
 │       ├── send/        发送通道（每个通道自带配置教学）
 │       ├── receive/     接收端：ntfy WebSocket、本地通知、复制验证码
+│       ├── update/      检查更新：GitHub Release + 版本比较
+│       ├── feedback/    期望功能反馈：Worker 中转 + 邮件退路
 │       ├── work/        WorkManager 兜底任务
 │       ├── service/     前台服务、开机自启
 │       ├── telephony/   呼叫转移
-│       ├── ui/          界面
+│       ├── ui/          界面（含设置页、主题模式）
 │       ├── data/        Room 数据库、设置仓库
 │       └── util/        权限与设置页跳转
+├── feedback-worker/     反馈中转：Cloudflare Worker + Resend
 ├── docs/                文档与截图
 ├── scripts/             env.sh（挂工具链）、build.sh（一键构建）
 ├── gradle/              版本目录与 wrapper

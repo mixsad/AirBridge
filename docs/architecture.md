@@ -19,6 +19,8 @@
 | `receive` | `NtfyReceiver` | 接收端：ntfy WebSocket 订阅、指数退避重连、网络恢复重连 |
 | | `NtfyMessage` | WebSocket 消息 DTO：类型标签、标题、正文、时间 |
 | | `CopyCodeReceiver` | 通知上的「复制验证码」按钮 |
+| `update` | `UpdateChecker` | 读 GitHub 最新 Release、按点分段比较版本号 |
+| `feedback` | `FeedbackSender` | 反馈提交到 Worker；未配置端点时生成邮件 App 的 mailto |
 | `work` | `SendWorker` | 补发积压消息 |
 | | `CallForwardWorker` | 定时开关呼叫转移 |
 | | `FlushScheduler` | WorkManager 任务编排 |
@@ -27,13 +29,14 @@
 | `telephony` | `CallForwardingManager` | MMI 码、USSD、拨号盘兜底、卡槽列表 |
 | `data` | `AppDatabase` / `MessageDao` / `MessageEntity` | Room 持久化队列与日志（v2 起包含接收记录） |
 | | `ReceivedDao` / `ReceivedEntity` | 接收端收到的消息，按时间倒序保留 30 天 |
-| | `SettingsRepository` | 设置、通道配置、呼叫转移配置、接收端配置（SharedPreferences + JSON） |
+| | `SettingsRepository` | 设置、通道配置、呼叫转移配置、接收端配置、主题模式（SharedPreferences + JSON） |
 | `ui` | `Theme` | 配色（iOS 系统色）、字号阶梯 |
 | | `Glass` | 玻璃组件：极光背景、卡片、按钮、输入框、开关、芯片、状态点、动效、说明弹层 |
 | | `Guide` | 新手引导：状态模型、6 步向导、每步的表单；支持「只做接收端」跳过 |
 | | `MainScreen` | 引导入口 + 玻璃标签栏 + 页面切换 |
 | | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、快捷操作、运行状况 |
 | | `ReceiverScreen` | 接收模式开关、服务器 / 主题配置、收到的消息列表 |
+| | `SettingsScreen` | 外观、版本与更新、作者、许可与隐私、期望功能反馈 |
 | | `ChannelsScreen` / `RulesScreen` / `CallForwardScreen` / `LogsScreen` | 四个功能页 |
 | `util` | `Perms` | 权限快照与系统设置页跳转 |
 
@@ -80,6 +83,10 @@ Android 12 以下没有模糊，卡片靠半透明和描边照样成立。
 主色用 iOS 系统蓝，开关用 iOS 绿，状态点用绿 / 橙 / 红。
 
 **动效。** 卡片错峰入场、按下回弹（去掉系统涟漪）、状态点呼吸、标签栏选中胶囊滑动、页面切换淡入。
+
+**主题。** `AirBridgeTheme` 根据 `ThemeMode`（跟随系统 / 浅色 / 深色）算出当前深浅色，
+通过 `LocalAppDark` 下发。组件一律读 `isAppDark()`，不再直接调 `isSystemInDarkTheme()`，
+否则会出现 Material 主题变了、玻璃卡片没变的半截切换。
 
 **引导。** 引导和状态页共用一个 `SetupState`：每一步做完与否都能算出来，
 所以向导的"下一步"按钮和状态页的"下一步"卡片永远指向同一件事，不会各说各话。
@@ -139,6 +146,9 @@ Android 11+ 的包可见性限制让应用无法枚举已安装 App，也拿不�
 - 接收端转发过去的是通知，不会写进系统短信收件箱。
 - 接收端依赖 ntfy 服务器；公共 ntfy.sh 会经手消息内容，敏感场景请自建。
 - 接收端连接靠前台服务 + WebSocket，被厂商省电策略杀掉后收不到，需要用户放行。
+- 检查更新依赖 `api.github.com`，国内网络可能失败，界面只能提供手动打开 Release 页的退路。
+- 反馈 Worker 是公开端点，存在被刷的风险；需要配 Cloudflare 限流，并关注 Resend 额度。
+- Resend 的测试发件人只能发到账号自己的邮箱；正式使用要验证域名。
 
 ## 后续路线
 

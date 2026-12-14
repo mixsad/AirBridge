@@ -15,6 +15,14 @@ data class ChannelConfig(
     val params: Map<String, String> = emptyMap()
 )
 
+/** 外观模式：跟随系统 / 强制浅色 / 强制深色。 */
+@Serializable
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK
+}
+
 @Serializable
 data class Rules(
     /** 总开关：关掉后什么都不转发，但采集和队列保留。 */
@@ -113,6 +121,9 @@ class SettingsRepository(context: Context) {
     var receiver: ReceiverConfig = read(KEY_RECEIVER, ReceiverConfig())
         private set
 
+    var themeMode: ThemeMode = read(KEY_THEME_MODE, ThemeMode.SYSTEM)
+        private set
+
     var channels: List<ChannelConfig> = read(KEY_CHANNELS, emptyList())
         private set
 
@@ -147,6 +158,12 @@ class SettingsRepository(context: Context) {
     fun updateReceiver(block: (ReceiverConfig) -> ReceiverConfig) {
         receiver = block(receiver).normalized()
         write(KEY_RECEIVER, receiver)
+    }
+
+    fun updateThemeMode(mode: ThemeMode) {
+        if (themeMode == mode) return
+        themeMode = mode
+        write(KEY_THEME_MODE, mode)
     }
 
     fun channel(id: String): ChannelConfig = channels.firstOrNull { it.id == id } ?: ChannelConfig(id)
@@ -188,6 +205,7 @@ class SettingsRepository(context: Context) {
         const val KEY_RULES = "rules"
         const val KEY_CALL_FORWARD = "call_forward"
         const val KEY_RECEIVER = "receiver"
+        const val KEY_THEME_MODE = "theme_mode"
         const val KEY_CHANNELS = "channels"
         const val KEY_RECENT_PACKAGES = "recent_packages"
         const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"

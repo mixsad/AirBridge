@@ -6,10 +6,16 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.data.ThemeMode
 
 // 极光背景用的四个色
 val AuroraBlue = Color(0xFF4DA3FF)
@@ -77,11 +83,31 @@ private val AppTypography = Typography(
     labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
 )
 
+/**
+ * 当前生效的深浅色。
+ *
+ * 组件里不要再直接调用 `isSystemInDarkTheme()`：设置页可以强制浅色 / 深色，
+ * 必须统一读这个值，否则只有 MaterialTheme 变了、玻璃组件不跟着变。
+ */
+val LocalAppDark = staticCompositionLocalOf { false }
+
+@Composable
+fun isAppDark(): Boolean = LocalAppDark.current
+
 @Composable
 fun AirBridgeTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        typography = AppTypography,
-        content = content
-    )
+    val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
+    val mode = remember(revision) { AppGraph.settings.themeMode }
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    CompositionLocalProvider(LocalAppDark provides dark) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = AppTypography,
+            content = content
+        )
+    }
 }

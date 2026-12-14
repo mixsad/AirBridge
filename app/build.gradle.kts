@@ -14,8 +14,13 @@ android {
         applicationId = "com.airbridge.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.5.0"
+        versionCode = 14
+        versionName = "0.6.0"
+
+        // 反馈服务端点。默认留空（走「用邮件发送」退路）；
+        // 部署 Cloudflare Worker 后，用 -Pairbridge.feedbackEndpoint=... 或写进本机 gradle.properties。
+        val feedbackEndpoint = providers.gradleProperty("airbridge.feedbackEndpoint").orNull.orEmpty()
+        buildConfigField("String", "FEEDBACK_ENDPOINT", "\"$feedbackEndpoint\"")
     }
 
     // 签名信息通过 ~/.gradle/gradle.properties 或 -P 注入，不入库

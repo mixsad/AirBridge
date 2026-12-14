@@ -2,6 +2,33 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.6.0] - 2026-12-14
+
+设置页：外观、更新、关于与反馈。
+
+### 新增
+
+- **设置页**：状态页右上角齿轮进入，独立全屏，返回键回到原来的标签。
+- **外观**：跟随系统 / 浅色 / 深色，切换即时生效；玻璃组件统一走 `LocalAppDark`。
+- **检查更新**：读 GitHub 最新 Release 并比较版本号；有新版本显示更新摘要与下载入口，
+  网络失败时给手动打开 Release 页的链接。
+- **作者信息**：GitHub 主页、源码仓库、问题反馈。
+- **许可与隐私**：PolyForm Noncommercial 1.0.0 与五条隐私承诺。
+- **期望功能 / 定制 App 反馈**：表单 + 一键发送；通过 Cloudflare Worker 中转邮件，
+  API Key 只存在服务端；未配置端点时回退到「用邮件发送」。
+- **feedback-worker/**：Worker 源码、wrangler 配置和部署说明。
+
+### 变更
+
+- 主题从「只跟随系统」改为可配置，15 处 `isSystemInDarkTheme()` 统一替换为 `isAppDark()`。
+- `Http` 增加 GET JSON 能力。
+- 版本 0.6.0（versionCode 14）。
+
+### 验证
+
+- `./gradlew assembleDebug` 通过。
+- 反馈 Worker 需要自行部署并配置端点；未配置时走邮件退路，不影响其他功能。
+
 ## [0.5.0] - 2026-12-13
 
 安卓 → 安卓：接收端内置 ntfy，不用再另装 App。
