@@ -139,6 +139,17 @@ class SettingsRepository(context: Context) {
     var onboardingDone: Boolean = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         private set
 
+    /** 总监听开关：关闭后停止前台服务、不再采集和转发，重新打开 App 或重启手机后保持关闭。 */
+    var listening: Boolean = prefs.getBoolean(KEY_LISTENING, true)
+        private set
+
+    fun setListening(enabled: Boolean) {
+        if (listening == enabled) return
+        listening = enabled
+        prefs.edit().putBoolean(KEY_LISTENING, enabled).apply()
+        bump()
+    }
+
     fun setOnboardingDone(done: Boolean) {
         if (onboardingDone == done) return
         onboardingDone = done
@@ -220,6 +231,7 @@ class SettingsRepository(context: Context) {
         const val KEY_RECENT_PACKAGES = "recent_packages"
         const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"
         const val KEY_ONBOARDING_DONE = "onboarding_done"
+        const val KEY_LISTENING = "listening_enabled"
         const val MAX_RECENT_PACKAGES = 60
     }
 }

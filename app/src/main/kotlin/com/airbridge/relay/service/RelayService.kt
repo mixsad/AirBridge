@@ -84,6 +84,10 @@ class RelayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!AppGraph.settings.listening) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         startForegroundCompat()
         // 用户在设置里切换了模式，或者改了接收端配置，这里重新对齐
         applyMode()
@@ -94,6 +98,7 @@ class RelayService : Service() {
         runCatching { unregisterReceiver(screenReceiver) }
         CallCollector.stop(this)
         NtfyReceiver.stop()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         scope.cancel()
         super.onDestroy()
     }
@@ -155,6 +160,10 @@ class RelayService : Service() {
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, RelayService::class.java))
         }
     }
 }

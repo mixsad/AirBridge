@@ -46,6 +46,7 @@ object CallCollector {
 
     @Synchronized
     private fun handle(context: Context, state: Int, number: String?) {
+        if (!AppGraph.settings.listening) return
         if (state == lastState) return
         lastState = state
         when (state) {

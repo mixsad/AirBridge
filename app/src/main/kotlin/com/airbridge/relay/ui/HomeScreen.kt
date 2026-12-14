@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
@@ -101,6 +102,7 @@ fun HomeScreen(
 
     val status = remember(resumeTick, revision, permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(revision, resumeTick + permissionTick)
+    val listening = remember(revision) { AppGraph.settings.listening }
     val rules = remember(revision) { AppGraph.settings.rules }
     val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
     val callForward = remember(revision) { AppGraph.settings.callForward }
@@ -128,6 +130,18 @@ fun HomeScreen(
         launcher.launch(permissions)
     }
 
+    fun startListening() {
+        AppGraph.settings.setListening(true)
+        AppGraph.settings.updateRules { it.copy(paused = false) }
+        runCatching { RelayService.start(context) }
+        AppGraph.scope.launch { MessageQueue.flush(context) }
+    }
+
+    fun stopListening() {
+        AppGraph.settings.setListening(false)
+        runCatching { RelayService.stop(context) }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
@@ -153,11 +167,14 @@ fun HomeScreen(
 
         item {
             HeroSection(
+                listening = listening,
                 running = status.serviceRunning,
                 pending = pending,
                 paused = rules.paused,
                 receiverMode = receiverMode,
-                receiverState = receiverState
+                receiverState = receiverState,
+                onStartListening = ::startListening,
+                onStopListening = ::stopListening
             )
         }
 
@@ -185,12 +202,14 @@ fun HomeScreen(
             Spacer(Modifier.height(10.dp))
             StatusCard(
                 status = status,
+                listening = listening,
                 receiverMode = receiverMode,
                 callForwardActive = callForwardActive,
                 callForwardTarget = callForward.targetNumber,
                 onInfo = { info = it },
                 onOpenCallForward = onOpenCallForward,
-                onRequestPermissions = ::requestPermissions
+                onRequestPermissions = ::requestPermissions,
+                onStartListening = ::startListening
             )
         }
     }
@@ -202,18 +221,26 @@ fun HomeScreen(
 
 @Composable
 private fun HeroSection(
+    listening: Boolean,
     running: Boolean,
     pending: Int,
     paused: Boolean,
     receiverMode: Boolean,
-    receiverState: NtfyReceiver.State
+    receiverState: NtfyReceiver.State,
+    onStartListening: () -> Unit,
+    onStopListening: () -> Unit
 ) {
     val context = LocalContext.current
     val connected = receiverState is NtfyReceiver.State.Connected
-    val active = running && !paused && (!receiverMode || connected)
-    val tint = if (!running || paused || (receiverMode && !connected)) SystemOrange else SystemGreen
+    val active = listening && running && !paused && (!receiverMode || connected)
+    val tint = when {
+        !listening -> mutedTextColor()
+        !running || paused || (receiverMode && !connected) -> SystemOrange
+        else -> SystemGreen
+    }
 
     val title = when {
+        !listening -> "已关闭监听"
         !running -> "服务未启动"
         receiverMode && connected -> "正在接收"
         receiverMode -> "接收端未连接"
@@ -221,6 +248,7 @@ private fun HeroSection(
         else -> "正在监听"
     }
     val subtitle = when {
+        !listening -> if (receiverMode) "服务已停止，不再接收另一台手机的消息" else "服务已停止，短信、通知和来电都不再转发"
         !running -> "服务没有运行，消息不会转出"
         receiverMode && connected -> "另一台手机的消息会弹到这里"
         receiverMode -> "到「接收」页检查服务器和主题"
@@ -245,40 +273,67 @@ private fun HeroSection(
         }
         Spacer(Modifier.height(24.dp))
         when {
-            !running -> GlassButton(
-                text = "启动服务",
-                onClick = { RelayService.start(context) },
-                modifier = Modifier.fillMaxWidth()
+            !listening -> GlassButton(
+                text = "开启监听",
+                onClick = onStartListening,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.PowerSettingsNew
             )
 
-            receiverMode -> GlassButton(
-                text = "重新连接",
-                onClick = { NtfyReceiver.apply(context) },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
-                icon = Icons.Rounded.Refresh
-            )
+            !running -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassButton(
+                    text = "启动服务",
+                    onClick = { RelayService.start(context) },
+                    modifier = Modifier.weight(1f)
+                )
+                CloseListeningButton(onStopListening, Modifier.weight(1f))
+            }
 
-            paused -> GlassButton(
-                text = "恢复转发",
-                onClick = {
-                    AppGraph.settings.updateRules { it.copy(paused = false) }
-                    // 恢复后立刻补发积压，不等下一轮定时任务
-                    AppGraph.scope.launch { MessageQueue.flush(context) }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Rounded.PlayArrow
-            )
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                when {
+                    receiverMode -> GlassButton(
+                        text = "重新连接",
+                        onClick = { NtfyReceiver.apply(context) },
+                        modifier = Modifier.weight(1f),
+                        primary = false,
+                        icon = Icons.Rounded.Refresh
+                    )
 
-            else -> GlassButton(
-                text = "暂停转发",
-                onClick = { AppGraph.settings.updateRules { it.copy(paused = true) } },
-                modifier = Modifier.fillMaxWidth(),
-                primary = false,
-                icon = Icons.Rounded.Pause
-            )
+                    paused -> GlassButton(
+                        text = "恢复转发",
+                        onClick = {
+                            AppGraph.settings.updateRules { it.copy(paused = false) }
+                            // 恢复后立刻补发积压，不等下一轮定时任务
+                            AppGraph.scope.launch { MessageQueue.flush(context) }
+                        },
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Rounded.PlayArrow
+                    )
+
+                    else -> GlassButton(
+                        text = "暂停转发",
+                        onClick = { AppGraph.settings.updateRules { it.copy(paused = true) } },
+                        modifier = Modifier.weight(1f),
+                        primary = false,
+                        icon = Icons.Rounded.Pause
+                    )
+                }
+                CloseListeningButton(onStopListening, Modifier.weight(1f))
+            }
         }
     }
+}
+
+/** 一键关闭监听：停止前台服务，不再采集和转发。 */
+@Composable
+private fun CloseListeningButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    GlassButton(
+        text = "关闭监听",
+        onClick = onClick,
+        modifier = modifier,
+        primary = false,
+        icon = Icons.Rounded.PowerSettingsNew
+    )
 }
 
 /* ---------- 下一步 ---------- */
@@ -415,12 +470,14 @@ private fun QuickActions(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
 @Composable
 private fun StatusCard(
     status: Perms.Snapshot,
+    listening: Boolean,
     receiverMode: Boolean,
     callForwardActive: Boolean,
     callForwardTarget: String,
     onInfo: (InfoTopic) -> Unit,
     onOpenCallForward: () -> Unit,
-    onRequestPermissions: (Array<String>) -> Unit
+    onRequestPermissions: (Array<String>) -> Unit,
+    onStartListening: () -> Unit
 ) {
     val context = LocalContext.current
     GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
@@ -428,9 +485,11 @@ private fun StatusCard(
             icon = Icons.Rounded.PlayArrow,
             title = "前台服务",
             ok = status.serviceRunning,
-            actionLabel = "启动",
+            actionLabel = if (listening) "启动" else "开启",
             onClick = { onInfo(InfoTopic.SERVICE) },
-            onAction = { RelayService.start(context) }
+            onAction = {
+                if (listening) RelayService.start(context) else onStartListening()
+            }
         )
 
         if (!receiverMode) {

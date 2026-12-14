@@ -13,6 +13,7 @@ import com.airbridge.relay.core.VerificationCode
 class NotificationCollector : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (!AppGraph.settings.listening) return
         val notification = sbn?.notification ?: return
         val pkg = sbn.packageName
         if (pkg == packageName) return
