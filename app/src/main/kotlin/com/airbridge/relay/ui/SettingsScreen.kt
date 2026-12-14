@@ -2,8 +2,9 @@ package com.airbridge.relay.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,11 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.airbridge.relay.BuildConfig
@@ -94,329 +96,311 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 30.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
         ) {
             item { SettingsHeader(onBack) }
 
             item {
-                EnterFade(0) {
-                    GlassCard {
-                        Text("外观", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "跟随系统时，随手机的深色模式自动切换。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        ThemeSegment(themeMode) { AppGraph.settings.updateThemeMode(it) }
-                    }
+                Spacer(Modifier.height(22.dp))
+                SectionCaption("外观")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(8.dp)) {
+                    ThemeSegment(themeMode) { AppGraph.settings.updateThemeMode(it) }
                 }
             }
 
             item {
-                EnterFade(1) {
-                    GlassCard {
-                        Text("版本", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(10.dp))
-                        InfoRow("当前版本", "v${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）")
-                        InfoRow("包名", BuildConfig.APPLICATION_ID)
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("版本")
+                Spacer(Modifier.height(8.dp))
+                GlassCard {
+                    InfoRow("当前版本", "v${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）")
+                    InfoRow("包名", BuildConfig.APPLICATION_ID)
 
-                        Spacer(Modifier.height(14.dp))
-                        GlassButton(
-                            text = if (checking) "正在检查…" else "检查更新",
-                            onClick = {
-                                if (checking) return@GlassButton
-                                checking = true
-                                updateResult = null
-                                scope.launch {
-                                    val result = UpdateChecker.check()
-                                    checking = false
-                                    updateResult = result
-                                    if (result is UpdateResult.Available) releaseSheet = result.release
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !checking,
-                            icon = Icons.Rounded.SystemUpdate
-                        )
-
-                        when (val result = updateResult) {
-                            is UpdateResult.UpToDate -> {
-                                Spacer(Modifier.height(10.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = SystemGreen,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        "已是最新版本",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = SystemGreen
-                                    )
-                                }
+                    Spacer(Modifier.height(14.dp))
+                    GlassButton(
+                        text = if (checking) "正在检查…" else "检查更新",
+                        onClick = {
+                            if (checking) return@GlassButton
+                            checking = true
+                            updateResult = null
+                            scope.launch {
+                                val result = UpdateChecker.check()
+                                checking = false
+                                updateResult = result
+                                if (result is UpdateResult.Available) releaseSheet = result.release
                             }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !checking,
+                        icon = Icons.Rounded.SystemUpdate
+                    )
 
-                            is UpdateResult.Failed -> {
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    "检查失败：${result.message}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "打开官网手动下载",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = SystemBlue,
-                                    modifier = Modifier
-                                        .bounceClick { uriHandler.openUri(UpdateChecker.sitePage) }
-                                        .padding(vertical = 3.dp)
-                                )
-                            }
-
-                            is UpdateResult.Available -> {
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    "发现新版本 ${result.release.version}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = SystemBlue,
-                                    modifier = Modifier
-                                        .bounceClick { releaseSheet = result.release }
-                                        .padding(vertical = 3.dp)
-                                )
-                            }
-
-                            null -> Unit
-                        }
-                    }
-                }
-            }
-
-            item {
-                EnterFade(2) {
-                    GlassCard {
-                        Text("作者", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(SystemBlue, SystemCyan))),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "M",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White
-                                )
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("mixsad", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    "AirBridge 的作者 · 独立开发者",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(14.dp))
-                        LinkRow(Icons.Rounded.AccountCircle, "GitHub 主页", FeedbackSender.AUTHOR_GITHUB, uriHandler)
-                        Spacer(Modifier.height(8.dp))
-                        LinkRow(Icons.Rounded.Code, "源码仓库", FeedbackSender.REPO_URL, uriHandler)
-                        Spacer(Modifier.height(8.dp))
-                        LinkRow(Icons.Rounded.BugReport, "问题反馈", FeedbackSender.ISSUES_URL, uriHandler)
-                    }
-                }
-            }
-
-            item {
-                EnterFade(3) {
-                    GlassCard {
-                        Text("许可与隐私", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .bounceClick { uriHandler.openUri(FeedbackSender.LICENSE_URL) }
-                                .padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("PolyForm Noncommercial 1.0.0", style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    "非商业用途免费使用、修改和分发；禁止商用",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Icon(
-                                Icons.AutoMirrored.Rounded.OpenInNew,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-
-                        Spacer(Modifier.height(8.dp))
-                        PrivacyLine("不埋点、不收集账号，不上传短信或通知内容。")
-                        PrivacyLine("消息只发往你自己配置的推送通道。")
-                        PrivacyLine("接收端只订阅你填写的 ntfy 主题。")
-                        PrivacyLine("本机发送记录与接收记录 30 天后自动清理。")
-                        PrivacyLine("只有你点「发送」时，反馈内容才会提交。")
-                    }
-                }
-            }
-
-            item {
-                EnterFade(4) {
-                    GlassCard {
-                        Text("期望功能", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "想要什么功能，或者想让我帮你做一个 App，都可以写在这里。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(12.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GlassChip(
-                                text = "期望功能",
-                                selected = feedbackKind == FeedbackSender.KIND_FEATURE,
-                                onClick = { feedbackKind = FeedbackSender.KIND_FEATURE }
-                            )
-                            GlassChip(
-                                text = "定制 App",
-                                selected = feedbackKind == FeedbackSender.KIND_APP,
-                                onClick = { feedbackKind = FeedbackSender.KIND_APP }
-                            )
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-                        GlassTextField(
-                            value = feedbackText,
-                            onValueChange = { if (it.length <= FEEDBACK_MAX) feedbackText = it },
-                            label = "想要什么",
-                            hint = "例如：希望规则支持按联系人分组",
-                            singleLine = false
-                        )
-                        Text(
-                            "${feedbackText.length} / $FEEDBACK_MAX",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp)
-                        )
-
-                        Spacer(Modifier.height(6.dp))
-                        GlassTextField(
-                            value = feedbackContact,
-                            onValueChange = { if (it.length <= CONTACT_MAX) feedbackContact = it },
-                            label = "联系方式（可选）",
-                            hint = "邮箱或微信，方便追问"
-                        )
-
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "会附带 App 版本、机型和系统版本，用于定位问题；不会包含任何短信或通知内容。",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "发送限制：每小时最多 2 条，24 小时最多 4 条。",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        if (!feedbackConfigured) {
+                    when (val result = updateResult) {
+                        is UpdateResult.UpToDate -> {
                             Spacer(Modifier.height(10.dp))
-                            TipRow("反馈服务还没配置。可以先用「用邮件发送」，正文会自动填好。")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = SystemGreen,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    "已是最新版本",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SystemGreen
+                                )
+                            }
                         }
 
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GlassButton(
-                                text = if (sending) "发送中…" else "发送",
-                                onClick = {
-                                    if (sending) return@GlassButton
-                                    val draft = FeedbackSender.Draft(
-                                        kind = feedbackKind,
-                                        content = feedbackText,
-                                        contact = feedbackContact
-                                    )
-                                    sending = true
-                                    feedbackMessage = null
-                                    scope.launch {
-                                        when (val result = FeedbackSender.send(AppGraph.settings.installId(), draft)) {
-                                            is FeedbackResult.Sent -> {
-                                                feedbackOk = true
-                                                feedbackMessage = "已发送，谢谢。"
-                                                feedbackText = ""
-                                                feedbackContact = ""
-                                            }
-
-                                            is FeedbackResult.Failed -> {
-                                                feedbackOk = false
-                                                feedbackMessage = "发送失败：${result.message}"
-                                            }
-                                        }
-                                        sending = false
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                enabled = !sending && feedbackText.isNotBlank() && feedbackConfigured
-                            )
-                            GlassButton(
-                                text = "用邮件发送",
-                                onClick = {
-                                    val draft = FeedbackSender.Draft(
-                                        kind = feedbackKind,
-                                        content = feedbackText.ifBlank { "（还没写内容）" },
-                                        contact = feedbackContact
-                                    )
-                                    val intent = Intent(
-                                        Intent.ACTION_SENDTO,
-                                        Uri.parse(FeedbackSender.mailtoUri(draft))
-                                    )
-                                    val opened = runCatching { context.startActivity(intent) }.isSuccess
-                                    feedbackOk = opened
-                                    feedbackMessage = if (opened) {
-                                        "已打开邮件 App，点发送即可。"
-                                    } else {
-                                        "没有找到邮件 App，请手动发到 ${FeedbackSender.AUTHOR_EMAIL}"
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                primary = false
-                            )
-                        }
-
-                        feedbackMessage?.let { message ->
+                        is UpdateResult.Failed -> {
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                message,
+                                "检查失败：${result.message}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (feedbackOk) SystemGreen else MaterialTheme.colorScheme.error
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "打开官网手动下载",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .bounceClick { uriHandler.openUri(UpdateChecker.sitePage) }
+                                    .padding(vertical = 4.dp)
                             )
                         }
+
+                        is UpdateResult.Available -> {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "发现新版本 ${result.release.version}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .bounceClick { releaseSheet = result.release }
+                                    .padding(vertical = 4.dp)
+                            )
+                        }
+
+                        null -> Unit
                     }
                 }
             }
 
             item {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("作者")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(fillColor()),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "M",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("mixsad", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "AirBridge 的作者，独立开发者",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    LinkRow(Icons.Rounded.AccountCircle, "GitHub 主页", FeedbackSender.AUTHOR_GITHUB, uriHandler)
+                    Hairline(start = 32.dp)
+                    LinkRow(Icons.Rounded.Code, "源码仓库", FeedbackSender.REPO_URL, uriHandler)
+                    Hairline(start = 32.dp)
+                    LinkRow(Icons.Rounded.BugReport, "问题反馈", FeedbackSender.ISSUES_URL, uriHandler)
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("许可与隐私")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                    SurfaceRow(onClick = { uriHandler.openUri(FeedbackSender.LICENSE_URL) }) {
+                        Icon(
+                            Icons.Rounded.Shield,
+                            contentDescription = null,
+                            tint = accentColor(),
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("PolyForm Noncommercial 1.0.0", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "非商业用途免费使用、修改和分发",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+
+                    PrivacyLine("不埋点、不收集账号，不上传短信或通知内容。")
+                    PrivacyLine("消息只发往你自己配置的推送通道。")
+                    PrivacyLine("接收端只订阅你填写的 ntfy 主题。")
+                    PrivacyLine("本机发送记录与接收记录 30 天后自动清理。")
+                    PrivacyLine("只有你点「发送」时，反馈内容才会提交。")
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("期望功能")
+                Spacer(Modifier.height(8.dp))
+                GlassCard {
+                    Text(
+                        "想要什么功能，直接写在这里",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassChip(
+                            text = "期望功能",
+                            selected = feedbackKind == FeedbackSender.KIND_FEATURE,
+                            onClick = { feedbackKind = FeedbackSender.KIND_FEATURE }
+                        )
+                        GlassChip(
+                            text = "定制 App",
+                            selected = feedbackKind == FeedbackSender.KIND_APP,
+                            onClick = { feedbackKind = FeedbackSender.KIND_APP }
+                        )
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    GlassTextField(
+                        value = feedbackText,
+                        onValueChange = { if (it.length <= FEEDBACK_MAX) feedbackText = it },
+                        label = "想要什么",
+                        hint = "例如：希望规则支持按联系人分组",
+                        singleLine = false
+                    )
+                    Text(
+                        "${feedbackText.length} / $FEEDBACK_MAX",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+                    GlassTextField(
+                        value = feedbackContact,
+                        onValueChange = { if (it.length <= CONTACT_MAX) feedbackContact = it },
+                        label = "联系方式（可选）",
+                        hint = "邮箱或微信，方便追问"
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "会附带 App 版本、机型和系统版本，不含短信或通知内容。每小时最多 2 条，24 小时最多 4 条。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (!feedbackConfigured) {
+                        Spacer(Modifier.height(10.dp))
+                        TipRow("反馈服务还没配置。可以先用「用邮件发送」，正文会自动填好。")
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassButton(
+                            text = if (sending) "发送中…" else "发送",
+                            onClick = {
+                                if (sending) return@GlassButton
+                                val draft = FeedbackSender.Draft(
+                                    kind = feedbackKind,
+                                    content = feedbackText,
+                                    contact = feedbackContact
+                                )
+                                sending = true
+                                feedbackMessage = null
+                                scope.launch {
+                                    when (val result = FeedbackSender.send(AppGraph.settings.installId(), draft)) {
+                                        is FeedbackResult.Sent -> {
+                                            feedbackOk = true
+                                            feedbackMessage = "已发送，谢谢。"
+                                            feedbackText = ""
+                                            feedbackContact = ""
+                                        }
+
+                                        is FeedbackResult.Failed -> {
+                                            feedbackOk = false
+                                            feedbackMessage = "发送失败：${result.message}"
+                                        }
+                                    }
+                                    sending = false
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            enabled = !sending && feedbackText.isNotBlank() && feedbackConfigured
+                        )
+                        GlassButton(
+                            text = "用邮件发送",
+                            onClick = {
+                                val draft = FeedbackSender.Draft(
+                                    kind = feedbackKind,
+                                    content = feedbackText.ifBlank { "（还没写内容）" },
+                                    contact = feedbackContact
+                                )
+                                val intent = Intent(
+                                    Intent.ACTION_SENDTO,
+                                    Uri.parse(FeedbackSender.mailtoUri(draft))
+                                )
+                                val opened = runCatching { context.startActivity(intent) }.isSuccess
+                                feedbackOk = opened
+                                feedbackMessage = if (opened) {
+                                    "已打开邮件 App，点发送即可。"
+                                } else {
+                                    "没有找到邮件 App，请手动发到 ${FeedbackSender.AUTHOR_EMAIL}"
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            primary = false
+                        )
+                    }
+
+                    feedbackMessage?.let { message ->
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (feedbackOk) SystemGreen else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
                 Text(
-                    "AirBridge v${BuildConfig.VERSION_NAME} · PolyForm Noncommercial 1.0.0",
+                    "AirBridge v${BuildConfig.VERSION_NAME}　PolyForm Noncommercial 1.0.0",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -435,41 +419,25 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
 private fun SettingsHeader(onBack: () -> Unit) {
     Row(
         Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp),
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             Modifier
-                .size(42.dp)
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(
-                    if (isAppDark()) Color.White.copy(0.12f) else Color.White.copy(0.74f)
-                )
-                .border(
-                    1.dp,
-                    if (isAppDark()) Color.White.copy(0.22f) else Color.White.copy(0.9f),
-                    CircleShape
-                )
-                .bounceClick { onBack() },
+                .pressFade { onBack() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "返回",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(22.dp)
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text("设置", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "外观、更新、关于与反馈",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Spacer(Modifier.width(4.dp))
+        Text("设置", style = MaterialTheme.typography.headlineMedium)
     }
 }
 
@@ -484,31 +452,35 @@ private fun ThemeSegment(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (dark) Color.White.copy(0.08f) else Color.Black.copy(0.05f))
-            .padding(3.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(fillColor())
+            .padding(2.dp)
     ) {
         options.forEach { (mode, label) ->
             val selected = mode == current
+            val selectedFill by animateColorAsState(
+                targetValue = if (selected) (if (dark) Color(0xFF636366) else Color.White) else Color.Transparent,
+                animationSpec = tween(180),
+                label = "segmentFill"
+            )
+            val textColor by animateColorAsState(
+                targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = tween(180),
+                label = "segmentText"
+            )
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(11.dp))
-                    .then(
-                        if (selected) {
-                            Modifier.background(Brush.horizontalGradient(listOf(SystemBlue, SystemCyan)))
-                        } else {
-                            Modifier
-                        }
-                    )
                     .bounceClick { onSelect(mode) }
-                    .padding(vertical = 9.dp),
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(selectedFill)
+                    .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = textColor
                 )
             }
         }
@@ -520,7 +492,7 @@ private fun InfoRow(label: String, value: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -529,20 +501,20 @@ private fun InfoRow(label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.labelMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
-private fun LinkRow(icon: ImageVector, label: String, url: String, uriHandler: androidx.compose.ui.platform.UriHandler) {
-    GlassTile(onClick = { uriHandler.openUri(url) }) {
-        Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+private fun LinkRow(icon: ImageVector, label: String, url: String, uriHandler: UriHandler) {
+    SurfaceRow(onClick = { uriHandler.openUri(url) }) {
+        Icon(icon, contentDescription = null, tint = accentColor(), modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(13.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Icon(
             Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.size(18.dp)
         )
     }
@@ -550,11 +522,17 @@ private fun LinkRow(icon: ImageVector, label: String, url: String, uriHandler: a
 
 @Composable
 private fun PrivacyLine(text: String) {
-    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-        Text(
-            "·",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.padding(vertical = 3.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Icon(
+            Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+            modifier = Modifier
+                .padding(top = 2.dp)
+                .size(13.dp)
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -571,12 +549,8 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isAppDark()) {
-            Color(0xFF1B2130).copy(alpha = 0.98f)
-        } else {
-            Color.White.copy(alpha = 0.98f)
-        },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = sheetColor(),
+        shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(

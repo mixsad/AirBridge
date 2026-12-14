@@ -1,0 +1,208 @@
+package com.airbridge.relay.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** 分组小标题：灰色 13sp，放在卡片上方。 */
+@Composable
+fun SectionCaption(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = mutedTextColor(),
+        modifier = modifier.padding(start = 4.dp, end = 4.dp)
+    )
+}
+
+/**
+ * 信号信标：AirBridge 的主视觉。
+ *
+ * 运行中时中心点向外扩散三圈细环，像在持续发出信号；停止时只剩一个静止的点和一圈淡淡的环。
+ * 全 App 只在这一处做持续动效，其余地方保持安静。
+ */
+@Composable
+fun SignalBeacon(
+    active: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp
+) {
+    val transition = rememberInfiniteTransition(label = "beacon")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "phase"
+    )
+    val rings = 3
+
+    Canvas(modifier.size(size)) {
+        val center = Offset(this.size.width / 2f, this.size.height / 2f)
+        val maxR = this.size.minDimension / 2f
+        val dotR = maxR * 0.15f
+        if (active) {
+            for (i in 0 until rings) {
+                val p = (phase + i / rings.toFloat()) % 1f
+                val r = maxR * (0.30f + 0.70f * p)
+                drawCircle(
+                    color = tint.copy(alpha = (1f - p) * 0.42f),
+                    radius = r,
+                    center = center,
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
+            }
+            drawCircle(color = tint, radius = dotR, center = center)
+        } else {
+            drawCircle(
+                color = tint.copy(alpha = 0.25f),
+                radius = maxR * 0.70f,
+                center = center,
+                style = Stroke(width = 1.5.dp.toPx())
+            )
+            drawCircle(color = tint.copy(alpha = 0.5f), radius = dotR, center = center)
+        }
+    }
+}
+
+/** 圆形开关：选中是实心强调色 + 白图标，未选中是浅灰圆 + 灰图标，标签在下方。 */
+@Composable
+fun RoundToggle(
+    icon: ImageVector,
+    label: String,
+    checked: Boolean,
+    onToggle: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = accentColor()
+    val bg by animateColorAsState(
+        targetValue = if (checked) accent else fillColor(),
+        animationSpec = tween(200),
+        label = "roundBg"
+    )
+    val tint by animateColorAsState(
+        targetValue = if (checked) Color.White else mutedTextColor(),
+        animationSpec = tween(200),
+        label = "roundTint"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.onSurface else mutedTextColor(),
+        animationSpec = tween(200),
+        label = "roundLabel"
+    )
+
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .size(58.dp)
+                .bounceClick { onToggle(!checked) }
+                .clip(CircleShape)
+                .background(bg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, style = MaterialTheme.typography.bodySmall, color = labelColor)
+    }
+}
+
+/** 轻量胶囊按钮：浅灰底 + 墨色图标和文字。 */
+@Composable
+fun PillButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .height(40.dp)
+            .pressFade(onClick = onClick)
+            .clip(CircleShape)
+            .background(fillColor())
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** 紧凑主按钮：强调色胶囊，用在卡片右侧的行内操作。 */
+@Composable
+fun SmallButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val accent = accentColor()
+    Box(
+        modifier
+            .height(38.dp)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+            .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
+            .clip(CircleShape)
+            .background(accent)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            maxLines = 1
+        )
+    }
+}

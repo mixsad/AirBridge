@@ -5,9 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,16 +18,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,12 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -85,6 +88,7 @@ fun ReceiverScreen(revision: Long) {
     var topic by remember(config) { mutableStateOf(config.topic) }
     var token by remember(config) { mutableStateOf(config.token) }
     var copiedId by remember { mutableLongStateOf(0L) }
+    var showGuide by remember { mutableStateOf(false) }
 
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -131,191 +135,190 @@ fun ReceiverScreen(revision: Long) {
         }
     }
 
+    val connected = state is NtfyReceiver.State.Connected
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
-        item {
-            EnterFade(0) {
-                GlassCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusDot(statusColor(config, state), pulsing = state is NtfyReceiver.State.Connected)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("接收模式", style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                statusText(config, state),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        GlassSwitch(
-                            checked = config.enabled,
-                            onCheckedChange = { on ->
-                                if (on) ensureNotificationPermission()
-                                persist(enabled = on)
-                            }
-                        )
-                    }
+        item { PageHeader("接收") }
 
-                    Spacer(Modifier.height(10.dp))
+        item {
+            Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SignalBeacon(
+                    active = connected && config.enabled,
+                    tint = statusColor(config, state),
+                    size = 50.dp
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(statusTitle(config, state), style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         when {
-                            !config.enabled ->
-                                "打开后这台手机只收不发：订阅 ntfy 主题，把另一台 AirBridge 转来的短信、通知和来电弹成本地通知。"
-                            config.topic.isBlank() ->
-                                "还差一个主题。在下面填上发送端用的服务器和主题，再点「保存并连接」。"
-                            else ->
-                                "服务器 ${config.server} · 主题 ${config.topic}"
+                            !config.enabled -> "订阅 ntfy 主题，把转来的消息弹成本地通知"
+                            config.topic.isBlank() -> "填好服务器和主题，再点保存并连接"
+                            else -> "服务器 ${config.server}，主题 ${config.topic}"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    if (config.enabled && !notificationsGranted) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "通知权限没给，收到消息不会弹通知。",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = SystemOrange,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                "授权",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SystemBlue,
-                                modifier = Modifier
-                                    .bounceClick { ensureNotificationPermission() }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    if (lastReceivedAt > 0) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "最近收到：${formatTime(lastReceivedAt)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
+                Spacer(Modifier.width(8.dp))
+                GlassSwitch(
+                    checked = config.enabled,
+                    onCheckedChange = { on ->
+                        if (on) ensureNotificationPermission()
+                        persist(enabled = on)
+                    }
+                )
+            }
+
+            if (config.enabled && !notificationsGranted) {
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "通知权限没给，收到消息不会弹通知。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SystemOrange,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "授权",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .bounceClick { ensureNotificationPermission() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            if (lastReceivedAt > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "最近收到 ${formatTime(lastReceivedAt)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
         item {
-            EnterFade(1) {
-                GlassCard {
-                    Text("连接设置", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(24.dp))
+            GlassCard {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        "和发送端 ntfy 通道填同一台服务器、同一个主题。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "连接设置",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.height(12.dp))
-
-                    GlassTextField(
-                        value = server,
-                        onValueChange = { server = it },
-                        label = "服务器地址",
-                        hint = "默认 https://ntfy.sh"
+                    Text(
+                        "怎么搭",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .bounceClick { showGuide = true }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
-                    Spacer(Modifier.height(10.dp))
-                    GlassTextField(
-                        value = topic,
-                        onValueChange = { topic = it },
-                        label = "Topic",
-                        hint = "和发送端填同一个，比如 my-airbridge-7x9k2"
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    GlassTextField(
-                        value = token,
-                        onValueChange = { token = it },
-                        label = "Access Token（可选）",
-                        hint = "私有主题才需要",
-                        secret = true
-                    )
-
-                    Spacer(Modifier.height(14.dp))
-                    GlassButton(
-                        text = "保存并连接",
-                        onClick = {
-                            ensureNotificationPermission()
-                            persist(enabled = true)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(Modifier.height(18.dp))
-                    Text("怎么搭", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(6.dp))
-                    GuideStepRow(
-                        1,
-                        GuideStep("另一台手机装 AirBridge，在「通道」里启用 ntfy，填好服务器和主题。")
-                    )
-                    GuideStepRow(
-                        2,
-                        GuideStep("这里填一模一样的服务器和主题，打开接收模式。")
-                    )
-                    GuideStepRow(
-                        3,
-                        GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」、最近任务加锁。")
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
                 }
+                Spacer(Modifier.height(12.dp))
+
+                GlassTextField(
+                    value = server,
+                    onValueChange = { server = it },
+                    label = "服务器地址",
+                    hint = "默认 https://ntfy.sh"
+                )
+                Spacer(Modifier.height(10.dp))
+                GlassTextField(
+                    value = topic,
+                    onValueChange = { topic = it },
+                    label = "Topic",
+                    hint = "和发送端填同一个，比如 my-airbridge-7x9k2"
+                )
+                Spacer(Modifier.height(10.dp))
+                GlassTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    label = "Access Token（可选）",
+                    hint = "私有主题才需要",
+                    secret = true
+                )
+
+                Spacer(Modifier.height(16.dp))
+                GlassButton(
+                    text = "保存并连接",
+                    onClick = {
+                        ensureNotificationPermission()
+                        persist(enabled = true)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
         item {
-            EnterFade(2) {
-                GlassCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "收到的消息",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (messages.isNotEmpty()) {
-                            Text(
-                                "清空",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SystemBlue,
-                                modifier = Modifier
-                                    .bounceClick {
-                                        AppGraph.scope.launch {
-                                            AppDatabase.get(context).receivedDao().clear()
-                                        }
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(28.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionCaption("收到的消息")
+                Spacer(Modifier.weight(1f))
+                if (messages.isNotEmpty()) {
                     Text(
-                        "只保留最近 30 天，最多显示 200 条。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        "清空",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .bounceClick {
+                                AppGraph.scope.launch {
+                                    AppDatabase.get(context).receivedDao().clear()
+                                }
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
                 }
             }
+            Spacer(Modifier.height(10.dp))
         }
 
         if (messages.isEmpty()) {
             item {
-                EnterFade(3) {
-                    GlassCard {
-                        Text("还没有收到消息", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "在另一台手机上发一条测试推送试试。收到后这里会出现记录，通知栏也会弹出来。",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Rounded.Inbox,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "还没有收到消息",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "在另一台手机上发一条测试推送试试。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -329,6 +332,47 @@ fun ReceiverScreen(revision: Long) {
                     copiedId = item.id
                 }
             )
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+
+    if (showGuide) {
+        ReceiverGuideSheet { showGuide = false }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = sheetColor(),
+        shape = SheetShape,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 36.dp)
+        ) {
+            Text("怎么搭接收端", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(14.dp))
+            GuideStepRow(
+                1,
+                GuideStep("另一台手机装 AirBridge，在「通道」里启用 ntfy，填好服务器和主题。")
+            )
+            GuideStepRow(
+                2,
+                GuideStep("这里填一模一样的服务器和主题，打开接收模式。")
+            )
+            GuideStepRow(
+                3,
+                GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」、最近任务加锁。")
+            )
+            Spacer(Modifier.height(12.dp))
+            TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
         }
     }
 }
@@ -337,21 +381,13 @@ fun ReceiverScreen(revision: Long) {
 private fun ReceivedTile(item: ReceivedEntity, copied: Boolean, onCopy: (String) -> Unit) {
     val type = EventType.fromWire(item.type)
     GlassTile {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(iconColor(type).copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                typeIcon(type),
-                contentDescription = null,
-                tint = iconColor(type),
-                modifier = Modifier.size(21.dp)
-            )
-        }
-        Spacer(Modifier.width(12.dp))
+        Icon(
+            typeIcon(type),
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -377,18 +413,18 @@ private fun ReceivedTile(item: ReceivedEntity, copied: Boolean, onCopy: (String)
                 overflow = TextOverflow.Ellipsis
             )
             item.code?.let { code ->
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (copied) "已复制 $code" else "验证码 $code",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (copied) SystemGreen else SystemBlue
+                        color = if (copied) SystemGreen else MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(
                         Icons.Rounded.ContentCopy,
                         contentDescription = "复制验证码",
-                        tint = SystemBlue,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .size(16.dp)
                             .bounceClick { onCopy(code) }
@@ -399,12 +435,12 @@ private fun ReceivedTile(item: ReceivedEntity, copied: Boolean, onCopy: (String)
     }
 }
 
-private fun statusText(config: ReceiverConfig, state: NtfyReceiver.State): String = when {
-    !config.enabled -> "关闭"
-    config.topic.isBlank() -> "还没填主题"
-    state is NtfyReceiver.State.Connected -> "已连接，等待消息"
-    state is NtfyReceiver.State.Connecting -> "正在连接…"
-    state is NtfyReceiver.State.Failed -> "连接断开，正在自动重试"
+private fun statusTitle(config: ReceiverConfig, state: NtfyReceiver.State): String = when {
+    !config.enabled -> "未开启"
+    config.topic.isBlank() -> "还差主题"
+    state is NtfyReceiver.State.Connected -> "正在接收"
+    state is NtfyReceiver.State.Connecting -> "连接中"
+    state is NtfyReceiver.State.Failed -> "连接断开"
     else -> "等待连接"
 }
 
@@ -423,14 +459,6 @@ private fun typeIcon(type: EventType): ImageVector = when (type) {
     EventType.MISSED_CALL -> Icons.Rounded.CallEnd
     EventType.TEST -> Icons.Rounded.Bolt
     EventType.NOTIFICATION -> Icons.Rounded.Notifications
-}
-
-private fun iconColor(type: EventType): Color = when (type) {
-    EventType.SMS -> SystemBlue
-    EventType.CALL -> SystemGreen
-    EventType.MISSED_CALL -> SystemRed
-    EventType.TEST -> SystemBlue
-    EventType.NOTIFICATION -> SystemOrange
 }
 
 private fun formatTime(timestamp: Long): String =

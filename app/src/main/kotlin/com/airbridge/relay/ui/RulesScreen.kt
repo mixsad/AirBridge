@@ -52,13 +52,15 @@ fun RulesScreen(revision: Long) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
+        item { PageHeader("规则") }
+
         item {
+            Spacer(Modifier.height(22.dp))
+            SectionCaption("通知来源")
+            Spacer(Modifier.height(8.dp))
             GlassCard {
-                Text("通知来源", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
                 Text(
                     if (rules.notificationMode == Rules.MODE_WHITELIST) {
                         "白名单：只转发下面勾选的 App。"
@@ -82,8 +84,9 @@ fun RulesScreen(revision: Long) {
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
-                (rules.notificationPackages + recentPackages).sorted().forEach { pkg ->
+                Spacer(Modifier.height(10.dp))
+                val packages = (rules.notificationPackages + recentPackages).sorted()
+                packages.forEachIndexed { index, pkg ->
                     PackageRow(
                         pkg = pkg,
                         checked = pkg in rules.notificationPackages,
@@ -99,10 +102,11 @@ fun RulesScreen(revision: Long) {
                             }
                         }
                     )
+                    if (index < packages.lastIndex) Hairline(start = 34.dp)
                 }
+                if (packages.isNotEmpty()) Spacer(Modifier.height(6.dp))
 
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.Bottom) {
                     GlassTextField(
                         value = newPackage,
                         onValueChange = { newPackage = it },
@@ -110,7 +114,7 @@ fun RulesScreen(revision: Long) {
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(10.dp))
-                    GlassButton(
+                    SmallButton(
                         text = "添加",
                         onClick = {
                             val pkg = newPackage.trim()
@@ -122,9 +126,9 @@ fun RulesScreen(revision: Long) {
                         enabled = newPackage.isNotBlank()
                     )
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    "收到过通知的 App 会自动出现在上面的列表里。",
+                    "收到过通知的 App 会自动出现在上面。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -132,9 +136,17 @@ fun RulesScreen(revision: Long) {
         }
 
         item {
+            Spacer(Modifier.height(24.dp))
+            CaptionWithAction(title = "关键词", action = "保存") {
+                update {
+                    it.copy(
+                        keywordInclude = includeText.splitToKeywords(),
+                        keywordExclude = excludeText.splitToKeywords()
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
             GlassCard {
-                Text("关键词", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
                 Text(
                     "多个词用逗号分隔，留空表示不过滤。",
                     style = MaterialTheme.typography.bodySmall,
@@ -154,43 +166,29 @@ fun RulesScreen(revision: Long) {
                     label = "不转发包含这些词的消息",
                     singleLine = false
                 )
-                Spacer(Modifier.height(12.dp))
-                GlassButton(
-                    text = "保存关键词",
-                    onClick = {
-                        update {
-                            it.copy(
-                                keywordInclude = includeText.splitToKeywords(),
-                                keywordExclude = excludeText.splitToKeywords()
-                            )
-                        }
-                    },
-                    icon = Icons.Rounded.Check
-                )
             }
         }
 
         item {
+            Spacer(Modifier.height(24.dp))
+            SectionCaption("免打扰时段")
+            Spacer(Modifier.height(8.dp))
             GlassCard {
-                Text("免打扰时段", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "这段时间只推送验证码和来电，其他消息先攒着。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("启用", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("启用", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "这段时间只推送验证码和来电",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     GlassSwitch(
                         checked = rules.quietHoursEnabled,
                         onCheckedChange = { on -> update { it.copy(quietHoursEnabled = on) } }
                     )
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GlassButton(
                         text = "开始 ${formatMinute(rules.quietStartMinute)}",
@@ -217,9 +215,13 @@ fun RulesScreen(revision: Long) {
         }
 
         item {
+            Spacer(Modifier.height(24.dp))
+            CaptionWithAction(title = "去重", action = "保存") {
+                val seconds = dedupeText.toIntOrNull() ?: 0
+                update { it.copy(dedupeSeconds = seconds.coerceIn(0, 3600)) }
+            }
+            Spacer(Modifier.height(8.dp))
             GlassCard {
-                Text("去重", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
                 Text(
                     "同一条消息在窗口期内只转发一次，长短信分段、重复广播都会被吃掉。",
                     style = MaterialTheme.typography.bodySmall,
@@ -232,17 +234,27 @@ fun RulesScreen(revision: Long) {
                     label = "窗口期（秒）",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-                Spacer(Modifier.height(12.dp))
-                GlassButton(
-                    text = "保存",
-                    onClick = {
-                        val seconds = dedupeText.toIntOrNull() ?: 0
-                        update { it.copy(dedupeSeconds = seconds.coerceIn(0, 3600)) }
-                    },
-                    icon = Icons.Rounded.Check
-                )
             }
         }
+    }
+}
+
+/** 分组标题 + 右侧保存文字按钮。 */
+@Composable
+private fun CaptionWithAction(title: String, action: String, onAction: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SectionCaption(title, modifier = Modifier.weight(1f))
+        Text(
+            action,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .bounceClick(onClick = onAction)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
     }
 }
 
@@ -251,19 +263,20 @@ private fun PackageRow(pkg: String, checked: Boolean, onChange: (Boolean) -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .bounceClick { onChange(!checked) }
-            .padding(vertical = 9.dp),
+            .rowPress { onChange(!checked) }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val shape = RoundedCornerShape(8.dp)
+        val shape = RoundedCornerShape(6.dp)
+        val accent = MaterialTheme.colorScheme.primary
         Box(
             Modifier
-                .size(24.dp)
+                .size(21.dp)
                 .clip(shape)
-                .background(if (checked) SystemBlue else Color.Transparent)
+                .background(if (checked) accent else Color.Transparent)
                 .border(
                     width = 1.5.dp,
-                    color = if (checked) SystemBlue else MaterialTheme.colorScheme.outline,
+                    color = if (checked) accent else MaterialTheme.colorScheme.outline,
                     shape = shape
                 ),
             contentAlignment = Alignment.Center
@@ -273,11 +286,11 @@ private fun PackageRow(pkg: String, checked: Boolean, onChange: (Boolean) -> Uni
                     Icons.Rounded.Check,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(13.dp))
         Text(pkg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }

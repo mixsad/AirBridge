@@ -1,8 +1,6 @@
 package com.airbridge.relay.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,10 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -44,8 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -62,58 +55,70 @@ fun ChannelsScreen(revision: Long) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
+        item { PageHeader("通道") }
         item {
-            GlassCard {
-                Text("发送通道", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "至少启用一个。验证码推荐 Bark（自动进剪贴板）或邮箱（iOS 自动填充）。点任意一行配置。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "至少启用一个通道，点任意一行配置。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-
-        items(SenderRegistry.all(), key = { it.id }) { sender ->
-            val config = remember(revision) { AppGraph.settings.channel(sender.id) }
-            GlassTile(onClick = { editing = sender }) {
-                Box(
-                    Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(SystemBlue.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        senderIcon(sender.id),
-                        contentDescription = null,
-                        tint = SystemBlue,
-                        modifier = Modifier.size(22.dp)
+        item {
+            Spacer(Modifier.height(20.dp))
+            val senders = SenderRegistry.all()
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                senders.forEachIndexed { index, sender ->
+                    val config = remember(revision) { AppGraph.settings.channel(sender.id) }
+                    ChannelRow(
+                        sender = sender,
+                        config = config,
+                        onClick = { editing = sender },
+                        onToggle = { on ->
+                            AppGraph.settings.updateChannel(config.copy(enabled = on))
+                        }
                     )
+                    if (index < senders.lastIndex) Hairline(start = 33.dp)
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(sender.displayName, style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        if (sender.isConfigured(config)) sender.description else "还没配置，点开填写",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                GlassSwitch(
-                    checked = config.enabled,
-                    onCheckedChange = { on ->
-                        AppGraph.settings.updateChannel(config.copy(enabled = on))
-                    }
-                )
             }
         }
     }
 
     editing?.let { sender -> ChannelSheet(sender, revision) { editing = null } }
+}
+
+/** 通道行：线型图标 + 名字和状态 + 开关，整行可点进配置。 */
+@Composable
+private fun ChannelRow(
+    sender: Sender,
+    config: ChannelConfig,
+    onClick: () -> Unit,
+    onToggle: (Boolean) -> Unit
+) {
+    SurfaceRow(onClick = onClick) {
+        Icon(
+            senderIcon(sender.id),
+            contentDescription = null,
+            tint = if (config.enabled) accentColor() else mutedTextColor(),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(sender.displayName, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                when {
+                    config.enabled -> "已启用"
+                    sender.isConfigured(config) -> "已关闭"
+                    else -> "未配置"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = mutedTextColor()
+            )
+        }
+        GlassSwitch(checked = config.enabled, onCheckedChange = onToggle)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,12 +152,8 @@ private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) 
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (isAppDark()) {
-            Color(0xFF1B2130).copy(alpha = 0.98f)
-        } else {
-            Color.White.copy(alpha = 0.98f)
-        },
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = sheetColor(),
+        shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(
@@ -162,13 +163,23 @@ private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) 
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 36.dp)
         ) {
-            Text(sender.displayName, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                sender.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    senderIcon(sender.id),
+                    contentDescription = null,
+                    tint = accentColor(),
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(sender.displayName, style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        sender.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
             if (guide.isNotEmpty()) {
                 Spacer(Modifier.height(18.dp))
@@ -204,7 +215,7 @@ private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) 
                 Text(
                     note,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SystemBlue
+                    color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(10.dp))
             }

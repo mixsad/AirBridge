@@ -14,12 +14,14 @@ android {
         applicationId = "com.airbridge.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.6.3"
+        versionCode = 23
+        versionName = "0.6.9"
 
-        // 反馈服务端点。默认留空（走「用邮件发送」退路）；
-        // 部署 Cloudflare Worker 后，用 -Pairbridge.feedbackEndpoint=... 或写进本机 gradle.properties。
-        val feedbackEndpoint = providers.gradleProperty("airbridge.feedbackEndpoint").orNull.orEmpty()
+        // 反馈服务的国内中转地址（Trae FunctionWeb，只转发到 Bark，不含密钥）。
+        // 之前靠命令行 -Pairbridge.feedbackEndpoint 注入，忘传就会变成「反馈服务还没配置」，
+        // 所以这里给默认值；需要指向别的环境时仍可用 -Pairbridge.feedbackEndpoint 覆盖。
+        val feedbackEndpoint = providers.gradleProperty("airbridge.feedbackEndpoint").orNull
+            ?: "https://37poofp0r0dlggzm3v4.traesite.cn/feedback"
         buildConfigField("String", "FEEDBACK_ENDPOINT", "\"$feedbackEndpoint\"")
     }
 

@@ -83,15 +83,15 @@ fun GuideStepRow(number: Int, step: GuideStep) {
     ) {
         Box(
             Modifier
-                .size(24.dp)
+                .size(22.dp)
                 .clip(CircleShape)
-                .background(SystemBlue.copy(alpha = 0.14f)),
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 number.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = SystemBlue
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -101,7 +101,7 @@ fun GuideStepRow(number: Int, step: GuideStep) {
                 Text(
                     step.linkLabel ?: link,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SystemBlue,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .bounceClick { uriHandler.openUri(link) }
                         .padding(vertical = 3.dp)

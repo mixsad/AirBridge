@@ -4,10 +4,13 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -15,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +42,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
@@ -60,10 +65,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -272,7 +279,7 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+                        .background(fillColor())
                         .bounceClick(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
@@ -280,7 +287,7 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
                         Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "上一步",
                         tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -298,18 +305,26 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(total) { i ->
-                val strength by animateFloatAsState(
-                    targetValue = if (i <= index) 1f else 0.22f,
+                val progress by animateFloatAsState(
+                    targetValue = if (i <= index) 1f else 0f,
                     animationSpec = tween(320),
                     label = "segment"
                 )
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(4.dp)
+                        .height(3.dp)
                         .clip(CircleShape)
-                        .background(SystemBlue.copy(alpha = strength))
-                )
+                        .background(fillColor())
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(progress)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
             }
         }
     }
@@ -377,24 +392,15 @@ private fun GuideFooter(step: SetupStep, done: Boolean, enabled: Boolean, onNext
 @Composable
 private fun WelcomeStep(onReceiveOnly: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(16.dp))
-        Box(
-            Modifier
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(SystemBlue, SystemCyan))),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.SwapHoriz,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(48.dp)
-            )
-        }
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(12.dp))
+        SignalBeacon(
+            active = true,
+            tint = accentColor(),
+            size = 104.dp
+        )
+        Spacer(Modifier.height(20.dp))
         Text(
-            "让这台安卓机替你收短信",
+            "让这台安卓机\n替你收短信",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center
         )
@@ -405,14 +411,18 @@ private fun WelcomeStep(onReceiveOnly: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
     }
 
-    FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发出去，验证码自动识别")
-    FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
-    FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，这台安卓机关机也能转")
+    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发，验证码自动识别")
+        Hairline(start = 33.dp)
+        FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
+        Hairline(start = 33.dp)
+        FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，关机也能转")
+    }
 
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(18.dp))
     GlassButton(
         text = "这台手机只做接收端",
         onClick = onReceiveOnly,
@@ -431,17 +441,14 @@ private fun WelcomeStep(onReceiveOnly: () -> Unit) {
 
 @Composable
 private fun FeatureRow(icon: ImageVector, title: String, body: String) {
-    GlassTile {
-        Box(
-            Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .background(SystemBlue.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.width(14.dp))
+    SurfaceRow {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
@@ -537,15 +544,18 @@ private fun NotificationAccessStep(state: SetupState) {
 @Composable
 private fun BackgroundStep(state: SetupState) {
     val context = LocalContext.current
+    var showVendors by rememberSaveable { mutableStateOf(false) }
     GlassCard {
         Text("别让系统杀掉它", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(6.dp))
         Text(
-            "小米和荣耀会清理后台。这几项不放行，锁屏后转发就会中断，这是整个方案最脆弱的一环。",
+            "国产系统会在锁屏后清理后台。这几项不放行，转发就会中断，这是整个方案最脆弱的一环。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(16.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         ActionRow(
             icon = Icons.Rounded.BatteryChargingFull,
             title = "忽略电池优化",
@@ -553,7 +563,7 @@ private fun BackgroundStep(state: SetupState) {
             done = state.battery,
             onClick = { Perms.requestIgnoreBatteryOptimizations(context) }
         )
-        Spacer(Modifier.height(10.dp))
+        Hairline(start = 33.dp)
         ActionRow(
             icon = Icons.Rounded.Shield,
             title = "自启动 / 启动管理",
@@ -561,21 +571,89 @@ private fun BackgroundStep(state: SetupState) {
             done = null,
             onClick = { Perms.openAutoStart(context) }
         )
-        Spacer(Modifier.height(10.dp))
+        Hairline(start = 33.dp)
         ActionRow(
             icon = Icons.Rounded.Tune,
             title = "厂商省电策略",
-            description = "小米 / 荣耀自己的后台限制",
+            description = "各家系统自己的后台限制",
             done = null,
             onClick = { Perms.openAppDetails(context) }
         )
-        Spacer(Modifier.height(12.dp))
-        TipRow(
-            "小米：应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制。" +
-                "荣耀：设置 → 应用 → 应用启动 → AirBridge → 允许后台活动、关闭自动管理。"
+        Hairline(start = 33.dp)
+        VendorGuideRow(expanded = showVendors) { showVendors = !showVendors }
+        AnimatedVisibility(
+            visible = showVendors,
+            enter = expandVertically(tween(240)) + fadeIn(tween(200)),
+            exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
+        ) {
+            VendorGuideList()
+        }
+    }
+}
+
+/** 折叠开关：默认收起，展开后列出各厂商的省电设置路径。 */
+@Composable
+private fun VendorGuideRow(expanded: Boolean, onToggle: () -> Unit) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "vendorChevron"
+    )
+    SurfaceRow(onClick = onToggle) {
+        Text(
+            if (expanded) "收起各厂商省电设置" else "查看各厂商省电设置",
+            style = MaterialTheme.typography.bodyMedium,
+            color = accentColor(),
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            Icons.Rounded.ExpandMore,
+            contentDescription = if (expanded) "收起" else "展开",
+            tint = accentColor(),
+            modifier = Modifier
+                .size(20.dp)
+                .rotate(rotation)
         )
     }
 }
+
+@Composable
+private fun VendorGuideList() {
+    Column(Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 16.dp)) {
+        VENDOR_GUIDE.forEachIndexed { index, (vendor, steps) ->
+            if (index > 0) Spacer(Modifier.height(12.dp))
+            Text(
+                vendor,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                steps,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private val VENDOR_GUIDE: List<Pair<String, String>> = listOf(
+    "小米 / 红米" to
+        "设置 → 应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制；打开自启动，最近任务里下拉加锁。",
+    "华为 / 荣耀" to
+        "设置 → 应用 → 应用启动管理 → AirBridge → 关闭自动管理，打开自启动、关联启动和后台活动；电池 → 更多电池设置 → 休眠时始终保持网络连接。",
+    "OPPO / 一加 / realme" to
+        "设置 → 应用 → 应用管理 → AirBridge → 耗电管理 → 允许完全后台行为，并关掉智能省电限制。",
+    "vivo / iQOO" to
+        "设置 → 应用与权限 → 应用管理 → AirBridge → 电池 → 允许后台高耗电；i 管家 → 应用管理 → 自启动 → 允许。",
+    "三星" to
+        "设置 → 应用 → AirBridge → 电池 → 不受限；设置 → 电池 → 后台使用限制，把 AirBridge 加进「从不自动休眠的应用」。",
+    "魅族" to
+        "手机管家 → 权限管理 → 后台管理 → AirBridge → 允许后台运行。",
+    "原生 Android / Pixel" to
+        "设置 → 应用 → AirBridge → 电池 → 不受限制。"
+)
 
 @Composable
 private fun ActionRow(
@@ -585,9 +663,9 @@ private fun ActionRow(
     done: Boolean?,
     onClick: () -> Unit
 ) {
-    GlassTile(onClick = onClick) {
-        Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(14.dp))
+    SurfaceRow(onClick = onClick) {
+        Icon(icon, contentDescription = null, tint = accentColor(), modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(
@@ -599,7 +677,7 @@ private fun ActionRow(
         if (done == true) {
             Text("已完成", style = MaterialTheme.typography.labelMedium, color = SystemGreen)
         } else {
-            Text("去设置", style = MaterialTheme.typography.labelMedium, color = SystemBlue)
+            Text("去设置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -646,7 +724,7 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
             Text(
                 "已从粘贴的推送地址里取出 Device Key",
                 style = MaterialTheme.typography.bodySmall,
-                color = SystemBlue
+                color = MaterialTheme.colorScheme.primary
             )
         }
         Spacer(Modifier.height(10.dp))

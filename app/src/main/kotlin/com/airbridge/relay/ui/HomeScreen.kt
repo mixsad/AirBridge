@@ -3,8 +3,6 @@ package com.airbridge.relay.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +19,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,10 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
@@ -58,7 +57,6 @@ import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.Rules
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.service.RelayService
-import com.airbridge.relay.telephony.CallForwardingManager
 import com.airbridge.relay.util.Perms
 import kotlinx.coroutines.launch
 
@@ -90,7 +88,12 @@ enum class InfoTopic(val title: String, val body: String) {
 }
 
 @Composable
-fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit, onOpenSettings: () -> Unit) {
+fun HomeScreen(
+    revision: Long,
+    onNavigate: (Tab) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenCallForward: () -> Unit
+) {
     val context = LocalContext.current
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -100,6 +103,8 @@ fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit, onOpenSettings: () -> 
     val state = rememberSetupState(revision, resumeTick + permissionTick)
     val rules = remember(revision) { AppGraph.settings.rules }
     val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
+    val callForward = remember(revision) { AppGraph.settings.callForward }
+    val callForwardActive = remember(revision) { AppGraph.settings.callForwardActive }
     val receiverState by NtfyReceiver.state.collectAsStateWithLifecycle()
     val pending by remember { AppDatabase.get(context).messageDao().pendingCount() }
         .collectAsStateWithLifecycle(initialValue = 0)
@@ -125,53 +130,78 @@ fun HomeScreen(revision: Long, onNavigate: (Tab) -> Unit, onOpenSettings: () -> 
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
         item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
+            PageHeader("状态") {
                 Box(
                     Modifier
-                        .size(42.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (isAppDark()) Color.White.copy(0.12f) else Color.White.copy(0.74f)
-                        )
-                        .border(
-                            1.dp,
-                            if (isAppDark()) Color.White.copy(0.22f) else Color.White.copy(0.9f),
-                            CircleShape
-                        )
-                        .bounceClick { onOpenSettings() },
+                        .pressFade { onOpenSettings() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Rounded.Settings,
                         contentDescription = "设置",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
         }
-        item { EnterFade(0) { HeroCard(status.serviceRunning, pending, rules.paused, receiverMode, receiverState) } }
-        if (!receiverMode) {
-            item { EnterFade(1) { NextStepCard(state, onNavigate, permissionInFlight, ::requestPermissions) } }
-            item { EnterFade(2) { ToggleCard(rules) } }
-            item { EnterFade(3) { CallForwardCard(revision) { onNavigate(Tab.CALL_FORWARD) } } }
+
+        item {
+            HeroSection(
+                running = status.serviceRunning,
+                pending = pending,
+                paused = rules.paused,
+                receiverMode = receiverMode,
+                receiverState = receiverState
+            )
         }
-        item { EnterFade(4) { QuickActionCard(onNavigate, receiverMode) } }
-        item { EnterFade(5) { HealthCard(status, receiverMode, ::requestPermissions) { info = it } } }
+
+        val next = state.nextPending()
+        if (next != null && !receiverMode) {
+            item {
+                Spacer(Modifier.height(20.dp))
+                NextStepCard(next, onNavigate, onOpenCallForward, permissionInFlight, ::requestPermissions)
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(30.dp))
+            ForwardControls(rules)
+        }
+
+        item {
+            Spacer(Modifier.height(26.dp))
+            QuickActions(onNavigate, receiverMode)
+        }
+
+        item {
+            Spacer(Modifier.height(30.dp))
+            SectionCaption("运行状况")
+            Spacer(Modifier.height(10.dp))
+            StatusCard(
+                status = status,
+                receiverMode = receiverMode,
+                callForwardActive = callForwardActive,
+                callForwardTarget = callForward.targetNumber,
+                onInfo = { info = it },
+                onOpenCallForward = onOpenCallForward,
+                onRequestPermissions = ::requestPermissions
+            )
+        }
     }
 
     info?.let { topic -> InfoSheet(topic.title, topic.body) { info = null } }
 }
 
+/* ---------- 主视觉 ---------- */
+
 @Composable
-private fun HeroCard(
+private fun HeroSection(
     running: Boolean,
     pending: Int,
     paused: Boolean,
@@ -180,110 +210,93 @@ private fun HeroCard(
 ) {
     val context = LocalContext.current
     val connected = receiverState is NtfyReceiver.State.Connected
+    val active = running && !paused && (!receiverMode || connected)
+    val tint = if (!running || paused || (receiverMode && !connected)) SystemOrange else SystemGreen
 
     val title = when {
-        !running -> "服务没启动"
+        !running -> "服务未启动"
         receiverMode && connected -> "正在接收"
         receiverMode -> "接收端未连接"
-        paused -> "已暂停转发"
+        paused -> "已暂停"
         else -> "正在监听"
     }
     val subtitle = when {
-        !running -> "点下面的按钮把它拉起来"
-        receiverMode && connected -> "短信 · 通知 · 来电，来自另一台手机"
+        !running -> "服务没有运行，消息不会转出"
+        receiverMode && connected -> "另一台手机的消息会弹到这里"
         receiverMode -> "到「接收」页检查服务器和主题"
-        paused -> "服务在跑，但消息不往外发"
-        pending > 0 -> "有 $pending 条待发送"
-        else -> "短信 · 通知 · 来电"
-    }
-    val dotColor = when {
-        !running -> SystemOrange
-        receiverMode -> if (connected) SystemGreen else SystemOrange
-        paused -> SystemOrange
-        else -> SystemGreen
+        paused -> "服务仍在运行，消息暂不外发"
+        pending > 0 -> "有 $pending 条消息等待发送"
+        else -> "短信、通知和来电会实时转出"
     }
 
-    GlassCard {
+    Column(Modifier.padding(top = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(SystemBlue, SystemCyan))),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    if (receiverMode) Icons.Rounded.Inbox else Icons.Rounded.SwapHoriz,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusDot(dotColor, pulsing = running && !paused && (!receiverMode || connected))
-                    Spacer(Modifier.width(8.dp))
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                }
-                Spacer(Modifier.height(4.dp))
+                Text(title, style = MaterialTheme.typography.displaySmall)
+                Spacer(Modifier.height(6.dp))
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            SignalBeacon(active = active, tint = tint, size = 66.dp)
         }
-        if (!running) {
-            Spacer(Modifier.height(14.dp))
-            GlassButton(
+        Spacer(Modifier.height(24.dp))
+        when {
+            !running -> GlassButton(
                 text = "启动服务",
                 onClick = { RelayService.start(context) },
                 modifier = Modifier.fillMaxWidth()
             )
-        } else if (receiverMode) {
-            Spacer(Modifier.height(14.dp))
-            GlassButton(
+
+            receiverMode -> GlassButton(
                 text = "重新连接",
                 onClick = { NtfyReceiver.apply(context) },
                 modifier = Modifier.fillMaxWidth(),
                 primary = false,
                 icon = Icons.Rounded.Refresh
             )
-        } else {
-            Spacer(Modifier.height(14.dp))
-            GlassButton(
-                text = if (paused) "恢复转发" else "暂停转发",
+
+            paused -> GlassButton(
+                text = "恢复转发",
                 onClick = {
-                    val resume = paused
-                    AppGraph.settings.updateRules { it.copy(paused = !paused) }
+                    AppGraph.settings.updateRules { it.copy(paused = false) }
                     // 恢复后立刻补发积压，不等下一轮定时任务
-                    if (resume) AppGraph.scope.launch { MessageQueue.flush(context) }
+                    AppGraph.scope.launch { MessageQueue.flush(context) }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                primary = paused,
-                icon = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause
+                icon = Icons.Rounded.PlayArrow
+            )
+
+            else -> GlassButton(
+                text = "暂停转发",
+                onClick = { AppGraph.settings.updateRules { it.copy(paused = true) } },
+                modifier = Modifier.fillMaxWidth(),
+                primary = false,
+                icon = Icons.Rounded.Pause
             )
         }
     }
 }
 
-/** 永远指向第一个没做完的事，全部做完就消失。 */
+/* ---------- 下一步 ---------- */
+
 @Composable
 private fun NextStepCard(
-    state: SetupState,
+    step: SetupStep,
     onNavigate: (Tab) -> Unit,
+    onOpenCallForward: () -> Unit,
     permissionBusy: Boolean,
     onRequestPermissions: (Array<String>) -> Unit
 ) {
     val context = LocalContext.current
-    val step = state.nextPending() ?: return
-
     val action = when (step) {
         SetupStep.PERMISSIONS -> NextAction(
             "还差几个权限",
-            "短信、电话、通知权限没给全，转发会缺类型。",
-            if (permissionBusy) "正在等待系统授权…" else "一键授予"
+            "短信、电话和通知权限没给全，转发会缺类型。",
+            if (permissionBusy) "等待中" else "一键授予"
         ) { onRequestPermissions(ALL_PERMISSIONS) }
 
         SetupStep.NOTIFICATION_ACCESS -> NextAction(
@@ -294,13 +307,13 @@ private fun NextStepCard(
 
         SetupStep.BACKGROUND -> NextAction(
             "放行后台运行",
-            "锁屏后系统会杀掉服务，转发会中断。",
+            "锁屏后系统会清理后台，转发会中断。",
             "去设置"
         ) { Perms.requestIgnoreBatteryOptimizations(context) }
 
         SetupStep.CHANNEL -> NextAction(
             "还没有推送通道",
-            "至少配一个，iPhone 才收得到。",
+            "至少配一个，另一台手机才收得到。",
             "去配置"
         ) { onNavigate(Tab.CHANNELS) }
 
@@ -308,35 +321,27 @@ private fun NextStepCard(
             "电话还没转接",
             "填上 iPhone 号码，开通呼叫转移。",
             "去设置"
-        ) { onNavigate(Tab.CALL_FORWARD) }
+        ) { onOpenCallForward() }
     }
 
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = SystemBlue,
-                modifier = Modifier.size(18.dp)
+            Column(Modifier.weight(1f)) {
+                Text(action.title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    action.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            SmallButton(
+                text = action.label,
+                onClick = action.run,
+                enabled = !permissionBusy
             )
-            Spacer(Modifier.width(8.dp))
-            Text("下一步", style = MaterialTheme.typography.labelMedium, color = SystemBlue)
         }
-        Spacer(Modifier.height(10.dp))
-        Text(action.title, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            action.body,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(14.dp))
-        GlassButton(
-            text = action.label,
-            onClick = action.run,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !permissionBusy
-        )
     }
 }
 
@@ -347,275 +352,204 @@ private data class NextAction(
     val run: () -> Unit
 )
 
-/** 呼叫转移的当前状态，带一个直接关闭的按钮，不用再进二级页。 */
-@Composable
-private fun CallForwardCard(revision: Long, onOpen: () -> Unit) {
-    val context = LocalContext.current
-    val config = remember(revision) { AppGraph.settings.callForward }
-    val active = remember(revision) { AppGraph.settings.callForwardActive }
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("呼叫转移", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            StatusDot(if (active) SystemGreen else SystemOrange)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                if (active) "已开通" else "未开通",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (config.targetNumber.isBlank()) {
-                "还没设置转给哪个号码。"
-            } else {
-                "转给 ${config.targetNumber}·" +
-                    CallForwardingManager.modeLabel(config.mode)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassButton(
-                text = "去设置",
-                onClick = onOpen,
-                modifier = Modifier.weight(1f),
-                primary = false
-            )
-            GlassButton(
-                text = if (busy) "正在关闭…" else "关闭",
-                onClick = {
-                    if (busy) return@GlassButton
-                    busy = true
-                    message = "正在依次关闭四项转移 …"
-                    CallForwardingManager.cancelAll(context, config.simSlot) { outcome ->
-                        busy = false
-                        message = outcome.message
-                        if (!outcome.failed) AppGraph.settings.setCallForwardActive(false)
-                        AppGraph.settings.updateCallForward { it.copy(lastMessage = outcome.message) }
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                enabled = !busy,
-                icon = Icons.Rounded.CallEnd
-            )
-        }
-
-        message?.let {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+/* ---------- 转发开关 ---------- */
 
 @Composable
-private fun ToggleCard(rules: Rules) {
-    GlassCard {
-        Text("转发什么", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(6.dp))
-        ToggleRow("短信 / 验证码", "银行、运营商等全部短信", rules.smsEnabled) { on ->
-            AppGraph.settings.updateRules { it.copy(smsEnabled = on) }
-        }
-        ToggleRow("App 通知", "默认关闭，噪音多；可在「规则」里挑来源", rules.notificationEnabled) { on ->
-            AppGraph.settings.updateRules { it.copy(notificationEnabled = on) }
-        }
-        ToggleRow("来电 / 未接来电", "只推送提醒，接听靠呼叫转移", rules.callEnabled) { on ->
-            AppGraph.settings.updateRules { it.copy(callEnabled = on) }
-        }
-    }
-}
-
-@Composable
-private fun ToggleRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit
-) {
+private fun ForwardControls(rules: Rules) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        GlassSwitch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun QuickActionCard(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
-    val context = LocalContext.current
-    GlassCard {
-        Text("快捷操作", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(12.dp))
-        if (receiverMode) {
-            QuickTile(Icons.Rounded.Inbox, "接收记录", "看收到的消息和验证码") {
-                onNavigate(Tab.RECEIVER)
-            }
-        } else {
-            QuickTile(Icons.Rounded.Bolt, "发一条测试推送", "确认另一台手机能收到") {
-                Relay.submit(context, testEvent())
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        QuickTile(Icons.AutoMirrored.Rounded.List, "转发记录", "看每条消息的状态和错误") {
-            onNavigate(Tab.LOGS)
-        }
-        if (!receiverMode) {
-            Spacer(Modifier.height(10.dp))
-            QuickTile(Icons.Rounded.Refresh, "重新走一遍引导", "从头检查权限、通道和呼叫转移") {
-                AppGraph.settings.setOnboardingDone(false)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickTile(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    onClick: () -> Unit
-) {
-    GlassTile(onClick = onClick) {
-        Icon(icon, contentDescription = null, tint = SystemBlue, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Icon(
-            Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp)
+        RoundToggle(
+            icon = Icons.Rounded.Sms,
+            label = "短信",
+            checked = rules.smsEnabled,
+            onToggle = { on -> AppGraph.settings.updateRules { it.copy(smsEnabled = on) } }
+        )
+        RoundToggle(
+            icon = Icons.Rounded.Notifications,
+            label = "通知",
+            checked = rules.notificationEnabled,
+            onToggle = { on -> AppGraph.settings.updateRules { it.copy(notificationEnabled = on) } }
+        )
+        RoundToggle(
+            icon = Icons.Rounded.Call,
+            label = "来电",
+            checked = rules.callEnabled,
+            onToggle = { on -> AppGraph.settings.updateRules { it.copy(callEnabled = on) } }
         )
     }
 }
 
+/* ---------- 快捷操作 ---------- */
+
 @Composable
-private fun HealthCard(
+private fun QuickActions(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
+    val context = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!receiverMode) {
+            PillButton(
+                icon = Icons.Rounded.Bolt,
+                label = "发测试推送",
+                onClick = { Relay.submit(context, testEvent()) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        PillButton(
+            icon = Icons.AutoMirrored.Rounded.List,
+            label = "转发记录",
+            onClick = { onNavigate(Tab.LOGS) },
+            modifier = Modifier.weight(1f)
+        )
+        PillButton(
+            icon = Icons.Rounded.Refresh,
+            label = "重走引导",
+            onClick = { AppGraph.settings.setOnboardingDone(false) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/* ---------- 运行状况 ---------- */
+
+@Composable
+private fun StatusCard(
     status: Perms.Snapshot,
     receiverMode: Boolean,
-    onRequestPermissions: (Array<String>) -> Unit,
-    onInfo: (InfoTopic) -> Unit
+    callForwardActive: Boolean,
+    callForwardTarget: String,
+    onInfo: (InfoTopic) -> Unit,
+    onOpenCallForward: () -> Unit,
+    onRequestPermissions: (Array<String>) -> Unit
 ) {
     val context = LocalContext.current
-    GlassCard {
-        Text("运行状况", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "点一行看说明，右侧按钮直接处理。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        StatusRow(
+            icon = Icons.Rounded.PlayArrow,
+            title = "前台服务",
+            ok = status.serviceRunning,
+            actionLabel = "启动",
+            onClick = { onInfo(InfoTopic.SERVICE) },
+            onAction = { RelayService.start(context) }
         )
-        Spacer(Modifier.height(10.dp))
 
-        HealthRow("前台服务", status.serviceRunning, "启动", InfoTopic.SERVICE, onInfo) {
-            RelayService.start(context)
+        if (!receiverMode) {
+            Hairline(start = 32.dp)
+            SurfaceRow(onClick = onOpenCallForward) {
+                Icon(
+                    Icons.Rounded.Call,
+                    contentDescription = null,
+                    tint = if (callForwardActive) SystemGreen else mutedTextColor(),
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(Modifier.width(13.dp))
+                Text("呼叫转移", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    when {
+                        callForwardActive -> "已开通"
+                        callForwardTarget.isNotBlank() -> "已配置"
+                        else -> "未设置"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = mutedTextColor()
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = mutedTextColor().copy(alpha = 0.6f),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
 
         if (receiverMode) {
-            // 接收端不读短信、不读通知、不碰通话，只关心通知权限
-            HealthRow(
-                "通知权限",
-                status.postNotifications,
-                "授予",
-                InfoTopic.POST_NOTIFICATIONS,
-                onInfo
-            ) { onRequestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) }
+            Hairline(start = 32.dp)
+            StatusRow(
+                icon = Icons.Rounded.Notifications,
+                title = "通知权限",
+                ok = status.postNotifications,
+                actionLabel = "授予",
+                onClick = { onInfo(InfoTopic.POST_NOTIFICATIONS) },
+                onAction = { onRequestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) }
+            )
         } else {
-            HealthRow("短信权限", status.sms, "授予", InfoTopic.SMS, onInfo) {
-                onRequestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS))
-            }
-            HealthRow(
-                "通知使用权",
-                status.notificationListener,
-                "开启",
-                InfoTopic.NOTIFICATION_LISTENER,
-                onInfo
-            ) { Perms.openNotificationListenerSettings(context) }
-
-            HealthRow(
-                "电话权限",
-                status.phone && status.callLog && status.callPhone,
-                "授予",
-                InfoTopic.PHONE,
-                onInfo
-            ) { onRequestPermissions(ALL_PERMISSIONS) }
+            Hairline(start = 32.dp)
+            StatusRow(
+                icon = Icons.Rounded.Sms,
+                title = "短信权限",
+                ok = status.sms,
+                actionLabel = "授予",
+                onClick = { onInfo(InfoTopic.SMS) },
+                onAction = { onRequestPermissions(arrayOf(Manifest.permission.RECEIVE_SMS)) }
+            )
+            Hairline(start = 32.dp)
+            StatusRow(
+                icon = Icons.Rounded.Notifications,
+                title = "通知使用权",
+                ok = status.notificationListener,
+                actionLabel = "开启",
+                onClick = { onInfo(InfoTopic.NOTIFICATION_LISTENER) },
+                onAction = { Perms.openNotificationListenerSettings(context) }
+            )
+            Hairline(start = 32.dp)
+            StatusRow(
+                icon = Icons.Rounded.Call,
+                title = "电话权限",
+                ok = status.phone && status.callLog && status.callPhone,
+                actionLabel = "授予",
+                onClick = { onInfo(InfoTopic.PHONE) },
+                onAction = { onRequestPermissions(ALL_PERMISSIONS) }
+            )
         }
 
-        HealthRow(
-            "电池优化",
-            status.ignoreBatteryOptimizations,
-            "设置",
-            InfoTopic.BATTERY,
-            onInfo
-        ) { Perms.requestIgnoreBatteryOptimizations(context) }
+        Hairline(start = 32.dp)
+        StatusRow(
+            icon = Icons.Rounded.BatteryChargingFull,
+            title = "电池优化",
+            ok = status.ignoreBatteryOptimizations,
+            actionLabel = "设置",
+            onClick = { onInfo(InfoTopic.BATTERY) },
+            onAction = { Perms.requestIgnoreBatteryOptimizations(context) }
+        )
     }
 }
 
 @Composable
-private fun HealthRow(
+private fun StatusRow(
+    icon: ImageVector,
     title: String,
     ok: Boolean,
     actionLabel: String,
-    topic: InfoTopic,
-    onInfo: (InfoTopic) -> Unit,
+    onClick: () -> Unit,
     onAction: () -> Unit
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .bounceClick { onInfo(topic) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        StatusDot(if (ok) SystemGreen else SystemOrange)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                if (ok) "正常" else "点右侧处理，点这行看说明",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    SurfaceRow(onClick = onClick) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (ok) mutedTextColor() else SystemOrange,
+            modifier = Modifier.size(19.dp)
+        )
+        Spacer(Modifier.width(13.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         if (ok) {
             Icon(
                 Icons.Rounded.CheckCircle,
-                contentDescription = null,
+                contentDescription = "正常",
                 tint = SystemGreen,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier
+                    .size(19.dp)
+                    .padding(end = 1.dp)
             )
         } else {
             Text(
                 actionLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = SystemBlue,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .bounceClick(onClick = onAction)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             )
         }
     }
