@@ -114,10 +114,11 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 - **外观**：跟随系统 / 浅色 / 深色，切换即时生效。
 - **作者**：GitHub 主页、源码仓库、问题反馈。
 - **许可与隐私**：PolyForm Noncommercial 1.0.0 与隐私承诺。
-- **期望功能 / 定制 App**：填完一键发送到作者邮箱；反馈服务未配置时自动回退到邮件 App。
+- **期望功能 / 定制 App**：填完一键发送，作者 iPhone 上的 Bark 会收到推送；
+  反馈服务未配置时自动回退到邮件 App。
 
 反馈服务是一个独立的 Cloudflare Worker（[feedback-worker/](feedback-worker/)），
-Resend 的 API Key 只存在服务端，不会打进 APK。部署步骤见
+Bark 的 Device Key 只存在服务端，不会打进 APK。部署步骤见
 [feedback-worker/README.md](feedback-worker/README.md)。
 
 ## 项目结构

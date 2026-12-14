@@ -2,8 +2,7 @@ name = "airbridge-feedback"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
-# 收件邮箱不是秘密，放在 vars 里即可。
-# RESEND_API_KEY 不要写在这里，用 `wrangler secret put RESEND_API_KEY` 存。
+# Bark 的 Device Key 不是明文配置，用 `wrangler secret put BARK_DEVICE_KEY` 存。
+# 自建 Bark 服务时改 BARK_SERVER，例如 https://bark.example.com。
 [vars]
-TO = "2980792623@qq.com"
-FROM = "AirBridge Feedback <onboarding@resend.dev>"
+BARK_SERVER = "https://api.day.app"

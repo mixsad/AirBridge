@@ -20,7 +20,7 @@
 | | `NtfyMessage` | WebSocket 消息 DTO：类型标签、标题、正文、时间 |
 | | `CopyCodeReceiver` | 通知上的「复制验证码」按钮 |
 | `update` | `UpdateChecker` | 读 GitHub 最新 Release、按点分段比较版本号 |
-| `feedback` | `FeedbackSender` | 反馈提交到 Worker；未配置端点时生成邮件 App 的 mailto |
+| `feedback` | `FeedbackSender` | 反馈提交到 Worker（Bark 推送）；未配置端点时生成邮件 App 的 mailto |
 | `work` | `SendWorker` | 补发积压消息 |
 | | `CallForwardWorker` | 定时开关呼叫转移 |
 | | `FlushScheduler` | WorkManager 任务编排 |
@@ -147,8 +147,8 @@ Android 11+ 的包可见性限制让应用无法枚举已安装 App，也拿不�
 - 接收端依赖 ntfy 服务器；公共 ntfy.sh 会经手消息内容，敏感场景请自建。
 - 接收端连接靠前台服务 + WebSocket，被厂商省电策略杀掉后收不到，需要用户放行。
 - 检查更新依赖 `api.github.com`，国内网络可能失败，界面只能提供手动打开 Release 页的退路。
-- 反馈 Worker 是公开端点，存在被刷的风险；需要配 Cloudflare 限流，并关注 Resend 额度。
-- Resend 的测试发件人只能发到账号自己的邮箱；正式使用要验证域名。
+- 反馈 Worker 是公开端点，存在被刷的风险；需要配 Cloudflare 限流，避免 Bark 通知被刷。
+- Bark Device Key 只存在 Worker 密钥里；不要写进 App 或仓库。
 
 ## 后续路线
 

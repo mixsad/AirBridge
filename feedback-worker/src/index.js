@@ -1,8 +1,8 @@
 /**
  * AirBridge 反馈中转。
  *
- * App 只把反馈 POST 到这里，邮件 API Key 存在 Worker 的环境变量里，
- * 不会出现在 APK 中。收件地址默认 2980792623@qq.com，可在 wrangler.toml 改。
+ * App 只把反馈 POST 到这里，Bark 的 Device Key 存在 Worker 的环境变量里，
+ * 不会出现在 APK 中。作者 iPhone 会直接收到一条推送。
  */
 
 const KINDS = new Set(["feature", "app"]);
@@ -51,36 +51,36 @@ export default {
       return json({ ok: false, error: "invalid_content" }, 400);
     }
 
+    const kindLabel = kind === "app" ? "定制 App" : "期望功能";
     const meta = [
-      `类型：${kind === "app" ? "定制 App" : "期望功能"}`,
-      `App 版本：${body.version || "?"} (${body.versionCode || "?"})`,
-      `机型：${body.device || "?"}`,
-      `系统：Android SDK ${body.sdk || "?"}`,
-      `时间：${new Date(Number(body.submittedAt) || Date.now()).toISOString()}`,
-      `联系方式：${contact || "（未填）"}`
-    ].join("\n");
+      contact ? `联系方式：${contact}` : "",
+      `v${body.version || "?"}（${body.versionCode || "?"}）· ${body.device || "?"} · SDK ${body.sdk || "?"}`,
+      new Date(Number(body.submittedAt) || Date.now()).toISOString()
+    ].filter(Boolean).join("\n");
 
-    const mail = {
-      from: env.FROM || "AirBridge Feedback <onboarding@resend.dev>",
-      to: [env.TO || "2980792623@qq.com"],
-      subject: `[AirBridge] ${kind === "app" ? "定制 App 请求" : "期望功能"} · v${body.version || "?"}`,
-      text: `${content}\n\n---\n${meta}`
-    };
-    if (contact.includes("@")) mail.reply_to = contact;
+    const barkServer = (env.BARK_SERVER || "https://api.day.app").replace(/\/+$/, "");
+    if (!env.BARK_DEVICE_KEY) {
+      console.error("missing_bark_device_key");
+      return json({ ok: false, error: "not_configured" }, 500);
+    }
+    const barkUrl = `${barkServer}/${env.BARK_DEVICE_KEY}`;
 
-    const response = await fetch("https://api.resend.com/emails", {
+    const response = await fetch(barkUrl, {
       method: "POST",
-      headers: {
-        authorization: `Bearer ${env.RESEND_API_KEY}`,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(mail)
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: `[AirBridge] ${kindLabel}`,
+        body: `${content}\n\n${meta}`,
+        group: "AirBridge 许愿",
+        level: "active",
+        isArchive: 1
+      })
     });
 
     if (!response.ok) {
-      // 只记录到 Worker 日志，不把上游细节回给客户端
-      console.error("resend_failed", response.status, await response.text());
-      return json({ ok: false, error: "mail_failed" }, 502);
+      // 只记录状态码。不要打印响应体或 URL，避免 Device Key 进日志。
+      console.error("bark_failed", response.status);
+      return json({ ok: false, error: "push_failed" }, 502);
     }
 
     return json({ ok: true });
