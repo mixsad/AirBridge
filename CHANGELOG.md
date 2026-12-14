@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.6.2] - 2026-12-14
+
+更新入口改为官网下载页。
+
+### 变更
+
+- 检查更新弹层的按钮改为「去官网更新」，打开官网下载页 `https://37pgbq8yp7qr4h7a8xa.traesite.cn`，不再跳 GitHub Release 页和 GitHub 直链 APK。
+- 连不上 GitHub API 时的兜底链接同样改为「打开官网手动下载」。
+- 版本 0.6.2（versionCode 16）。
+
+---
+
 ## [0.6.1] - 2026-12-14
 
 反馈限流。

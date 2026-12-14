@@ -170,11 +170,11 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    "手动打开 Release 页",
+                                    "打开官网手动下载",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = SystemBlue,
                                     modifier = Modifier
-                                        .bounceClick { uriHandler.openUri(UpdateChecker.releasesPage) }
+                                        .bounceClick { uriHandler.openUri(UpdateChecker.sitePage) }
                                         .padding(vertical = 3.dp)
                                 )
                             }
@@ -599,19 +599,16 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(18.dp))
             GlassButton(
-                text = "去下载",
-                onClick = { uriHandler.openUri(release.downloadUrl ?: release.pageUrl) },
+                text = "去官网更新",
+                onClick = { uriHandler.openUri(UpdateChecker.sitePage) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "在浏览器打开 Release 页",
+                "官网下载页提供最新 APK 和校验值",
                 style = MaterialTheme.typography.labelMedium,
-                color = SystemBlue,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .bounceClick { uriHandler.openUri(release.pageUrl) }
-                    .padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
         }

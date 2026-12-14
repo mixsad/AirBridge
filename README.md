@@ -109,8 +109,8 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 
 状态页右上角的齿轮进入设置：
 
-- **检查更新**：读 GitHub 最新 Release 并比较版本，有新版本显示更新摘要与下载入口；
-  连不上 GitHub 时给手动打开 Release 页的链接。
+- **检查更新**：读 GitHub 最新 Release 并比较版本，有新版本显示更新摘要并跳转官网下载；
+  连不上 GitHub 时给手动打开官网下载页的链接。
 - **外观**：跟随系统 / 浅色 / 深色，切换即时生效。
 - **作者**：GitHub 主页、源码仓库、问题反馈。
 - **许可与隐私**：PolyForm Noncommercial 1.0.0 与隐私承诺。

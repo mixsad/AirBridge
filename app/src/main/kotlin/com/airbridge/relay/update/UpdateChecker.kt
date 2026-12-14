@@ -15,38 +15,29 @@ sealed interface UpdateResult {
 data class ReleaseInfo(
     val version: String,
     val name: String,
-    val notes: String,
-    val pageUrl: String,
-    val downloadUrl: String?
+    val notes: String
 )
 
 @Serializable
 private data class GithubRelease(
     @SerialName("tag_name") val tagName: String = "",
     val name: String = "",
-    val body: String = "",
-    @SerialName("html_url") val htmlUrl: String = "",
-    val assets: List<GithubAsset> = emptyList()
-)
-
-@Serializable
-private data class GithubAsset(
-    val name: String = "",
-    @SerialName("browser_download_url") val downloadUrl: String = ""
+    val body: String = ""
 )
 
 /**
  * 检查更新：读 GitHub 最新的正式 Release，和本地版本比。
  *
  * 未登录的 GitHub API 每个 IP 每小时 60 次，手动点「检查更新」完全够用。
- * 国内网络访问 api.github.com 可能失败，界面要给出「手动打开 Release 页」的退路。
+ * 下载统一跳到官网下载页：国内访问 GitHub 页面和下载链接经常打不开。
  */
 object UpdateChecker {
 
     private const val API = "https://api.github.com/repos/mixsad/AirBridge/releases/latest"
-    private const val RELEASES_PAGE = "https://github.com/mixsad/AirBridge/releases"
+    private const val SITE_URL = "https://37pgbq8yp7qr4h7a8xa.traesite.cn"
 
-    val releasesPage: String = RELEASES_PAGE
+    /** 官网下载页，App 内所有「去更新 / 去下载」都跳这里。 */
+    val sitePage: String = SITE_URL
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
 
@@ -76,9 +67,7 @@ object UpdateChecker {
             ReleaseInfo(
                 version = latest,
                 name = release.name.ifBlank { "AirBridge $latest" },
-                notes = release.body.trim(),
-                pageUrl = release.htmlUrl.ifBlank { RELEASES_PAGE },
-                downloadUrl = release.assets.firstOrNull { it.name.endsWith(".apk", true) }?.downloadUrl
+                notes = release.body.trim()
             )
         )
     }
