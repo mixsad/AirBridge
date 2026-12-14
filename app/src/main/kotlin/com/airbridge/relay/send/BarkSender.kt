@@ -21,8 +21,8 @@ class BarkSender : Sender {
 
     override fun guide() = listOf(
         GuideStep("在 iPhone 上打开 App Store，搜索「Bark」并安装（免费）。"),
-        GuideStep("打开 Bark，首页那串字符就是 Device Key（形如 KUf73cDhtok8HpWghWkR99），点一下复制。"),
-        GuideStep("粘贴到下面的 Device Key，点「测试」，iPhone 应该立刻收到。"),
+        GuideStep("打开 Bark，首页那串字符就是 Device Key，点一下复制。"),
+        GuideStep("粘贴到下面的 Device Key，点「保存并测试」，iPhone 应该立刻收到。"),
         GuideStep(
             "想自己搭推送服务器的话，把 bark-server 的 https 地址填到「服务器地址」。",
             "Bark 的 GitHub",

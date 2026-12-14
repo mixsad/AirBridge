@@ -1,6 +1,8 @@
 package com.airbridge.relay.ui
 
 import android.Manifest
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -688,8 +690,8 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
     val scope = rememberCoroutineScope()
     val initial = remember { AppGraph.settings.channel("bark") }
 
-    var key by remember { mutableStateOf(initial.params["device_key"].orEmpty()) }
-    var server by remember { mutableStateOf(initial.params["server"].orEmpty()) }
+    var key by rememberSaveable { mutableStateOf(initial.params["device_key"].orEmpty()) }
+    var server by rememberSaveable { mutableStateOf(initial.params["server"].orEmpty()) }
     var busy by remember { mutableStateOf(false) }
     var resultOk by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -713,12 +715,42 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
                 // 输入过程中一律不动，保存或测试时才清洗，避免逐字输入到一半被拆掉
                 key = it
                 extracted = false
+                message = null
                 onTestResult(null)
             },
             label = "Device Key",
             hint = "Bark 首页那串字符",
             secret = true
         )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Text(
+                "从剪贴板粘贴",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .bounceClick {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        val text = runCatching {
+                            clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty()
+                        }.getOrDefault("")
+                        if (text.isBlank()) {
+                            resultOk = false
+                            message = "剪贴板里没有内容，先在 Bark 里复制首页那串字符"
+                        } else {
+                            key = text
+                            extracted = false
+                            message = null
+                            onTestResult(null)
+                        }
+                    }
+                    .padding(vertical = 4.dp, horizontal = 2.dp)
+            )
+        }
         if (extracted) {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -740,29 +772,35 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
             onClick = {
                 // 粘贴整条推送地址时，只取中间的 Key，并回填到输入框
                 val deviceKey = BarkSender.extractKey(key)
-                extracted = deviceKey != key.trim()
-                key = deviceKey
-                val params = buildMap {
-                    put("device_key", deviceKey)
-                    if (server.isNotBlank()) put("server", server.trim())
-                }
-                val config = ChannelConfig("bark", enabled = true, params = params)
-                AppGraph.settings.updateChannel(config)
-                busy = true
-                message = null
-                scope.launch {
-                    val result = BarkSender().send(context, testEvent(), config)
-                    busy = false
-                    resultOk = result is SendResult.Ok
-                    onTestResult(resultOk)
-                    message = when (result) {
-                        is SendResult.Ok -> "发送成功，去 iPhone 上看看。"
-                        is SendResult.Err -> "发送失败：${result.message}"
+                if (deviceKey.isBlank()) {
+                    resultOk = false
+                    message = "先把 Bark 首页那串字符粘贴到上面的 Device Key"
+                } else {
+                    extracted = deviceKey != key.trim()
+                    key = deviceKey
+                    val params = buildMap {
+                        put("device_key", deviceKey)
+                        if (server.isNotBlank()) put("server", server.trim())
+                    }
+                    val config = ChannelConfig("bark", enabled = true, params = params)
+                    AppGraph.settings.updateChannel(config)
+                    busy = true
+                    message = null
+                    scope.launch {
+                        val result = runCatching { BarkSender().send(context, testEvent(), config) }
+                            .getOrElse { SendResult.Err(it.message ?: "发送失败") }
+                        busy = false
+                        resultOk = result is SendResult.Ok
+                        onTestResult(resultOk)
+                        message = when (result) {
+                            is SendResult.Ok -> "发送成功，去 iPhone 上看看。"
+                            is SendResult.Err -> "发送失败：${result.message}"
+                        }
                     }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = key.isNotBlank() && !busy,
+            enabled = !busy,
             icon = Icons.AutoMirrored.Rounded.Send
         )
         message?.let {
