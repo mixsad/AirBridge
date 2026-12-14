@@ -331,6 +331,12 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "发送限制：每小时最多 2 条，24 小时最多 4 条。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
 
                         if (!feedbackConfigured) {
                             Spacer(Modifier.height(10.dp))
@@ -351,7 +357,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                                     sending = true
                                     feedbackMessage = null
                                     scope.launch {
-                                        when (val result = FeedbackSender.send(draft)) {
+                                        when (val result = FeedbackSender.send(AppGraph.settings.installId(), draft)) {
                                             is FeedbackResult.Sent -> {
                                                 feedbackOk = true
                                                 feedbackMessage = "已发送，谢谢。"

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
 
 @Serializable
 data class ChannelConfig(
@@ -166,6 +167,14 @@ class SettingsRepository(context: Context) {
         write(KEY_THEME_MODE, mode)
     }
 
+    /** 安装 ID：反馈限流用，本机生成一次后固定，不涉及任何个人信息。 */
+    fun installId(): String {
+        prefs.getString(KEY_INSTALL_ID, null)?.takeIf { it.isNotBlank() }?.let { return it }
+        val id = UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_INSTALL_ID, id).apply()
+        return id
+    }
+
     fun channel(id: String): ChannelConfig = channels.firstOrNull { it.id == id } ?: ChannelConfig(id)
 
     fun updateChannel(config: ChannelConfig) {
@@ -206,6 +215,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CALL_FORWARD = "call_forward"
         const val KEY_RECEIVER = "receiver"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_INSTALL_ID = "install_id"
         const val KEY_CHANNELS = "channels"
         const val KEY_RECENT_PACKAGES = "recent_packages"
         const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"

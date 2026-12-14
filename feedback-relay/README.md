@@ -56,3 +56,6 @@ curl -X POST http://127.0.0.1:8000/feedback \
   **不需要重新发 App**。
 - `deploy-config.json`、`bark.key` 都已加入 `.gitignore`，不要提交。
 - 服务只接受 `POST /feedback`，限制 8KB 请求体、1000 字正文，并带蜜罐字段过滤简单机器人。
+- **发送限制**：同一安装 ID（没有该请求头时按 IP）每小时最多 2 条、24 小时最多 4 条，
+  超出返回 `429` 和 `retry_after_seconds`。计数保存在进程内存里，重启或换实例会清零，
+  适合个人反馈量；要严格持久化需要接外部存储。

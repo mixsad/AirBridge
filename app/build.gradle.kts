@@ -14,8 +14,8 @@ android {
         applicationId = "com.airbridge.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.6.0"
+        versionCode = 15
+        versionName = "0.6.1"
 
         // 反馈服务端点。默认留空（走「用邮件发送」退路）；
         // 部署 Cloudflare Worker 后，用 -Pairbridge.feedbackEndpoint=... 或写进本机 gradle.properties。

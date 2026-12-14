@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Build
 import com.airbridge.relay.BuildConfig
 import com.airbridge.relay.send.Http
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -58,12 +59,19 @@ object FeedbackSender {
         val website: String = ""
     )
 
+    @Serializable
+    private data class ErrorBody(
+        val error: String = "",
+        val scope: String = "",
+        @SerialName("retry_after_seconds") val retryAfterSeconds: Int = 0
+    )
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
 
-    suspend fun send(draft: Draft): FeedbackResult {
+    suspend fun send(installId: String, draft: Draft): FeedbackResult {
         if (!configured) return FeedbackResult.Failed("反馈通道还没配置")
         val payload = Payload(
             kind = draft.kind,
@@ -75,9 +83,23 @@ object FeedbackSender {
             sdk = Build.VERSION.SDK_INT,
             submittedAt = System.currentTimeMillis()
         )
-        val result = runCatching { Http.postJson(endpoint, json.encodeToString(payload)) }
-            .getOrElse { return FeedbackResult.Failed(it.message ?: "网络错误") }
+        val result = runCatching {
+            Http.postJson(
+                endpoint,
+                json.encodeToString(payload),
+                mapOf("X-AirBridge-Install" to installId)
+            )
+        }.getOrElse { return FeedbackResult.Failed(it.message ?: "网络错误") }
+
+        if (result.code == 429) return FeedbackResult.Failed(rateLimitMessage(result.body))
         return if (result.ok) FeedbackResult.Sent else FeedbackResult.Failed(result.describe())
+    }
+
+    private fun rateLimitMessage(body: String): String {
+        val info = runCatching { json.decodeFromString<ErrorBody>(body) }.getOrNull()
+        val rule = if (info?.scope == "day") "24 小时最多 4 条" else "每小时最多 2 条"
+        val minutes = (((info?.retryAfterSeconds ?: 0) + 59) / 60).coerceAtLeast(1)
+        return "发送太频繁：$rule。请 $minutes 分钟后再试。"
     }
 
     /** 没有配置 Worker 时的退路：打开邮件 App，正文已经填好。 */

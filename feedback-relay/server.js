@@ -14,9 +14,72 @@ const MAX_BODY = 8 * 1024;
 const MAX_CONTENT = 1000;
 const KINDS = new Set(["feature", "app"]);
 
+// 发送限制：每小时最多 2 条，24 小时最多 4 条。
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const LIMIT_HOUR = 2;
+const LIMIT_DAY = 4;
+const MAX_BUCKETS = 5000;
+const buckets = new Map();
+
 const UPSTREAM_URL = (process.env.UPSTREAM_URL || "").trim();
 const BARK_SERVER = (process.env.BARK_SERVER || "https://api.day.app").replace(/\/+$/, "");
 const BARK_DEVICE_KEY = (process.env.BARK_DEVICE_KEY || readKeyFile()).trim();
+
+function clientKey(req) {
+  const install = String(req.headers["x-airbridge-install"] || "").trim();
+  if (install) return `install:${install.slice(0, 64)}`;
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return `ip:${forwarded || req.socket.remoteAddress || "unknown"}`;
+}
+
+/** 返回 { allowed } 或 { allowed:false, scope, retryAfter }。计数只保留最近 24 小时。 */
+function checkRate(req, now = Date.now()) {
+  const key = clientKey(req);
+  const list = (buckets.get(key) || []).filter((time) => now - time < DAY_MS);
+  const hourCount = list.filter((time) => now - time < HOUR_MS).length;
+
+  if (hourCount >= LIMIT_HOUR) {
+    const oldest = Math.min(...list.filter((time) => now - time < HOUR_MS));
+    return {
+      allowed: false,
+      scope: "hour",
+      retryAfter: Math.max(1, Math.ceil((oldest + HOUR_MS - now) / 1000))
+    };
+  }
+  if (list.length >= LIMIT_DAY) {
+    const oldest = Math.min(...list);
+    return {
+      allowed: false,
+      scope: "day",
+      retryAfter: Math.max(1, Math.ceil((oldest + DAY_MS - now) / 1000))
+    };
+  }
+
+  list.push(now);
+  buckets.delete(key);
+  buckets.set(key, list);
+  if (buckets.size > MAX_BUCKETS) {
+    buckets.delete(buckets.keys().next().value);
+  }
+  return { allowed: true };
+}
+
+function rateLimited(res, scope, retryAfter) {
+  const body = JSON.stringify({
+    ok: false,
+    error: "rate_limited",
+    scope,
+    retry_after_seconds: retryAfter
+  });
+  res.writeHead(429, {
+    "content-type": "application/json; charset=utf-8",
+    "content-length": Buffer.byteLength(body),
+    "retry-after": String(retryAfter),
+    "access-control-allow-origin": "*"
+  });
+  res.end(body);
+}
 
 function readKeyFile() {
   try {
@@ -128,6 +191,9 @@ const server = http.createServer(async (req, res) => {
     const invalid = validate(data);
     if (invalid === "honeypot") return reply(res, 200, { ok: true });
     if (invalid) return reply(res, 400, { ok: false, error: invalid });
+
+    const rate = checkRate(req);
+    if (!rate.allowed) return rateLimited(res, rate.scope, rate.retryAfter);
 
     const result = UPSTREAM_URL ? await forwardToWorker(data) : await pushBark(data);
     res.writeHead(result.status, {

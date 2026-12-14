@@ -115,7 +115,7 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 - **作者**：GitHub 主页、源码仓库、问题反馈。
 - **许可与隐私**：PolyForm Noncommercial 1.0.0 与隐私承诺。
 - **期望功能 / 定制 App**：填完一键发送，作者 iPhone 上的 Bark 会收到推送；
-  反馈服务未配置时自动回退到邮件 App。
+  每小时最多 2 条、24 小时最多 4 条；反馈服务未配置时自动回退到邮件 App。
 
 反馈走一个国内可达的 Node.js 中转（[feedback-relay/](feedback-relay/)），再由中转直连 Bark。
 Bark 的 Device Key 只存在部署环境变量里，不会打进 APK。
