@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.7.3] - 2026-12-15
+
+修复已知bug，改善部分性能较低设备的实际使用体验。
+
+---
+
 ## [0.7.2] - 2026-12-15
 
 首页新增「一键关闭监听」。
