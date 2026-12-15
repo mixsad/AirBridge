@@ -4,7 +4,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.6.0-lightgrey)
+![version](https://img.shields.io/badge/version-0.7.2-lightgrey)
 
 <p align="center">
   <img src="docs/images/guide.jpg" width="30%" alt="引导页">
@@ -42,7 +42,7 @@
 - **失败重试、断网补发、转发日志**，发不出去时手机会弹通知告诉你。
 - **首次打开有 7 步引导**，每一步只放当前要做的事；之后状态页会一直提示「下一步」。
 - **设置页**：检查更新、浅色 / 深色 / 跟随系统、作者与许可、期望功能反馈。
-- 液态玻璃界面：流动极光背景、半透明玻璃卡片、滑动标签栏，浅色深色都适配。
+- 安静的信标界面：浅灰纸面、墨黑大字和单一钴蓝强调色；状态页信标随监听状态扩散，浅色 / 深色都适配。
 
 ## 支持的通道
 
