@@ -1,8 +1,14 @@
 package com.airbridge.relay.collect
 
 import android.app.Notification
+import android.app.Person
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.Relay
@@ -28,30 +34,129 @@ class NotificationCollector : NotificationListenerService() {
         }
 
         val extras = notification.extras
-        val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val text = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
-            ?: extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
-            ?: ""
-        val sub = extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
-        if (title.isEmpty() && text.isEmpty()) return
+        // 有些 App 使用自定义通知布局，会把标准字段写成占位文字 title / body，
+        // 真正的标题和内容只画在 RemoteViews 里。这里要把占位符过滤掉。
+        var sawPlaceholder = false
+
+        fun take(value: CharSequence?): String {
+            val text = value?.toString()?.trim().orEmpty()
+            if (text.equals("title", ignoreCase = true) || text.equals("body", ignoreCase = true)) {
+                sawPlaceholder = true
+                return ""
+            }
+            return text
+        }
+
+        var title = take(extras?.getCharSequence(Notification.EXTRA_TITLE))
+        val titleBig = take(extras?.getCharSequence(Notification.EXTRA_TITLE_BIG))
+        val conversationTitle = take(extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))
+
+        val bigText = take(extras?.getCharSequence(Notification.EXTRA_BIG_TEXT))
+        val plainText = take(extras?.getCharSequence(Notification.EXTRA_TEXT))
+        val summaryText = take(extras?.getCharSequence(Notification.EXTRA_SUMMARY_TEXT))
+        val subText = take(extras?.getCharSequence(Notification.EXTRA_SUB_TEXT))
+        val ticker = take(notification.tickerText)
+        val lines = extras?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.map { take(it) }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+
+        var text = bigText.ifEmpty { plainText }
+        if (text.isEmpty()) text = summaryText
+        if (text.isEmpty()) text = lines.joinToString("\n")
+        if (text.isEmpty()) text = ticker
+
+        // 会话样式的通知正文常放在 android.messages 里
+        if (title.isEmpty() || text.isEmpty()) {
+            val messaging = messagingText(extras)
+            if (messaging != null) {
+                if (title.isEmpty()) title = messaging.first.ifEmpty { conversationTitle }
+                if (text.isEmpty()) text = messaging.second
+            }
+        }
+        if (title.isEmpty()) title = conversationTitle.ifEmpty { titleBig }
+
+        // 标准字段缺失或被占位符顶掉时，再从自定义通知布局里找真实文字
+        if (text.isEmpty() || (!isCall && title.isEmpty())) {
+            val recovered = remoteViewTexts(notification)
+            if (recovered.isNotEmpty()) {
+                if (title.isEmpty()) {
+                    title = recovered.first()
+                    if (text.isEmpty() && recovered.size > 1) {
+                        text = recovered.drop(1).joinToString("\n")
+                    }
+                } else if (text.isEmpty()) {
+                    val rest = recovered.filterNot { it == title }
+                    if (rest.isNotEmpty()) text = rest.joinToString("\n")
+                }
+            }
+        }
+
+        if (isCall) {
+            if (title.isEmpty() && text.isEmpty()) return
+            AppGraph.settings.noteRecentPackage(pkg)
+            Relay.submit(
+                this,
+                RelayEvent(EventType.CALL, pkg, "来电", title.ifEmpty { "未知号码" }, null, -1, sbn.postTime)
+            )
+            return
+        }
+
+        val body = listOf(text, subText).filter { it.isNotEmpty() }.distinct().joinToString("\n")
+            .ifEmpty { if (sawPlaceholder) "收到一条通知，请在手机上查看" else "" }
+        if (title.isEmpty() && body.isEmpty()) return
+
+        val label = appLabel(pkg)
+        val code = VerificationCode.extract("$title $body")
+        val displayTitle = when {
+            label.isBlank() || title.isBlank() -> title.ifBlank { label }
+            title.startsWith(label) -> title
+            else -> "$label · $title"
+        }
 
         AppGraph.settings.noteRecentPackage(pkg)
-
-        val body = listOf(text, sub).filter { it.isNotEmpty() }.joinToString("\n")
-        val event = if (isCall) {
-            RelayEvent(EventType.CALL, pkg, "来电", title.ifBlank { "未知号码" }, null, -1, sbn.postTime)
-        } else {
-            val label = appLabel(pkg)
-            val code = VerificationCode.extract("$title $text")
-            val displayTitle = when {
-                label.isBlank() || title.isBlank() -> title.ifBlank { label }
-                title.startsWith(label) -> title
-                else -> "$label · $title"
-            }
-            RelayEvent(EventType.NOTIFICATION, pkg, displayTitle, body, code, -1, sbn.postTime)
-        }
-        Relay.submit(this, event)
+        Relay.submit(this, RelayEvent(EventType.NOTIFICATION, pkg, displayTitle, body, code, -1, sbn.postTime))
     }
+
+    /** 会话样式（MessagingStyle）的最新一条：发送者 + 正文。 */
+    @Suppress("DEPRECATION")
+    private fun messagingText(extras: Bundle?): Pair<String, String>? {
+        val raw = extras?.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return null
+        val last = raw.lastOrNull() as? Bundle ?: return null
+        val body = last.getCharSequence("text")?.toString()?.trim().orEmpty()
+        if (body.isEmpty() || isPlaceholder(body)) return null
+        val sender = ((last.getParcelable("sender_person") as? Person)?.name ?: last.getCharSequence("sender"))
+            ?.toString()?.trim().orEmpty()
+        return sender.takeUnless { isPlaceholder(it) }.orEmpty() to body
+    }
+
+    /** 从自定义布局（RemoteViews）里提取真实文字，按出现顺序去重。 */
+    @Suppress("DEPRECATION")
+    private fun remoteViewTexts(notification: Notification): List<String> {
+        val found = LinkedHashSet<String>()
+        listOf(notification.contentView, notification.bigContentView, notification.headsUpContentView).forEach { views ->
+            if (views == null) return@forEach
+            runCatching {
+                val root = views.apply(this, FrameLayout(this))
+                collectTexts(root, found)
+            }
+        }
+        return found.toList()
+    }
+
+    private fun collectTexts(view: View?, out: MutableSet<String>) {
+        if (view == null) return
+        if (view is TextView) {
+            val text = view.text?.toString()?.trim().orEmpty()
+            if (text.isNotEmpty() && !isPlaceholder(text) && !TIME_ONLY.matches(text)) out.add(text)
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) collectTexts(view.getChildAt(i), out)
+        }
+    }
+
+    private fun isPlaceholder(value: String): Boolean =
+        value.equals("title", ignoreCase = true) || value.equals("body", ignoreCase = true)
 
     private fun appLabel(pkg: String): String =
         KNOWN_LABELS[pkg]
@@ -60,6 +165,8 @@ class NotificationCollector : NotificationListenerService() {
             }.getOrDefault(pkg)
 
     private companion object {
+        val TIME_ONLY = Regex("^[0-9]{1,2}[:：][0-9]{2}$")
+
         /** Android 11+ 的包可见性限制会让 getApplicationLabel 失败，常见 App 直接查表。 */
         val KNOWN_LABELS = mapOf(
             "com.tencent.mm" to "微信",
@@ -71,6 +178,7 @@ class NotificationCollector : NotificationListenerService() {
             "com.ss.android.lark" to "飞书",
             "com.alibaba.android.rimet" to "钉钉",
             "com.tencent.wework" to "企业微信",
+            "com.coolapk.market" to "酷安",
             "cmb.pb" to "招商银行",
             "com.icbc" to "工商银行",
             "com.ccb.start" to "建设银行",

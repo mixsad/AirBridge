@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.7.4] - 2026-12-16
+
+修复 App 通知转发偶尔只剩「title / body」占位文字的问题。
+
+### 修复
+
+- 部分 App 使用自定义通知布局，标准字段里写的是占位文字 title / body；现在会过滤占位符，并从大文本、子文本、会话消息（MessagingStyle）以及自定义通知布局（RemoteViews）里提取真实标题和内容。
+- 实在取不到真实内容时，退回显示应用名并提示有一条通知，不再把 title / body 原样发出去。
+
+---
+
 ## [0.7.3] - 2026-12-15
 
 修复已知bug，改善部分性能较低设备的实际使用体验。
