@@ -7,6 +7,17 @@
 ![version](https://img.shields.io/badge/version-0.7.9-lightgrey)
 
 <p align="center">
+  <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
+    <img src="docs/media/demo-preview.gif" width="340" alt="AirBridge 30 秒演示视频预览">
+  </a>
+</p>
+<p align="center">
+  <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video"><b>▶ 看 30 秒完整演示</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/mixsad/AirBridge/raw/main/docs/media/airbridge-demo.mp4">下载 MP4</a>
+</p>
+
+<p align="center">
   <img src="docs/images/guide.jpg" width="30%" alt="引导页">
   <img src="docs/images/home.jpg" width="30%" alt="状态页">
   <img src="docs/images/channels.jpg" width="30%" alt="通道页">
