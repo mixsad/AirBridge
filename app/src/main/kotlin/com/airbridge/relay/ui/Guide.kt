@@ -136,24 +136,28 @@ val ALL_PERMISSIONS = arrayOf(
     Manifest.permission.POST_NOTIFICATIONS
 )
 
+private fun setupStateFrom(snapshot: Perms.Snapshot): SetupState = SetupState(
+    sms = snapshot.sms,
+    phone = snapshot.phone,
+    callLog = snapshot.callLog,
+    callPhone = snapshot.callPhone,
+    postNotifications = snapshot.postNotifications,
+    notificationListener = snapshot.notificationListener,
+    battery = snapshot.ignoreBatteryOptimizations,
+    channelReady = SenderRegistry.enabled(AppGraph.settings).isNotEmpty(),
+    callForwardReady = AppGraph.settings.callForward.targetNumber.isNotBlank()
+)
+
 @Composable
 fun rememberSetupState(revision: Long, extraTick: Int = 0): SetupState {
     val context = LocalContext.current
-    return remember(revision, extraTick) {
-        val snapshot = Perms.snapshot(context)
-        SetupState(
-            sms = snapshot.sms,
-            phone = snapshot.phone,
-            callLog = snapshot.callLog,
-            callPhone = snapshot.callPhone,
-            postNotifications = snapshot.postNotifications,
-            notificationListener = snapshot.notificationListener,
-            battery = snapshot.ignoreBatteryOptimizations,
-            channelReady = SenderRegistry.enabled(AppGraph.settings).isNotEmpty(),
-            callForwardReady = AppGraph.settings.callForward.targetNumber.isNotBlank()
-        )
-    }
+    return remember(revision, extraTick) { setupStateFrom(Perms.snapshot(context)) }
 }
+
+/** 状态页已经取过权限快照时直接复用，避免同一次显示里重复查询系统权限。 */
+@Composable
+fun rememberSetupState(snapshot: Perms.Snapshot, revision: Long): SetupState =
+    remember(snapshot, revision) { setupStateFrom(snapshot) }
 
 /* ---------- 引导页 ---------- */
 

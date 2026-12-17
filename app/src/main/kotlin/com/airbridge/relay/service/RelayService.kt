@@ -48,6 +48,7 @@ class RelayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        setRunning(true)
         startForegroundCompat()
         applyMode()
 
@@ -95,6 +96,7 @@ class RelayService : Service() {
     }
 
     override fun onDestroy() {
+        setRunning(false)
         runCatching { unregisterReceiver(screenReceiver) }
         CallCollector.stop(this)
         NtfyReceiver.stop()
@@ -157,6 +159,16 @@ class RelayService : Service() {
     companion object {
         private const val NOTIFICATION_ID = 1001
         private const val FLUSH_INTERVAL_MILLIS = 60_000L
+
+        @Volatile
+        private var running = false
+
+        /** 服务是否在前台运行。状态页直接读这个标记，省掉一次跨进程查询。 */
+        fun isRunning(): Boolean = running
+
+        private fun setRunning(value: Boolean) {
+            running = value
+        }
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java))

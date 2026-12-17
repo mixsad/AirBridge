@@ -1,7 +1,6 @@
 package com.airbridge.relay.util
 
 import android.Manifest
-import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -45,7 +44,7 @@ object Perms {
         notificationListener = NotificationManagerCompat.getEnabledListenerPackages(context)
             .contains(context.packageName),
         ignoreBatteryOptimizations = ignoringBatteryOptimizations(context),
-        serviceRunning = serviceRunning(context)
+        serviceRunning = RelayService.isRunning()
     )
 
     fun openNotificationListenerSettings(context: Context): Boolean =
@@ -83,11 +82,6 @@ object Perms {
     private fun ignoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)
             ?.isIgnoringBatteryOptimizations(context.packageName) == true
-
-    private fun serviceRunning(context: Context): Boolean =
-        context.getSystemService(ActivityManager::class.java)
-            ?.getRunningServices(Int.MAX_VALUE)
-            ?.any { it.service.className == RelayService::class.java.name } == true
 
     private fun open(context: Context, intent: Intent): Boolean = runCatching {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

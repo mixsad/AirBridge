@@ -73,10 +73,11 @@ fun SignalBeacon(
         remember { androidx.compose.runtime.mutableStateOf(0f) }
     }
 
-    val phase = phaseState.value
     val rings = 3
 
     Canvas(modifier.size(size)) {
+        // 在绘制阶段读取动画值，只触发重绘，不带动整个页面每帧重组
+        val phase = phaseState.value
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
         val maxR = this.size.minDimension / 2f
         val dotR = maxR * 0.15f

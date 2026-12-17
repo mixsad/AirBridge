@@ -101,7 +101,7 @@ fun HomeScreen(
     var info by remember { mutableStateOf<InfoTopic?>(null) }
 
     val status = remember(resumeTick, revision, permissionTick) { Perms.snapshot(context) }
-    val state = rememberSetupState(revision, resumeTick + permissionTick)
+    val state = rememberSetupState(status, revision)
     val listening = remember(revision) { AppGraph.settings.listening }
     val rules = remember(revision) { AppGraph.settings.rules }
     val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }

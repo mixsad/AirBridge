@@ -10,6 +10,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -388,26 +389,26 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
         return
     }
     val transition = rememberInfiniteTransition(label = "pulse")
-    val scale by transition.animateFloat(
+    val scaleState = transition.animateFloat(
         1f, 2f,
         infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
         label = "scale"
     )
-    val alpha by transition.animateFloat(
+    val alphaState = transition.animateFloat(
         0.4f, 0f,
         infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
         label = "alpha"
     )
 
-    Box(contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(size)
-                .scale(scale)
-                .clip(CircleShape)
-                .background(color.copy(alpha = alpha))
+    Canvas(Modifier.size(size)) {
+        val radius = this.size.minDimension / 2f
+        // 在绘制阶段读取动画值，避免每帧重组
+        drawCircle(
+            color = color.copy(alpha = alphaState.value),
+            radius = radius * scaleState.value,
+            center = center
         )
-        Box(Modifier.size(size).clip(CircleShape).background(color))
+        drawCircle(color = color, radius = radius, center = center)
     }
 }
 
