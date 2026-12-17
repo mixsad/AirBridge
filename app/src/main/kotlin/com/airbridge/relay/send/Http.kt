@@ -24,35 +24,37 @@ object Http {
         fun describe(): String = error ?: "HTTP $code ${body.take(160)}"
     }
 
-    suspend fun postJson(url: String, json: String, headers: Map<String, String> = emptyMap()): Result {
-        val request = Request.Builder()
-            .url(url)
-            .post(json.toRequestBody(JSON))
-            .apply { headers.forEach { (key, value) -> header(key, value) } }
-            .build()
-        return execute(request)
-    }
+    suspend fun postJson(url: String, json: String, headers: Map<String, String> = emptyMap()): Result =
+        execute {
+            Request.Builder()
+                .url(url)
+                .post(json.toRequestBody(JSON))
+                .apply { headers.forEach { (key, value) -> header(key, value) } }
+                .build()
+        }
 
-    suspend fun postText(url: String, text: String, headers: Map<String, String> = emptyMap()): Result {
-        val request = Request.Builder()
-            .url(url)
-            .post(text.toRequestBody(TEXT))
-            .apply { headers.forEach { (key, value) -> header(key, value) } }
-            .build()
-        return execute(request)
-    }
+    suspend fun postText(url: String, text: String, headers: Map<String, String> = emptyMap()): Result =
+        execute {
+            Request.Builder()
+                .url(url)
+                .post(text.toRequestBody(TEXT))
+                .apply { headers.forEach { (key, value) -> header(key, value) } }
+                .build()
+        }
 
-    suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): Result {
-        val request = Request.Builder()
-            .url(url)
-            .get()
-            .apply { headers.forEach { (key, value) -> header(key, value) } }
-            .build()
-        return execute(request)
-    }
+    suspend fun getJson(url: String, headers: Map<String, String> = emptyMap()): Result =
+        execute {
+            Request.Builder()
+                .url(url)
+                .get()
+                .apply { headers.forEach { (key, value) -> header(key, value) } }
+                .build()
+        }
 
-    private suspend fun execute(request: Request): Result = withContext(Dispatchers.IO) {
+    /** 构建请求（如地址写错、请求头含非法字符）和网络异常都收敛成失败结果，不让发送协程崩溃。 */
+    private suspend fun execute(build: () -> Request): Result = withContext(Dispatchers.IO) {
         try {
+            val request = build()
             client.newCall(request).execute().use { response ->
                 Result(response.code, response.body?.string().orEmpty())
             }

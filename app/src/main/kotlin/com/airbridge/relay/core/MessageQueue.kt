@@ -40,7 +40,10 @@ object MessageQueue {
             val done = message.sentChannels.split(',').filter { it.isNotBlank() }.toMutableSet()
             var error: String? = null
             for (sender in senders.filter { it.id !in done }) {
-                when (val result = sender.send(context, message.toEvent(), AppGraph.settings.channel(sender.id))) {
+                val result = runCatching {
+                    sender.send(context, message.toEvent(), AppGraph.settings.channel(sender.id))
+                }.getOrElse { SendResult.Err(it.message ?: it.javaClass.simpleName) }
+                when (result) {
                     is SendResult.Ok -> done += sender.id
                     is SendResult.Err -> error = "${sender.displayName}: ${result.message}"
                 }

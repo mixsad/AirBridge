@@ -4,6 +4,10 @@ import android.content.Context
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** ntfy（官方服务或自建）。 */
 class NtfySender : Sender {
@@ -37,22 +41,24 @@ class NtfySender : Sender {
         val token = config.params["token"].orEmpty()
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
 
-        // 类型标签让 AirBridge 接收端知道这是短信、通知还是来电；
-        // 普通 ntfy 客户端会把它当普通标签显示，不影响阅读。
-        val tags = buildList {
-            add("airbridge")
-            add(event.type.wire)
-            if (urgent) add("rotating_light")
+        // 用 JSON 发布接口：中文标题放进请求体会被字节编码，
+        // 避免 OkHttp 拒绝非 ASCII 请求头（之前中文标题会在构建请求时直接抛异常崩溃）。
+        val payload = buildJsonObject {
+            put("topic", topic)
+            put("title", event.title)
+            put("message", event.body)
+            put("priority", if (urgent) 4 else 3)
+            // 类型标签让 AirBridge 接收端知道这是短信、通知还是来电；
+            // 普通 ntfy 客户端会把它当普通标签显示，不影响阅读。
+            put("tags", buildJsonArray {
+                add(JsonPrimitive("airbridge"))
+                add(JsonPrimitive(event.type.wire))
+                if (urgent) add(JsonPrimitive("rotating_light"))
+            })
         }
 
-        val headers = buildMap {
-            put("Title", event.title)
-            put("Priority", if (urgent) "4" else "3")
-            put("Tags", tags.joinToString(","))
-            if (token.isNotBlank()) put("Authorization", "Bearer $token")
-        }
-
-        val result = Http.postText("$server/$topic", event.body, headers)
+        val headers = if (token.isNotBlank()) mapOf("Authorization" to "Bearer $token") else emptyMap()
+        val result = Http.postJson(server, payload.toString(), headers)
         return if (result.ok) SendResult.Ok else SendResult.Err(result.describe())
     }
 }

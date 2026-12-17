@@ -244,7 +244,8 @@ private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) 
                         testing = true
                         message = null
                         scope.launch {
-                            val result = sender.send(context, testEvent(), config)
+                            val result = runCatching { sender.send(context, testEvent(), config) }
+                                .getOrElse { SendResult.Err(it.message ?: "发送失败") }
                             testing = false
                             resultOk = result is SendResult.Ok
                             message = when (result) {
