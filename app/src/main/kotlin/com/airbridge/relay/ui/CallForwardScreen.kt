@@ -45,7 +45,8 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
     val active = remember(revision) { AppGraph.settings.callForwardActive }
     val slots = remember { CallForwardingManager.simSlots(context) }
 
-    var number by remember(revision) { mutableStateOf(config.targetNumber) }
+    // 只跟随已保存的号码，切换转移方式或定时开关时不冲掉正在输入的号码
+    var number by remember(config.targetNumber) { mutableStateOf(config.targetNumber) }
     var message by remember(revision) { mutableStateOf(config.lastMessage) }
     var busy by remember { mutableStateOf(false) }
 

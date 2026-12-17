@@ -29,6 +29,7 @@ object CallCollector {
     fun start(context: Context) {
         if (listener != null) return
         val telephony = context.getSystemService(TelephonyManager::class.java) ?: return
+        synchronized(this) { resetState() }
         val stateListener = object : PhoneStateListener() {
             override fun onCallStateChanged(state: Int, phoneNumber: String?) {
                 handle(context, state, phoneNumber)
@@ -42,30 +43,41 @@ object CallCollector {
         val telephony = context.getSystemService(TelephonyManager::class.java) ?: return
         listener?.let { runCatching { telephony.listen(it, PhoneStateListener.LISTEN_NONE) } }
         listener = null
+        synchronized(this) { resetState() }
+    }
+
+    /** 停止监听期间来电状态可能已经变过，重新开始监听时把上一次状态清掉，避免下一次响铃被当成重复状态吃掉。 */
+    private fun resetState() {
+        lastState = TelephonyManager.CALL_STATE_IDLE
+        ringing = false
+        answered = false
+        ringingNumber = null
     }
 
     @Synchronized
     private fun handle(context: Context, state: Int, number: String?) {
-        if (!AppGraph.settings.listening) return
         if (state == lastState) return
         lastState = state
+        val listening = AppGraph.settings.listening
         when (state) {
             TelephonyManager.CALL_STATE_RINGING -> {
                 lastRingingAt = System.currentTimeMillis()
                 ringing = true
                 answered = false
                 ringingNumber = number?.takeIf { it.isNotBlank() }
-                Relay.submit(
-                    context,
-                    RelayEvent(EventType.CALL, "call", "来电", ringingNumber ?: "未知号码")
-                )
+                if (listening) {
+                    Relay.submit(
+                        context,
+                        RelayEvent(EventType.CALL, "call", "来电", ringingNumber ?: "未知号码")
+                    )
+                }
             }
 
             TelephonyManager.CALL_STATE_OFFHOOK -> if (ringing) answered = true
 
             TelephonyManager.CALL_STATE_IDLE -> {
                 // 开了无应答转移时，响铃后被网络转走也会回到 IDLE，这不是未接来电
-                if (ringing && !answered && !AppGraph.settings.callForwardActive) {
+                if (listening && ringing && !answered && !AppGraph.settings.callForwardActive) {
                     Relay.submit(
                         context,
                         RelayEvent(EventType.MISSED_CALL, "call", "未接来电", ringingNumber ?: "未知号码")

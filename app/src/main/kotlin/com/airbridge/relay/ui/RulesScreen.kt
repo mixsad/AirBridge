@@ -43,9 +43,10 @@ fun RulesScreen(revision: Long) {
     val rules = remember(revision) { AppGraph.settings.rules }
     val recentPackages = remember(revision) { AppGraph.settings.recentPackages }
 
-    var includeText by remember(revision) { mutableStateOf(rules.keywordInclude.joinToString(", ")) }
-    var excludeText by remember(revision) { mutableStateOf(rules.keywordExclude.joinToString(", ")) }
-    var dedupeText by remember(revision) { mutableStateOf(rules.dedupeSeconds.toString()) }
+    // 只跟随各自保存过的值，避免改其它规则时把还没保存的输入冲掉
+    var includeText by remember(rules.keywordInclude) { mutableStateOf(rules.keywordInclude.joinToString(", ")) }
+    var excludeText by remember(rules.keywordExclude) { mutableStateOf(rules.keywordExclude.joinToString(", ")) }
+    var dedupeText by remember(rules.dedupeSeconds) { mutableStateOf(rules.dedupeSeconds.toString()) }
     var newPackage by remember { mutableStateOf("") }
 
     fun update(block: (Rules) -> Rules) = AppGraph.settings.updateRules(block)

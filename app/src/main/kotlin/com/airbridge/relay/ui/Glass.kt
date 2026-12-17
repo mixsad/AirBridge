@@ -380,9 +380,13 @@ fun GlassChip(
     }
 }
 
-/** 会呼吸的状态点。 */
+/** 会呼吸的状态点。只有 pulsing 时才创建动画，列表中大量静态圆点不会空转。 */
 @Composable
 fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
+    if (!pulsing) {
+        Box(Modifier.size(size).clip(CircleShape).background(color))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "pulse")
     val scale by transition.animateFloat(
         1f, 2f,
@@ -396,15 +400,13 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
     )
 
     Box(contentAlignment = Alignment.Center) {
-        if (pulsing) {
-            Box(
-                Modifier
-                    .size(size)
-                    .scale(scale)
-                    .clip(CircleShape)
-                    .background(color.copy(alpha = alpha))
-            )
-        }
+        Box(
+            Modifier
+                .size(size)
+                .scale(scale)
+                .clip(CircleShape)
+                .background(color.copy(alpha = alpha))
+        )
         Box(Modifier.size(size).clip(CircleShape).background(color))
     }
 }

@@ -124,7 +124,12 @@ fun ReceiverScreen(revision: Long) {
         server = next.server
         topic = next.topic
         token = next.token
-        if (next.enabled) RelayService.start(context)
+        // 打开接收模式意味着要前台服务维持连接；即使之前「关闭监听」过，也一并打开总开关
+        if (next.enabled) AppGraph.settings.setListening(true)
+        // 关闭接收模式后要重新调用服务，让 applyMode 把发送端的来电监听拉起来
+        if (next.enabled || AppGraph.settings.listening) {
+            runCatching { RelayService.start(context) }
+        }
         NtfyReceiver.apply(context)
     }
 
@@ -136,6 +141,7 @@ fun ReceiverScreen(revision: Long) {
     }
 
     val connected = state is NtfyReceiver.State.Connected
+    val failure = (state as? NtfyReceiver.State.Failed)?.message
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -162,6 +168,7 @@ fun ReceiverScreen(revision: Long) {
                         when {
                             !config.enabled -> "订阅 ntfy 主题，把转来的消息弹成本地通知"
                             config.topic.isBlank() -> "填好服务器和主题，再点保存并连接"
+                            failure != null -> "连接失败：$failure"
                             else -> "服务器 ${config.server}，主题 ${config.topic}"
                         },
                         style = MaterialTheme.typography.bodySmall,

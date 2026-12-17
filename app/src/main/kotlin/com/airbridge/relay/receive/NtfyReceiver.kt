@@ -124,14 +124,22 @@ object NtfyReceiver {
 
     @Synchronized
     private fun openLocked(context: Context, config: ReceiverConfig, key: String) {
+        // 地址写错或 Token 带非法字符时构建请求会抛异常：
+        // 这里可能跑在主线程（apply）和重建协程里，必须收敛成 Failed，不能让进程崩溃。
+        val request = try {
+            Request.Builder()
+                .url(webSocketUrl(config))
+                .apply {
+                    if (config.token.isNotBlank()) header("Authorization", "Bearer ${config.token}")
+                }
+                .build()
+        } catch (e: Exception) {
+            socketKey = null
+            _state.value = State.Failed("服务器地址或 Token 格式不正确，请检查连接设置")
+            return
+        }
         socketKey = key
         _state.value = State.Connecting
-        val request = Request.Builder()
-            .url(webSocketUrl(config))
-            .apply {
-                if (config.token.isNotBlank()) header("Authorization", "Bearer ${config.token}")
-            }
-            .build()
         // 每次连接一个代次号：旧连接被替换后，迟到的回调不能影响新连接
         val generation = ++connectionGeneration
         socket = client.newWebSocket(request, listener(context, key, generation))
@@ -286,10 +294,12 @@ object NtfyReceiver {
     /** https → wss、http → ws，其余按主机名补 wss，最后拼上 ntfy 的 `/topic/ws`。 */
     internal fun webSocketUrl(config: ReceiverConfig): String {
         val server = config.server.trim().ifBlank { DEFAULT_SERVER }.trimEnd('/')
+        val lower = server.lowercase()
         val base = when {
-            server.startsWith("https://") -> "wss://${server.removePrefix("https://")}"
-            server.startsWith("http://") -> "ws://${server.removePrefix("http://")}"
-            server.startsWith("wss://") || server.startsWith("ws://") -> server
+            lower.startsWith("https://") -> "wss://${server.substring(8)}"
+            lower.startsWith("http://") -> "ws://${server.substring(7)}"
+            lower.startsWith("wss://") -> "wss://${server.substring(6)}"
+            lower.startsWith("ws://") -> "ws://${server.substring(5)}"
             else -> "wss://$server"
         }
         return "$base/${config.topic.trim()}/ws"

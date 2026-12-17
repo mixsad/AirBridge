@@ -247,7 +247,8 @@ fun GuideScreen(onFinish: () -> Unit) {
                             onReceiveOnly = {
                                 // 只做接收端：跳过短信/电话/通知使用权，直接进接收页
                                 AppGraph.settings.updateReceiver { it.copy(enabled = true) }
-                                RelayService.start(context)
+                                AppGraph.settings.setListening(true)
+                                runCatching { RelayService.start(context) }
                                 onFinish()
                             }
                         )
@@ -762,7 +763,11 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
         Spacer(Modifier.height(10.dp))
         GlassTextField(
             value = server,
-            onValueChange = { server = it },
+            onValueChange = {
+                server = it
+                message = null
+                onTestResult(null)
+            },
             label = "服务器地址（可选）",
             hint = "默认 https://api.day.app"
         )

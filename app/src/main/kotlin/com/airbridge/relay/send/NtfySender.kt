@@ -46,7 +46,8 @@ class NtfySender : Sender {
         val payload = buildJsonObject {
             put("topic", topic)
             put("title", event.title)
-            put("message", event.body)
+            // ntfy 会把空消息替换成 "triggered"，标题型通知没有正文时给个占位
+            put("message", event.body.ifBlank { "（无正文）" })
             put("priority", if (urgent) 4 else 3)
             // 类型标签让 AirBridge 接收端知道这是短信、通知还是来电；
             // 普通 ntfy 客户端会把它当普通标签显示，不影响阅读。

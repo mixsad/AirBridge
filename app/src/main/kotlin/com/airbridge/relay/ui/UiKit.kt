@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,13 +61,19 @@ fun SignalBeacon(
     modifier: Modifier = Modifier,
     size: Dp = 64.dp
 ) {
-    val transition = rememberInfiniteTransition(label = "beacon")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-        label = "phase"
-    )
+    val phaseState: androidx.compose.runtime.State<Float> = if (active) {
+        val transition = rememberInfiniteTransition(label = "beacon")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+            label = "phase"
+        )
+    } else {
+        remember { androidx.compose.runtime.mutableStateOf(0f) }
+    }
+
+    val phase = phaseState.value
     val rings = 3
 
     Canvas(modifier.size(size)) {

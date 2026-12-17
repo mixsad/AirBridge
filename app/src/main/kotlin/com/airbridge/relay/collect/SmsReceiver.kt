@@ -18,14 +18,39 @@ class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         if (!AppGraph.settings.listening) return
-        val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        if (messages.isEmpty()) return
+        val event = try {
+            parseEvent(intent)
+        } catch (e: Exception) {
+            null
+        } ?: return
+
+        // 锁屏时进程可能只是被这条广播临时拉起来的，onReceive 一返回就可能被回收，
+        // 发送还没完成就断了。用 goAsync 把进程留住，最多等 8 秒（广播超时是 10 秒）。
+        val pendingResult = goAsync()
+        val job = try {
+            Relay.submit(context, event)
+        } catch (e: Exception) {
+            null
+        }
+        if (job == null) {
+            pendingResult.finish()
+            return
+        }
+        AppGraph.scope.launch {
+            withTimeoutOrNull(HOLD_MILLIS) { job.join() }
+            pendingResult.finish()
+        }
+    }
+
+    private fun parseEvent(intent: Intent): RelayEvent? {
+        val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return null
+        if (messages.isEmpty()) return null
 
         val sender = messages.first().displayOriginatingAddress
             ?: messages.first().originatingAddress
             ?: "未知号码"
         val body = messages.joinToString("") { it.displayMessageBody ?: it.messageBody.orEmpty() }
-        if (body.isBlank()) return
+        if (body.isBlank()) return null
 
         val slot = intent.getIntExtra("subscription", -1)
             .takeIf { it >= 0 }
@@ -33,18 +58,7 @@ class SmsReceiver : BroadcastReceiver() {
         val timestamp = messages.maxOf { it.timestampMillis }
         val code = VerificationCode.extract(body)
         val title = if (code != null) "验证码 $code · $sender" else "短信 · $sender"
-
-        // 锁屏时进程可能只是被这条广播临时拉起来的，onReceive 一返回就可能被回收，
-        // 发送还没完成就断了。用 goAsync 把进程留住，最多等 8 秒（广播超时是 10 秒）。
-        val pendingResult = goAsync()
-        val job = Relay.submit(
-            context,
-            RelayEvent(EventType.SMS, sender, title, body, code, slot, timestamp)
-        )
-        AppGraph.scope.launch {
-            withTimeoutOrNull(HOLD_MILLIS) { job?.join() }
-            pendingResult.finish()
-        }
+        return RelayEvent(EventType.SMS, sender, title, body, code, slot, timestamp)
     }
 
     private companion object {

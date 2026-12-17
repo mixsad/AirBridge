@@ -19,6 +19,11 @@ import com.airbridge.relay.core.VerificationCode
 class NotificationCollector : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        // 系统回调里抛异常会拖垮整个进程，这里兜住单条通知的解析异常
+        runCatching { handle(sbn) }
+    }
+
+    private fun handle(sbn: StatusBarNotification?) {
         if (!AppGraph.settings.listening) return
         val notification = sbn?.notification ?: return
         val pkg = sbn.packageName
@@ -40,7 +45,9 @@ class NotificationCollector : NotificationListenerService() {
 
         fun take(value: CharSequence?): String {
             val text = value?.toString()?.trim().orEmpty()
-            if (text.equals("title", ignoreCase = true) || text.equals("body", ignoreCase = true)) {
+            if (text.equals("title", ignoreCase = true) || text.equals("body", ignoreCase = true) ||
+                text.equals(REDACTED_TEXT, ignoreCase = true)
+            ) {
                 sawPlaceholder = true
                 return ""
             }
@@ -156,7 +163,8 @@ class NotificationCollector : NotificationListenerService() {
     }
 
     private fun isPlaceholder(value: String): Boolean =
-        value.equals("title", ignoreCase = true) || value.equals("body", ignoreCase = true)
+        value.equals("title", ignoreCase = true) || value.equals("body", ignoreCase = true) ||
+            value.equals(REDACTED_TEXT, ignoreCase = true)
 
     private fun appLabel(pkg: String): String =
         KNOWN_LABELS[pkg]
@@ -165,6 +173,9 @@ class NotificationCollector : NotificationListenerService() {
             }.getOrDefault(pkg)
 
     private companion object {
+        /** Android 15+ 对含验证码的通知做 OTP 脱敏时，未受信任的通知监听器会读到这段占位文字。 */
+        const val REDACTED_TEXT = "Sensitive notification content hidden"
+
         val TIME_ONLY = Regex("^[0-9]{1,2}[:：][0-9]{2}$")
 
         /** Android 11+ 的包可见性限制会让 getApplicationLabel 失败，常见 App 直接查表。 */
