@@ -4,7 +4,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.7.8-lightgrey)
+![version](https://img.shields.io/badge/version-0.7.9-lightgrey)
 
 <p align="center">
   <img src="docs/images/guide.jpg" width="30%" alt="引导页">
