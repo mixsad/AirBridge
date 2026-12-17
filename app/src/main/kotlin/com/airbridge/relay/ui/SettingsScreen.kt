@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,8 +66,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.airbridge.relay.BuildConfig
 import com.airbridge.relay.R
 import com.airbridge.relay.core.AppGraph
@@ -635,6 +643,12 @@ private fun TipPanel() {
 @Composable
 private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
     val uriHandler = LocalUriHandler.current
+    val notes = remember(release.notes) { parseReleaseNotes(release.notes.take(3_000)) }
+    val subtitle = if (release.name.contains(release.version)) {
+        "更新日志"
+    } else {
+        "v${release.version} · 更新日志"
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = sheetColor(),
@@ -644,26 +658,66 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 36.dp)
+                .padding(bottom = 28.dp)
         ) {
-            Text(release.name, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "v${release.version}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (release.notes.isNotBlank()) {
-                Spacer(Modifier.height(14.dp))
-                Text(release.notes.take(3_000), style = MaterialTheme.typography.bodyMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(accentColor().copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = accentColor(),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        release.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 2
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
-            Spacer(Modifier.height(18.dp))
+
+            Spacer(Modifier.height(16.dp))
+            Hairline()
+            Spacer(Modifier.height(14.dp))
+
+            if (notes.isEmpty()) {
+                Text(
+                    "这个版本没有写更新说明。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                ReleaseNotes(
+                    blocks = notes,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState())
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
             GlassButton(
                 text = "去官网更新",
                 onClick = { uriHandler.openUri(UpdateChecker.sitePage) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.AutoMirrored.Rounded.OpenInNew
             )
             Spacer(Modifier.height(10.dp))
             Text(
@@ -673,6 +727,165 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
+        }
+    }
+}
+
+/** 更新日志里的一个排版块。 */
+private sealed interface ReleaseBlock {
+    data class Heading(val text: String) : ReleaseBlock
+    data class Bullet(val text: String) : ReleaseBlock
+    data class Paragraph(val text: String) : ReleaseBlock
+}
+
+private val RELEASE_BULLET = Regex("^[-*•]\\s+(.+)$")
+private val RELEASE_RULE = Regex("^[-*_]{3,}$")
+private val RELEASE_LINK = Regex("\\[([^\\]]+)]\\([^)]+\\)")
+
+/** 把 GitHub Release 的 Markdown 正文拆成标题、要点和段落，界面按块排版而不是一整段糊在一起。 */
+private fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
+    val blocks = mutableListOf<ReleaseBlock>()
+    val paragraph = StringBuilder()
+
+    fun flushParagraph() {
+        val text = paragraph.toString().trim()
+        if (text.isNotEmpty()) blocks += ReleaseBlock.Paragraph(text)
+        paragraph.clear()
+    }
+
+    var inCode = false
+    raw.replace("\r\n", "\n").lines().forEach { original ->
+        val line = original.trim()
+        val indented = original.startsWith(" ") || original.startsWith("\t")
+        when {
+            line.startsWith("```") -> inCode = !inCode
+            inCode -> {
+                if (line.isNotEmpty()) {
+                    if (paragraph.isNotEmpty()) paragraph.append('\n')
+                    paragraph.append(original.trimEnd())
+                }
+            }
+            line.isEmpty() -> flushParagraph()
+            RELEASE_RULE.matches(line) -> flushParagraph()
+            line.startsWith("#") -> {
+                flushParagraph()
+                val heading = line.trimStart('#').trim()
+                if (heading.isNotEmpty()) blocks += ReleaseBlock.Heading(heading)
+            }
+            RELEASE_BULLET.matches(line) -> {
+                flushParagraph()
+                val text = RELEASE_BULLET.find(line)?.groupValues?.get(1)?.trim().orEmpty()
+                if (text.isNotEmpty()) blocks += ReleaseBlock.Bullet(text)
+            }
+            // 缩进续行（列表项换行）接回上一条要点，不拆成独立段落
+            indented && paragraph.isEmpty() && blocks.lastOrNull() is ReleaseBlock.Bullet -> {
+                val last = blocks.removeAt(blocks.lastIndex) as ReleaseBlock.Bullet
+                blocks += ReleaseBlock.Bullet("${last.text} $line")
+            }
+            else -> {
+                if (paragraph.isNotEmpty()) paragraph.append(' ')
+                paragraph.append(line)
+            }
+        }
+    }
+    flushParagraph()
+    return blocks
+}
+
+/** 处理 **加粗**、`代码` 和 [文字](链接)，其余按普通文本显示。 */
+private fun releaseInline(raw: String): AnnotatedString {
+    val text = RELEASE_LINK.replace(raw) { it.groupValues[1] }
+    return buildAnnotatedString {
+        var index = 0
+        while (index < text.length) {
+            when {
+                text.startsWith("**", index) -> {
+                    val end = text.indexOf("**", index + 2)
+                    if (end > index + 2) {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                            append(text.substring(index + 2, end))
+                        }
+                        index = end + 2
+                    } else {
+                        append(text[index])
+                        index++
+                    }
+                }
+                text.startsWith("`", index) -> {
+                    val end = text.indexOf("`", index + 1)
+                    if (end > index + 1) {
+                        withStyle(SpanStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)) {
+                            append(text.substring(index + 1, end))
+                        }
+                        index = end + 1
+                    } else {
+                        append(text[index])
+                        index++
+                    }
+                }
+                else -> {
+                    append(text[index])
+                    index++
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseNotes(blocks: List<ReleaseBlock>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        blocks.forEachIndexed { index, block ->
+            val previous = blocks.getOrNull(index - 1)
+            when (block) {
+                is ReleaseBlock.Heading -> {
+                    if (index > 0) Spacer(Modifier.height(18.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .width(3.dp)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(accentColor())
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(block.text, style = MaterialTheme.typography.titleSmall)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                is ReleaseBlock.Bullet -> {
+                    if (index > 0 && previous !is ReleaseBlock.Heading) {
+                        Spacer(Modifier.height(if (previous is ReleaseBlock.Bullet) 9.dp else 10.dp))
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier
+                                .padding(top = 8.dp)
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(accentColor().copy(alpha = 0.75f))
+                        )
+                        Spacer(Modifier.width(11.dp))
+                        Text(
+                            releaseInline(block.text),
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 23.sp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
+                        )
+                    }
+                }
+
+                is ReleaseBlock.Paragraph -> {
+                    if (index > 0 && previous !is ReleaseBlock.Heading) {
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    Text(
+                        releaseInline(block.text),
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 23.sp),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
+                    )
+                }
+            }
         }
     }
 }
