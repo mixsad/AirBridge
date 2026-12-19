@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -87,6 +88,7 @@ import com.airbridge.relay.send.SendResult
 import com.airbridge.relay.send.SenderRegistry
 import com.airbridge.relay.telephony.CallForwardingManager
 import com.airbridge.relay.util.Perms
+import com.airbridge.relay.util.Recents
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -258,7 +260,14 @@ fun GuideScreen(onFinish: () -> Unit) {
                         )
                         SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
                         SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
-                        SetupStep.BACKGROUND -> BackgroundStep(state)
+                        SetupStep.BACKGROUND -> BackgroundStep(
+                            state,
+                            hideFromRecents = AppGraph.settings.hideFromRecents,
+                            onToggleHideFromRecents = { on ->
+                                AppGraph.settings.setHideFromRecents(on)
+                                Recents.apply(context, on)
+                            }
+                        )
                         SetupStep.CHANNEL -> ChannelStep(onTestResult = { channelTestOk = it })
                         SetupStep.CALL_FORWARD -> CallForwardStep()
                         SetupStep.DONE -> DoneStep(state)
@@ -549,7 +558,11 @@ private fun NotificationAccessStep(state: SetupState) {
 }
 
 @Composable
-private fun BackgroundStep(state: SetupState) {
+private fun BackgroundStep(
+    state: SetupState,
+    hideFromRecents: Boolean,
+    onToggleHideFromRecents: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     var showVendors by rememberSaveable { mutableStateOf(false) }
     GlassCard {
@@ -586,6 +599,25 @@ private fun BackgroundStep(state: SetupState) {
             done = null,
             onClick = { Perms.openAppDetails(context) }
         )
+        Hairline(start = 33.dp)
+        SurfaceRow(onClick = { onToggleHideFromRecents(!hideFromRecents) }) {
+            Icon(
+                Icons.Rounded.VisibilityOff,
+                contentDescription = null,
+                tint = accentColor(),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text("隐藏后台", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "不出现在最近任务列表，一键清理时不误删",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            GlassSwitch(checked = hideFromRecents, onCheckedChange = onToggleHideFromRecents)
+        }
         Hairline(start = 33.dp)
         VendorGuideRow(expanded = showVendors) { showVendors = !showVendors }
         AnimatedVisibility(
@@ -647,7 +679,7 @@ private fun VendorGuideList() {
 
 private val VENDOR_GUIDE: List<Pair<String, String>> = listOf(
     "小米 / 红米" to
-        "设置 → 应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制；打开自启动，最近任务里下拉加锁。",
+        "设置 → 应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制；打开自启动，并在设置里打开「隐藏后台」（或最近任务里下拉加锁）。",
     "华为 / 荣耀" to
         "设置 → 应用 → 应用启动管理 → AirBridge → 关闭自动管理，打开自启动、关联启动和后台活动；电池 → 更多电池设置 → 休眠时始终保持网络连接。",
     "OPPO / 一加 / realme" to

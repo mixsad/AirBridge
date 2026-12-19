@@ -14,6 +14,9 @@ interface ReceivedDao {
     @Query("SELECT * FROM received ORDER BY receivedAt DESC, id DESC LIMIT :limit")
     fun recent(limit: Int): Flow<List<ReceivedEntity>>
 
+    @Query("SELECT * FROM received WHERE id = :id LIMIT 1")
+    suspend fun byId(id: Long): ReceivedEntity?
+
     @Query("DELETE FROM received WHERE receivedAt < :cutoff")
     suspend fun purge(cutoff: Long)
 

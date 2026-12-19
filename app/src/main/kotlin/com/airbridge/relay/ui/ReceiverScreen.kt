@@ -75,7 +75,11 @@ import java.util.Locale
  * 不需要再单独安装 ntfy 客户端。
  */
 @Composable
-fun ReceiverScreen(revision: Long) {
+fun ReceiverScreen(
+    revision: Long,
+    focusReceivedId: Long? = null,
+    onFocusConsumed: () -> Unit = {}
+) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val config = remember(revision) { AppGraph.settings.receiver }
@@ -89,6 +93,15 @@ fun ReceiverScreen(revision: Long) {
     var token by remember(config) { mutableStateOf(config.token) }
     var copiedId by remember { mutableLongStateOf(0L) }
     var showGuide by remember { mutableStateOf(false) }
+    var detail by remember { mutableStateOf<ReceivedEntity?>(null) }
+
+    // 点通知打开 App 时直达对应消息；列表还没加载出来就直接按 id 查库
+    LaunchedEffect(focusReceivedId) {
+        val id = focusReceivedId ?: return@LaunchedEffect
+        detail = messages.firstOrNull { it.id == id }
+            ?: AppDatabase.get(context).receivedDao().byId(id)
+        onFocusConsumed()
+    }
 
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
@@ -334,6 +347,7 @@ fun ReceiverScreen(revision: Long) {
             ReceivedTile(
                 item = item,
                 copied = copiedId == item.id,
+                onOpen = { detail = item },
                 onCopy = { value ->
                     clipboard.setText(AnnotatedString(value))
                     copiedId = item.id
@@ -345,6 +359,17 @@ fun ReceiverScreen(revision: Long) {
 
     if (showGuide) {
         ReceiverGuideSheet { showGuide = false }
+    }
+
+    detail?.let { item ->
+        MessageDetailSheet(
+            type = EventType.fromWire(item.type),
+            title = item.title,
+            body = item.body,
+            code = item.code,
+            timeMillis = item.receivedAt,
+            onDismiss = { detail = null }
+        )
     }
 }
 
@@ -376,7 +401,7 @@ private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
             )
             GuideStepRow(
                 3,
-                GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」、最近任务加锁。")
+                GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」（或最近任务加锁）。")
             )
             Spacer(Modifier.height(12.dp))
             TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
@@ -385,9 +410,14 @@ private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ReceivedTile(item: ReceivedEntity, copied: Boolean, onCopy: (String) -> Unit) {
+private fun ReceivedTile(
+    item: ReceivedEntity,
+    copied: Boolean,
+    onOpen: () -> Unit,
+    onCopy: (String) -> Unit
+) {
     val type = EventType.fromWire(item.type)
-    GlassTile {
+    GlassTile(onClick = onOpen) {
         Icon(
             typeIcon(type),
             contentDescription = null,

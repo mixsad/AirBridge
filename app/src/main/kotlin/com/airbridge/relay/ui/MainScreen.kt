@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +54,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(
+    focusReceivedId: Long? = null,
+    onFocusConsumed: () -> Unit = {}
+) {
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val onboardingDone = remember(revision) { AppGraph.settings.onboardingDone }
 
@@ -68,6 +72,14 @@ fun MainScreen() {
     }
     // 二级页：空串是主页，settings / forward 分别是设置和呼叫转移
     var subpage by rememberSaveable { mutableStateOf("") }
+
+    // 点通知进来：关掉二级页，切到接收页后再由 ReceiverScreen 打开对应消息详情
+    LaunchedEffect(focusReceivedId) {
+        if (focusReceivedId != null) {
+            subpage = ""
+            tab = Tab.RECEIVER
+        }
+    }
 
     BackHandler(enabled = subpage.isNotEmpty()) { subpage = "" }
 
@@ -103,7 +115,11 @@ fun MainScreen() {
                             onOpenSettings = { subpage = "settings" },
                             onOpenCallForward = { subpage = "forward" }
                         )
-                        Tab.RECEIVER -> ReceiverScreen(revision)
+                        Tab.RECEIVER -> ReceiverScreen(
+                            revision = revision,
+                            focusReceivedId = focusReceivedId,
+                            onFocusConsumed = onFocusConsumed
+                        )
                         Tab.CHANNELS -> ChannelsScreen(revision)
                         Tab.RULES -> RulesScreen(revision)
                         Tab.LOGS -> LogsScreen()

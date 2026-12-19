@@ -143,6 +143,17 @@ class SettingsRepository(context: Context) {
     var listening: Boolean = prefs.getBoolean(KEY_LISTENING, true)
         private set
 
+    /** 隐藏后台：开启后 App 不出现在最近任务列表，避免随手一键清理时误删。 */
+    var hideFromRecents: Boolean = prefs.getBoolean(KEY_HIDE_FROM_RECENTS, false)
+        private set
+
+    fun setHideFromRecents(enabled: Boolean) {
+        if (hideFromRecents == enabled) return
+        hideFromRecents = enabled
+        prefs.edit().putBoolean(KEY_HIDE_FROM_RECENTS, enabled).apply()
+        bump()
+    }
+
     fun setListening(enabled: Boolean) {
         if (listening == enabled) return
         listening = enabled
@@ -232,6 +243,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CALL_FORWARD_ACTIVE = "call_forward_active"
         const val KEY_ONBOARDING_DONE = "onboarding_done"
         const val KEY_LISTENING = "listening_enabled"
+        const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
         const val MAX_RECENT_PACKAGES = 60
     }
 }

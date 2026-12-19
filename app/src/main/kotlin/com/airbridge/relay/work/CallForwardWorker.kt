@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.telephony.CallForwardingManager
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -14,6 +15,7 @@ import kotlin.coroutines.resume
 class CallForwardWorker(appContext: Context, params: WorkerParameters) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        RelayService.ensureRunning(applicationContext)
         val settings = AppGraph.settings
         val config = settings.callForward
         if (!config.scheduleEnabled || config.targetNumber.isBlank()) return Result.success()

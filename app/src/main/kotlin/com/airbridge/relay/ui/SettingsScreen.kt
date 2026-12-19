@@ -84,6 +84,7 @@ import com.airbridge.relay.feedback.FeedbackSender
 import com.airbridge.relay.update.ReleaseInfo
 import com.airbridge.relay.update.UpdateChecker
 import com.airbridge.relay.update.UpdateResult
+import com.airbridge.relay.util.Recents
 import kotlinx.coroutines.launch
 
 /**
@@ -99,6 +100,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     val themeMode = remember(revision) { AppGraph.settings.themeMode }
+    val hideFromRecents = remember(revision) { AppGraph.settings.hideFromRecents }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -128,6 +130,30 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 GlassCard(padding = PaddingValues(8.dp)) {
                     ThemeSegment(themeMode) { AppGraph.settings.updateThemeMode(it) }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("后台")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("隐藏后台", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "不在最近任务列表显示，一键清理后台时不会误删；随时可从桌面图标重新打开。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        GlassSwitch(checked = hideFromRecents, onCheckedChange = {
+                            AppGraph.settings.setHideFromRecents(it)
+                            Recents.apply(context, it)
+                        })
+                    }
                 }
             }
 

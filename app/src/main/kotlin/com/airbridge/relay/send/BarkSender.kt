@@ -41,10 +41,10 @@ class BarkSender : Sender {
         val base = config.params["server"].orEmpty().ifBlank { "https://api.day.app" }.trimEnd('/')
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
 
-        val payload = buildJsonObject {
+        fun buildPayload(bodyText: String, viewerUrl: String?): String = buildJsonObject {
             put("device_key", key)
             put("title", event.title)
-            put("body", event.body)
+            put("body", bodyText)
             put("group", "airbridge-${event.type.wire}")
             put("level", if (urgent) "timeSensitive" else "active")
             put("isArchive", "1")
@@ -52,9 +52,26 @@ class BarkSender : Sender {
                 put("automaticallyCopy", "1")
                 put("copy", it)
             }
+            viewerUrl?.let { put("url", it) }
+        }.toString()
+
+        // 长内容：通知里只放短预览，完整正文放进官网静态详情页的 URL 片段，点通知即可查看
+        val viewerUrl = if (NotificationViewer.isLongBody(event.body)) {
+            NotificationViewer.buildUrl(event)
+        } else {
+            null
+        }
+        val viewerPayload = viewerUrl?.let {
+            buildPayload(NotificationViewer.preview(event.body), it)
+        }
+        val payload = if (viewerPayload != null && viewerPayload.toByteArray(Charsets.UTF_8).size <= MAX_VIEWER_PAYLOAD_BYTES) {
+            viewerPayload
+        } else {
+            // 极长内容压缩后仍超出 APNs 预算时退回原样发送，保持旧行为
+            buildPayload(event.body, null)
         }
 
-        val result = Http.postJson("$base/push", payload.toString())
+        val result = Http.postJson("$base/push", payload)
         if (!result.ok) return SendResult.Err(result.describe())
         val code = Sign.jsonInt(result.body, "code")
         return if (code == null || code == 200) SendResult.Ok
@@ -62,6 +79,9 @@ class BarkSender : Sender {
     }
 
     companion object {
+        /** 给 Bark / APNs 的其余字段留出余量，避免总 payload 超过 APNs 的 4KB 上限。 */
+        private const val MAX_VIEWER_PAYLOAD_BYTES = 3200
+
         /**
          * 用户很可能粘贴整条推送地址（https://api.day.app/KEY/标题/内容?参数），
          * 这里只取域名后的第一段，也就是 Device Key。

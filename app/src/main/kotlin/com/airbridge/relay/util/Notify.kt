@@ -14,6 +14,9 @@ import com.airbridge.relay.receive.CopyCodeReceiver
 /** 消息发不出去时在手机上提醒，避免"悄无声息地不转发"；接收端收到消息时也走这里。 */
 object Notify {
 
+    /** 点接收端通知时带上的消息 id，MainActivity 据此打开对应详情。 */
+    const val EXTRA_RECEIVED_ID = "com.airbridge.relay.extra.RECEIVED_ID"
+
     private const val ID_STUCK = 1002
     private const val ID_INBOX_BASE = 10_000
     private const val GROUP_INBOX = "airbridge_inbox"
@@ -60,7 +63,9 @@ object Notify {
         val open = PendingIntent.getActivity(
             context,
             notificationId,
-            Intent(context, MainActivity::class.java),
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_RECEIVED_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 

@@ -1,20 +1,28 @@
 package com.airbridge.relay
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.mutableStateOf
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.ui.AirBridgeTheme
 import com.airbridge.relay.ui.MainScreen
+import com.airbridge.relay.util.Notify
+import com.airbridge.relay.util.Recents
 
 class MainActivity : ComponentActivity() {
 
+    /** 点接收端通知进来时要打开的消息 id；Compose 消费后清空。 */
+    private val focusReceivedId = mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        focusReceivedId.value = consumeReceivedId(intent)
         enableEdgeToEdge()
         applyHighRefreshRate()
         // 从前台启动服务，符合 Android 12+ 的后台启动限制；关闭监听时不自动拉起
@@ -22,8 +30,32 @@ class MainActivity : ComponentActivity() {
             runCatching { RelayService.start(this) }
         }
         setContent {
-            AirBridgeTheme { MainScreen() }
+            AirBridgeTheme {
+                MainScreen(
+                    focusReceivedId = focusReceivedId.value,
+                    onFocusConsumed = { focusReceivedId.value = null }
+                )
+            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeReceivedId(intent)?.let { focusReceivedId.value = it }
+    }
+
+    /** 从启动 Intent 里取出消息 id 并移除，避免 Activity 重建时重复弹详情。 */
+    private fun consumeReceivedId(intent: Intent?): Long? {
+        val id = intent?.getLongExtra(Notify.EXTRA_RECEIVED_ID, -1L)?.takeIf { it > 0 } ?: return null
+        intent.removeExtra(Notify.EXTRA_RECEIVED_ID)
+        return id
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 每次回到前台都重新应用，任务被系统重建后也能保持「隐藏后台」状态
+        Recents.apply(this, AppGraph.settings.hideFromRecents)
     }
 
     /**

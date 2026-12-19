@@ -84,7 +84,7 @@ enum class InfoTopic(val title: String, val body: String) {
     ),
     BATTERY(
         "电池优化",
-        "小米和荣耀会在锁屏后清理后台。允许忽略电池优化，服务才能一直活着。"
+        "小米和荣耀会在锁屏后清理后台。允许忽略电池优化，并在设置里打开「隐藏后台」，服务才能一直活着。"
     )
 }
 

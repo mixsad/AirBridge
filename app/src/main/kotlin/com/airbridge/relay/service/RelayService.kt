@@ -95,6 +95,14 @@ class RelayService : Service() {
         return START_STICKY
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (!AppGraph.settings.listening) return
+        // 个别 ROM 在划掉任务时会顺带停掉服务；这里重新声明前台状态并把服务拉回来
+        runCatching { startForegroundCompat() }
+        runCatching { start(applicationContext) }
+    }
+
     override fun onDestroy() {
         setRunning(false)
         runCatching { unregisterReceiver(screenReceiver) }
@@ -103,6 +111,10 @@ class RelayService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         scope.cancel()
         super.onDestroy()
+        // 被系统回收而不是用户主动关闭监听时，尽力重新拉起；系统不允许时会静默放弃
+        if (AppGraph.settings.listening) {
+            runCatching { start(applicationContext) }
+        }
     }
 
     /** 发送端跑采集 + 来电监听；接收端只维持 ntfy 连接，不碰本机短信和通话。 */
@@ -151,6 +163,9 @@ class RelayService : Service() {
             .setContentTitle(getString(R.string.status_title))
             .setContentText(text)
             .setOngoing(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setSilent(true)
             .setContentIntent(open)
             .build()
@@ -172,6 +187,15 @@ class RelayService : Service() {
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java))
+        }
+
+        /**
+         * 周期任务等后台入口调用：总开关开着但服务没在跑时，尽力把前台服务拉回来。
+         * Android 12+ 后台启动前台服务可能被系统拒绝，这里静默放弃，不影响当前任务。
+         */
+        fun ensureRunning(context: Context) {
+            if (!AppGraph.settings.listening || running) return
+            runCatching { ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java)) }
         }
 
         fun stop(context: Context) {

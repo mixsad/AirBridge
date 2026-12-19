@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.MessageEntity
@@ -44,6 +46,7 @@ fun LogsScreen() {
     val messages by remember { AppDatabase.get(context).messageDao().recent(200) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     var filter by remember { mutableIntStateOf(0) }
+    var detail by remember { mutableStateOf<MessageEntity?>(null) }
 
     val shown = when (filter) {
         1 -> messages.filter { it.status == MessageEntity.STATUS_SENT }
@@ -111,13 +114,40 @@ fun LogsScreen() {
 
         items(shown, key = { it.id }) { message ->
             Spacer(Modifier.height(10.dp))
-            LogTile(message)
+            LogTile(message, onClick = { detail = message })
         }
+    }
+
+    detail?.let { message ->
+        MessageDetailSheet(
+            type = EventType.fromWire(message.type),
+            title = message.title,
+            body = message.body,
+            code = message.code,
+            timeMillis = message.createdAt,
+            note = logDetailNote(message),
+            onDismiss = { detail = null }
+        )
+    }
+}
+
+private fun logDetailNote(message: MessageEntity): String = buildString {
+    append(
+        when (message.status) {
+            MessageEntity.STATUS_SENT -> "已发送"
+            MessageEntity.STATUS_FAILED -> "发送失败"
+            else -> "待发送"
+        }
+    )
+    if (message.attempts > 1) append("，第 ${message.attempts} 次尝试")
+    if (message.sentChannels.isNotBlank()) append(" · 通道：${message.sentChannels}")
+    message.lastError?.takeIf { it.isNotBlank() }?.let {
+        append("\n最近错误：$it")
     }
 }
 
 @Composable
-private fun LogTile(message: MessageEntity) {
+private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
     val dotColor = when (message.status) {
         MessageEntity.STATUS_SENT -> SystemGreen
         MessageEntity.STATUS_FAILED -> SystemRed
@@ -129,7 +159,7 @@ private fun LogTile(message: MessageEntity) {
         else -> "待发送"
     }
 
-    GlassTile {
+    GlassTile(onClick = onClick) {
         StatusDot(dotColor, size = 7.dp)
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
