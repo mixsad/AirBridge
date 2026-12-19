@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.service.RelayService
+import com.airbridge.relay.transfer.TransferLink
 import com.airbridge.relay.ui.AirBridgeTheme
 import com.airbridge.relay.ui.MainScreen
 import com.airbridge.relay.util.Notify
@@ -20,9 +21,13 @@ class MainActivity : ComponentActivity() {
     /** 点接收端通知进来时要打开的消息 id；Compose 消费后清空。 */
     private val focusReceivedId = mutableStateOf<Long?>(null)
 
+    /** 通过 airbridge://transfer 深链进来时要连接的局域网传输；Compose 消费后清空。 */
+    private val focusTransferLink = mutableStateOf<TransferLink?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         focusReceivedId.value = consumeReceivedId(intent)
+        focusTransferLink.value = consumeTransferLink(intent)
         enableEdgeToEdge()
         applyHighRefreshRate()
         // 从前台启动服务，符合 Android 12+ 的后台启动限制；关闭监听时不自动拉起
@@ -33,7 +38,9 @@ class MainActivity : ComponentActivity() {
             AirBridgeTheme {
                 MainScreen(
                     focusReceivedId = focusReceivedId.value,
-                    onFocusConsumed = { focusReceivedId.value = null }
+                    onFocusConsumed = { focusReceivedId.value = null },
+                    transferLink = focusTransferLink.value,
+                    onTransferLinkConsumed = { focusTransferLink.value = null }
                 )
             }
         }
@@ -43,6 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeReceivedId(intent)?.let { focusReceivedId.value = it }
+        consumeTransferLink(intent)?.let { focusTransferLink.value = it }
     }
 
     /** 从启动 Intent 里取出消息 id 并移除，避免 Activity 重建时重复弹详情。 */
@@ -50,6 +58,15 @@ class MainActivity : ComponentActivity() {
         val id = intent?.getLongExtra(Notify.EXTRA_RECEIVED_ID, -1L)?.takeIf { it > 0 } ?: return null
         intent.removeExtra(Notify.EXTRA_RECEIVED_ID)
         return id
+    }
+
+    /** 从 Intent 里取出 airbridge://transfer 深链并清掉，避免重建时重复连接。 */
+    private fun consumeTransferLink(intent: Intent?): TransferLink? {
+        val data = intent?.data ?: return null
+        if (!data.scheme.equals("airbridge", ignoreCase = true)) return null
+        val link = TransferLink.parse(data.toString()) ?: return null
+        intent.data = null
+        return link
     }
 
     override fun onResume() {

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.transfer.TransferLink
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("状态", Icons.Rounded.Dashboard),
@@ -58,7 +59,9 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun MainScreen(
     focusReceivedId: Long? = null,
-    onFocusConsumed: () -> Unit = {}
+    onFocusConsumed: () -> Unit = {},
+    transferLink: TransferLink? = null,
+    onTransferLinkConsumed: () -> Unit = {}
 ) {
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val onboardingDone = remember(revision) { AppGraph.settings.onboardingDone }
@@ -69,8 +72,14 @@ fun MainScreen(
     }
 
     var tab by rememberSaveable {
-        // 只做接收端的手机上，打开 App 直接进接收页
-        mutableStateOf(if (AppGraph.settings.receiver.enabled) Tab.RECEIVER else Tab.HOME)
+        // 只做接收端的手机上，打开 App 直接进接收页；扫码深链进入时直接停在传输页
+        mutableStateOf(
+            when {
+                transferLink != null -> Tab.TRANSFER
+                AppGraph.settings.receiver.enabled -> Tab.RECEIVER
+                else -> Tab.HOME
+            }
+        )
     }
     // 二级页：空串是主页，settings / forward 分别是设置和呼叫转移
     var subpage by rememberSaveable { mutableStateOf("") }
@@ -80,6 +89,14 @@ fun MainScreen(
         if (focusReceivedId != null) {
             subpage = ""
             tab = Tab.RECEIVER
+        }
+    }
+
+    // 扫码深链进来：关掉二级页并切到传输页，由 TransferScreen 发起连接
+    LaunchedEffect(transferLink) {
+        if (transferLink != null) {
+            subpage = ""
+            tab = Tab.TRANSFER
         }
     }
 
@@ -122,7 +139,10 @@ fun MainScreen(
                             focusReceivedId = focusReceivedId,
                             onFocusConsumed = onFocusConsumed
                         )
-                        Tab.TRANSFER -> TransferScreen()
+                        Tab.TRANSFER -> TransferScreen(
+                            transferLink = transferLink,
+                            onTransferLinkConsumed = onTransferLinkConsumed
+                        )
                         Tab.CHANNELS -> ChannelsScreen(revision)
                         Tab.RULES -> RulesScreen(revision)
                         Tab.LOGS -> LogsScreen()

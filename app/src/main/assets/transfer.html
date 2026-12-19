@@ -85,6 +85,13 @@
     max-width:640px;margin:0 auto;
     padding:20px 16px calc(36px + env(safe-area-inset-bottom));
   }
+  .app-banner{
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    margin:0 0 14px;padding:11px 14px;border-radius:14px;
+    background:var(--blue-soft);color:var(--blue);
+    font-size:14px;font-weight:600;text-decoration:none;
+  }
+  .app-banner:active{opacity:.7}
   .hero{margin:2px 4px 18px}
   .hero h1{margin:0;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
   .hero p{margin:7px 0 0;font-size:14px;line-height:1.55;color:var(--ink2)}
@@ -231,6 +238,7 @@
   </header>
 
   <main class="wrap">
+    <a id="openAppBanner" class="app-banner hidden" href="#">在 AirBridge 中打开</a>
     <!-- 配对闸门 -->
     <section id="gate" class="hidden">
       <div class="card gate-card">
@@ -369,14 +377,15 @@
     if (res.status === 401) throw new Error('unauthorized');
     if (!res.ok) throw new Error('http ' + res.status);
     var data = await res.json();
-    deviceName = data.device || '备用机';
+    deviceName = data.device || '另一台手机';
     showApp();
   }
 
-  async function pair() {
-    var code = ($('pairInput').value || '').replace(/\D/g, '');
+  async function pair(codeOverride) {
+    var raw = (typeof codeOverride === 'string' && codeOverride) ? codeOverride : ($('pairInput').value || '');
+    var code = raw.replace(/\D/g, '');
     if (code.length !== 6) {
-      $('pairError').textContent = '请输入备用机上显示的 6 位数字';
+      $('pairError').textContent = '请输入另一台手机上显示的 6 位数字';
       return;
     }
     $('pairBtn').disabled = true;
@@ -389,10 +398,16 @@
       });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok || !data.token) {
-        $('pairError').textContent = data.error || '配对码不正确，请再看一眼备用机上的数字';
+        $('pairError').textContent = data.error || '配对码不正确，请再看一眼另一台手机上的数字';
         return;
       }
       saveToken(data.token);
+      try {
+        var params = new URLSearchParams(location.search);
+        params.delete('c');
+        var qs = params.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+      } catch (e) {}
       await connect();
     } catch (e) {
       $('pairError').textContent = '连接失败，请确认两台设备仍在同一个 Wi-Fi 并重试';
@@ -459,7 +474,7 @@
     var holder = $('fileList');
     holder.innerHTML = '';
     if (!list.length) {
-      holder.appendChild(emptyView('备用机还没有共享文件。在 AirBridge「传输」页选择文件后，这里就会出现。'));
+      holder.appendChild(emptyView('另一台手机还没有共享文件。在 AirBridge「传输」页选择文件后，这里就会出现。'));
       return;
     }
     list.forEach(function (file) {
@@ -572,7 +587,7 @@
     });
   }
 
-  $('pairBtn').addEventListener('click', pair);
+  $('pairBtn').addEventListener('click', function () { pair(); });
   $('pairInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') pair();
   });
@@ -597,7 +612,32 @@
     if (!document.hidden && token) refreshFiles();
   });
 
+  function scanCodeFromUrl() {
+    var match = /(?:^|[#&?])c=(\d{6})(?:&|$)/.exec(location.hash || '');
+    if (match) return match[1];
+    return new URLSearchParams(location.search).get('c') || '';
+  }
+
+  function setupAndroidBanner(code) {
+    if (!code || !/Android/i.test(navigator.userAgent || '')) return;
+    var banner = $('openAppBanner');
+    if (!banner) return;
+    var host = location.hostname;
+    var port = location.port || '80';
+    banner.href = 'airbridge://transfer?host=' + encodeURIComponent(host) +
+      '&port=' + encodeURIComponent(port) + '&code=' + encodeURIComponent(code);
+    banner.classList.remove('hidden');
+  }
+
   (async function start() {
+    var scanCode = scanCodeFromUrl();
+    if (scanCode) {
+      setupAndroidBanner(scanCode);
+      clearToken();
+      $('pairInput').value = scanCode;
+      await pair(scanCode);
+      return;
+    }
     if (!getToken()) {
       showGate('');
       return;
