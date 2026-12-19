@@ -36,10 +36,17 @@ object UpdateChecker {
     private const val API = "https://api.github.com/repos/mixsad/AirBridge/releases/latest"
     private const val SITE_URL = "https://37pgbq8yp7qr4h7a8xa.traesite.cn"
 
-    /** 官网下载页，App 内所有「去更新 / 去下载」都跳这里。 */
+    /** 官网下载页；检查失败等兜底场景仍可手动打开。 */
     val sitePage: String = SITE_URL
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
+
+    /** App 内直接下载的官网 APK 地址；版本号只允许安全字符，异常时返回 null。 */
+    fun downloadUrl(version: String): String? {
+        val clean = version.trim().removePrefix("v")
+        if (!clean.matches(Regex("[0-9A-Za-z._-]+"))) return null
+        return "$SITE_URL/AirBridge-v$clean.apk"
+    }
 
     private val json = Json {
         ignoreUnknownKeys = true

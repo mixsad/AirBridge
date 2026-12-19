@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.BuildConfig
 import com.airbridge.relay.R
 import com.airbridge.relay.core.AppGraph
@@ -84,9 +86,12 @@ import com.airbridge.relay.feedback.FeedbackResult
 import com.airbridge.relay.feedback.FeedbackSender
 import com.airbridge.relay.update.ReleaseInfo
 import com.airbridge.relay.update.UpdateChecker
+import com.airbridge.relay.update.UpdateDownloadState
+import com.airbridge.relay.update.UpdateDownloader
 import com.airbridge.relay.update.UpdateResult
 import com.airbridge.relay.util.Recents
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 /**
  * 设置页：外观、版本与更新、作者、许可与隐私、期望功能。
@@ -700,7 +705,14 @@ private fun TipPanel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val resumeTick = rememberResumeTick()
+    val downloadState by UpdateDownloader.state.collectAsStateWithLifecycle()
+    val state = downloadState.takeIf { it.versionOrNull() == release.version } ?: UpdateDownloadState.Idle
+    val canInstall = remember(resumeTick) { UpdateDownloader.canInstall(context) }
+    var installError by remember { mutableStateOf<String?>(null) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val notes = remember(release.notes) { parseReleaseNotes(release.notes.take(3_000)) }
     val subtitle = if (release.name.contains(release.version)) {
         "更新日志"
@@ -709,6 +721,7 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = sheetColor(),
         shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
@@ -771,22 +784,175 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
             }
 
             Spacer(Modifier.height(20.dp))
-            GlassButton(
-                text = "去官网更新",
-                onClick = { uriHandler.openUri(UpdateChecker.sitePage) },
-                modifier = Modifier.fillMaxWidth(),
-                icon = Icons.AutoMirrored.Rounded.OpenInNew
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "官网下载页提供最新 APK 和校验值",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
+            when (state) {
+                is UpdateDownloadState.Idle -> {
+                    GlassButton(
+                        text = "下载并安装",
+                        onClick = { UpdateDownloader.download(context, release) },
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = Icons.Rounded.SystemUpdate
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "从官网直接下载，完成后校验签名再安装",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                is UpdateDownloadState.Downloading -> {
+                    val fraction = state.fraction
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "正在下载 v${state.version}",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        fraction?.let { value ->
+                            Text(
+                                "${(value * 100).toInt()}%",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = accentColor()
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(fillColor())
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(fraction ?: 0f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(accentColor())
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (state.total > 0) {
+                            "${formatUpdateSize(state.downloaded)} / ${formatUpdateSize(state.total)}"
+                        } else {
+                            "已下载 ${formatUpdateSize(state.downloaded)}"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    GlassButton(
+                        text = "取消下载",
+                        onClick = { UpdateDownloader.cancel() },
+                        modifier = Modifier.fillMaxWidth(),
+                        primary = false
+                    )
+                }
+
+                is UpdateDownloadState.Verifying -> {
+                    Text(
+                        "下载完成，正在校验安装包…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+
+                is UpdateDownloadState.Ready -> {
+                    installError?.let { error ->
+                        Text(
+                            "打开安装器失败：$error",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    if (!canInstall) {
+                        Text(
+                            "系统需要你允许 AirBridge 安装未知应用；授权后返回这里点「立即安装」。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = SystemOrange,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    GlassButton(
+                        text = if (canInstall) "立即安装 v${state.version}" else "去允许安装",
+                        onClick = {
+                            installError = null
+                            if (canInstall) {
+                                val error = UpdateDownloader.install(context, state)
+                                if (error != null) installError = error
+                            } else {
+                                UpdateDownloader.openInstallSettings(context)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "安装包已通过签名校验 · 系统会弹出安装确认",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                is UpdateDownloadState.Failed -> {
+                    Text(
+                        "下载失败：${state.message}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SystemOrange,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    GlassButton(
+                        text = "重新下载",
+                        onClick = { UpdateDownloader.download(context, release) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "打开官网手动下载",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .bounceClick { uriHandler.openUri(UpdateChecker.sitePage) }
+                            .padding(vertical = 8.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
     }
+}
+
+private fun UpdateDownloadState.versionOrNull(): String? = when (this) {
+    is UpdateDownloadState.Idle -> null
+    is UpdateDownloadState.Downloading -> version
+    is UpdateDownloadState.Verifying -> version
+    is UpdateDownloadState.Ready -> version
+    is UpdateDownloadState.Failed -> version
+}
+
+private fun formatUpdateSize(bytes: Long): String = when {
+    bytes < 0 -> "未知大小"
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f KB", bytes / 1024.0)
+    bytes < 1024L * 1024 * 1024 -> String.format(Locale.getDefault(), "%.1f MB", bytes / 1024.0 / 1024.0)
+    else -> String.format(Locale.getDefault(), "%.2f GB", bytes / 1024.0 / 1024.0 / 1024.0)
 }
 
 /** 更新日志里的一个排版块。 */

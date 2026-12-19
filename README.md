@@ -4,7 +4,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.9.1-lightgrey)
+![version](https://img.shields.io/badge/version-0.10.0-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
@@ -58,7 +58,7 @@
   安卓接收端点通知直达对应消息详情，iPhone 上的长通知则通过 Bark 跳转只读详情页查看全文（内容只在链接片段里本地解码，不上传服务器）。
 - **局域网传文件**：两台手机连在同一个 Wi-Fi 时，打开「传输」页即可双向互传照片、视频和文件；
   iPhone 用 Safari 扫地址输入配对码就能用，不用装新 App，也不经过任何服务器，关闭传输后连接立即失效。
-- **设置页**：检查更新、历史更新日志（最近三个版本）、浅色 / 深色 / 跟随系统、隐藏后台、作者与许可、期望功能反馈。
+- **设置页**：应用内检查更新并直接下载安装（可见进度，校验签名）、历史更新日志（最近三个版本）、浅色 / 深色 / 跟随系统、隐藏后台、作者与许可、期望功能反馈。
 - 安静的信标界面：浅灰纸面、墨黑大字和单一钴蓝强调色；状态页信标随监听状态扩散，浅色 / 深色都适配。
 
 ## 支持的通道
