@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.BottomSheetDefaults
@@ -105,6 +106,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
     var releaseSheet by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var showHistory by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -234,6 +236,32 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                         }
 
                         null -> Unit
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    Hairline(start = 32.dp)
+                    SurfaceRow(onClick = { showHistory = true }) {
+                        Icon(
+                            Icons.Rounded.History,
+                            contentDescription = null,
+                            tint = accentColor(),
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("历史更新日志", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "查看最近三个版本的更新内容",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -469,6 +497,10 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
 
     releaseSheet?.let { release ->
         ReleaseSheet(release, onDismiss = { releaseSheet = null })
+    }
+
+    if (showHistory) {
+        ChangelogHistorySheet { showHistory = false }
     }
 }
 
@@ -758,7 +790,7 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
 }
 
 /** 更新日志里的一个排版块。 */
-private sealed interface ReleaseBlock {
+internal sealed interface ReleaseBlock {
     data class Heading(val text: String) : ReleaseBlock
     data class Bullet(val text: String) : ReleaseBlock
     data class Paragraph(val text: String) : ReleaseBlock
@@ -769,7 +801,7 @@ private val RELEASE_RULE = Regex("^[-*_]{3,}$")
 private val RELEASE_LINK = Regex("\\[([^\\]]+)]\\([^)]+\\)")
 
 /** 把 GitHub Release 的 Markdown 正文拆成标题、要点和段落，界面按块排版而不是一整段糊在一起。 */
-private fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
+internal fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
     val blocks = mutableListOf<ReleaseBlock>()
     val paragraph = StringBuilder()
 
@@ -859,7 +891,7 @@ private fun releaseInline(raw: String): AnnotatedString {
 }
 
 @Composable
-private fun ReleaseNotes(blocks: List<ReleaseBlock>, modifier: Modifier = Modifier) {
+internal fun ReleaseNotes(blocks: List<ReleaseBlock>, modifier: Modifier = Modifier) {
     Column(modifier) {
         blocks.forEachIndexed { index, block ->
             val previous = blocks.getOrNull(index - 1)
