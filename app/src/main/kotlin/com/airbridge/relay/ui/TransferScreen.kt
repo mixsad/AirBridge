@@ -56,7 +56,7 @@ import com.airbridge.relay.transfer.UploadProgress
 import java.util.Locale
 
 /**
- * 局域网传输：安卓开一个临时局域网地址，iPhone 用 Safari 打开即可双向传文件。
+ * 局域网传输：安卓开一个临时局域网地址，另一台设备用浏览器打开即可双向传文件。
  */
 @Composable
 fun TransferScreen() {
@@ -140,7 +140,7 @@ fun TransferScreen() {
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SectionCaption("共享给 iPhone")
+                SectionCaption("共享给另一台设备")
                 Spacer(Modifier.weight(1f))
                 Text(
                     "选择文件",
@@ -155,7 +155,7 @@ fun TransferScreen() {
             if (sharedFiles.isEmpty()) {
                 GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
                     Text(
-                        "还没有共享文件。点右上角「选择文件」，选中的文件会出现在 iPhone 浏览器里，点一下就能下载。",
+                        "还没有共享文件。点右上角「选择文件」，选中的文件会出现在另一台设备的浏览器里，点一下就能下载。",
                         style = MaterialTheme.typography.bodySmall,
                         color = mutedTextColor()
                     )
@@ -180,7 +180,7 @@ fun TransferScreen() {
             if (receivedFiles.isEmpty() && uploadProgress == null) {
                 GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
                     Text(
-                        "iPhone 传过来的文件会出现在这里，并自动保存到「下载 / AirBridge」。",
+                        "另一台设备传过来的文件会出现在这里，并自动保存到「下载 / AirBridge」。",
                         style = MaterialTheme.typography.bodySmall,
                         color = mutedTextColor()
                     )
@@ -248,7 +248,7 @@ private fun TransferHero(
         when (state) {
             is TransferServer.State.Stopped -> {
                 Text(
-                    "两台设备连同一个 Wi-Fi，用 iPhone 的 Safari 打开一个局域网地址，就能双向传照片、视频和文件；文件不经过任何服务器。",
+                    "两台设备连同一个 Wi-Fi，用另一台设备的浏览器打开一个局域网地址，就能双向传照片、视频和文件；文件不经过任何服务器。",
                     style = MaterialTheme.typography.bodySmall,
                     color = mutedTextColor()
                 )
@@ -291,7 +291,7 @@ private fun TransferHero(
                         .padding(16.dp)
                 ) {
                     Text(
-                        "在 iPhone 的 Safari 里打开",
+                        "在另一台设备的浏览器里打开",
                         style = MaterialTheme.typography.labelSmall,
                         color = mutedTextColor()
                     )
@@ -320,7 +320,7 @@ private fun TransferHero(
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "同一 Wi-Fi 下用 Safari 打开上面的地址，输入配对码即可连接；传输时请保持浏览器页面在前台。",
+                    "同一 Wi-Fi 下用浏览器打开上面的地址，输入配对码即可连接；传输时请保持浏览器页面在前台。",
                     style = MaterialTheme.typography.bodySmall,
                     color = mutedTextColor()
                 )

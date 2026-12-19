@@ -4,7 +4,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.10.0-lightgrey)
+![version](https://img.shields.io/badge/version-0.10.1-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
@@ -57,7 +57,7 @@
 - **完整内容与链接**：收到的消息和发送日志都可以点开查看全文，正文里的链接可直接跳转浏览器；
   安卓接收端点通知直达对应消息详情，iPhone 上的长通知则通过 Bark 跳转只读详情页查看全文（内容只在链接片段里本地解码，不上传服务器）。
 - **局域网传文件**：两台手机连在同一个 Wi-Fi 时，打开「传输」页即可双向互传照片、视频和文件；
-  iPhone 用 Safari 扫地址输入配对码就能用，不用装新 App，也不经过任何服务器，关闭传输后连接立即失效。
+  另一台手机（iPhone 用 Safari，安卓用自带浏览器）打开地址输入配对码就能用，不用装新 App，也不经过任何服务器，关闭传输后连接立即失效。
 - **设置页**：应用内检查更新并直接下载安装（可见进度，校验签名）、历史更新日志（最近三个版本）、浅色 / 深色 / 跟随系统、隐藏后台、作者与许可、期望功能反馈。
 - 安静的信标界面：浅灰纸面、墨黑大字和单一钴蓝强调色；状态页信标随监听状态扩散，浅色 / 深色都适配。
 
@@ -113,10 +113,10 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 两台手机连在同一个 Wi-Fi 时，可以互相传照片、视频和文件：
 
 1. 备用机打开 AirBridge 底部「传输」页，点「开启局域网传输」，记下页面上的地址和 6 位配对码。
-2. iPhone 用 Safari 打开这个地址，输入配对码连接（不需要安装 App）。
+2. 另一台手机用浏览器（iPhone 用 Safari，安卓用自带浏览器）打开这个地址，输入配对码连接（不需要安装 App）。
 3. iPhone 页面选文件即可上传到备用机，自动保存到「下载 / AirBridge」；备用机在「传输」页点「选择文件」共享文件后，iPhone 页面点一下即可下载。
 
-只走局域网，不经过任何服务器；关闭备用机上的「传输」后地址立即失效。传输时请让 iPhone 的 Safari 保持在前台。
+只走局域网，不经过任何服务器；关闭开启传输那台手机上的「传输」后地址立即失效。传输时请让浏览器页面保持在前台。
 
 ## 使用两台手机做适配测试
 

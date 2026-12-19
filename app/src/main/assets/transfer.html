@@ -240,8 +240,8 @@
             <path d="M8 10V7.5a4 4 0 0 1 8 0V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
         </div>
-        <h2>输入备用机上的配对码</h2>
-        <p>在备用机 AirBridge 的「传输」页可以看到 6 位数字。</p>
+        <h2>输入另一台手机上的配对码</h2>
+        <p>在开启传输的那台手机 AirBridge 的「传输」页可以看到 6 位数字。</p>
         <input id="pairInput" class="code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
         <button id="pairBtn" class="btn btn-primary" type="button">连接</button>
         <p id="pairError" class="error-text"></p>
@@ -251,12 +251,12 @@
     <!-- 主界面 -->
     <section id="app" class="hidden">
       <div class="hero">
-        <h1 id="heroTitle">与备用机直连</h1>
+        <h1 id="heroTitle">与另一台手机直连</h1>
         <p>文件只在同一个 Wi-Fi 内传输，不经过任何服务器。传输时请保持本页在前台。</p>
       </div>
 
       <div class="section-head">
-        <h2>传给备用机</h2>
+        <h2>传给另一台手机</h2>
       </div>
       <div class="card">
         <div class="drop-area">
@@ -266,8 +266,8 @@
               <path d="M5 15.5v2A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
             </svg>
           </div>
-          <div class="drop-title">从 iPhone 选择文件</div>
-          <div class="drop-sub">支持照片、视频、文件 App 里的任意文件，可一次多选；传完会自动保存到备用机的「下载 / AirBridge」。</div>
+          <div class="drop-title">选择要发送的文件</div>
+          <div class="drop-sub">支持照片、视频或文件，可一次多选；传完会自动保存到另一台手机的「下载 / AirBridge」。</div>
           <input id="fileInput" type="file" multiple class="file-input" tabindex="-1">
           <button id="pickBtn" class="btn btn-soft" type="button">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -281,7 +281,7 @@
       </div>
 
       <div class="section-head">
-        <h2>备用机共享的文件</h2>
+        <h2>另一台手机共享的文件</h2>
         <button id="refreshBtn" class="action" type="button">刷新</button>
       </div>
       <div id="fileList" class="file-list">
@@ -295,7 +295,7 @@
         </div>
       </div>
 
-      <p class="footer">文件只通过当前局域网直传，不会上传到云端<br>在备用机上关闭「传输」或退出 App 后连接即失效 · AirBridge</p>
+      <p class="footer">文件只通过当前局域网直传，不会上传到云端<br>在另一台手机上关闭「传输」或退出 App 后连接即失效 · AirBridge</p>
     </section>
   </main>
 
@@ -444,7 +444,7 @@
   async function refreshFiles() {
     try {
       var res = await fetch('/api/files', { headers: authHeaders() });
-      if (res.status === 401) { clearToken(); showGate('配对已失效，请重新输入备用机上的配对码'); return; }
+      if (res.status === 401) { clearToken(); showGate('配对已失效，请重新输入另一台手机上的配对码'); return; }
       if (!res.ok) return;
       var data = await res.json();
       var list = data.files || [];
