@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.11.2] - 2026-12-19
+
+### 修复
+
+- 修复 iPhone 收到的通知标题和正文变成字面量 `title` / `body` 的问题：
+  - Bark 通道会自动把服务器地址清洗成服务根地址（误贴完整推送链接、`/push`、Key 路径等都不会再拼出会被 Bark 路径兼容规则解析的 URL），Device Key 也会进一步清洗。
+  - 自定义 Webhook 如果填的是 Bark 兼容推送地址（路径含 `title` / `body` / `subtitle` 或以 `/push` 结尾），会自动识别其中的 Device Key 并改用标准 `/push` JSON 接口发送。
+  - 发送前再兜一层占位文字保护，避免异常事件把字面量 `title` / `body` 发出去。
+
+---
+
 ## [0.11.1] - 2026-12-19
 
 ### 修复

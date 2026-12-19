@@ -1,11 +1,13 @@
 package com.airbridge.relay.send
 
 import android.content.Context
+import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** 通用 Webhook：POST JSON，可选 HMAC-SHA256 签名（X-AirBridge-Signature）。 */
 class WebhookSender : Sender {
@@ -29,18 +31,45 @@ class WebhookSender : Sender {
         "签名头 X-AirBridge-Signature = sha256= 加上 HMAC-SHA256(密钥, \"时间戳.请求体\") 的十六进制。"
 
     override suspend fun send(context: Context, event: RelayEvent, config: ChannelConfig): SendResult {
-        val url = config.params["url"].orEmpty()
-        if (!url.startsWith("https://")) return SendResult.Err("只支持 https 地址")
+        val rawUrl = config.params["url"].orEmpty().trim()
+        if (!rawUrl.startsWith("https://")) return SendResult.Err("只支持 https 地址")
 
-        val body = buildJsonObject {
-            put("type", event.type.wire)
-            put("source", event.source)
-            put("title", event.title)
-            put("body", event.body)
-            put("code", event.code?.let { JsonPrimitive(it) } ?: JsonPrimitive(null as String?))
-            put("simSlot", event.simSlot)
-            put("timestamp", event.timestamp)
-        }.toString()
+        val barkKey = barkCompatKey(rawUrl)
+        val url: String
+        val body: String
+        if (barkKey != null) {
+            // 填成了 Bark 的兼容推送地址（/KEY/title/body 或 /KEY/push）：
+            // Bark 服务端会优先用路径里的 title/body/push 覆盖 JSON，改走标准 /push JSON 接口。
+            val urlBuilder = rawUrl.toHttpUrlOrNull()!!.newBuilder()
+                .encodedPath("/push")
+                .query(null)
+                .fragment(null)
+            url = urlBuilder.build().toString()
+            val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
+            body = buildJsonObject {
+                put("device_key", barkKey)
+                put("title", event.title.ifBlank { "AirBridge" })
+                put("body", event.body.ifBlank { "收到一条通知，请在手机上查看" })
+                put("group", "airbridge-${event.type.wire}")
+                put("level", if (urgent) "timeSensitive" else "active")
+                put("isArchive", "1")
+                event.code?.let {
+                    put("automaticallyCopy", "1")
+                    put("copy", it)
+                }
+            }.toString()
+        } else {
+            url = rawUrl
+            body = buildJsonObject {
+                put("type", event.type.wire)
+                put("source", event.source)
+                put("title", event.title)
+                put("body", event.body)
+                put("code", event.code?.let { JsonPrimitive(it) } ?: JsonPrimitive(null as String?))
+                put("simSlot", event.simSlot)
+                put("timestamp", event.timestamp)
+            }.toString()
+        }
 
         val secret = config.params["secret"].orEmpty()
         val headers = if (secret.isBlank()) emptyMap() else {
@@ -53,5 +82,29 @@ class WebhookSender : Sender {
 
         val result = Http.postJson(url, body, headers)
         return if (result.ok) SendResult.Ok else SendResult.Err(result.describe())
+    }
+
+    /**
+     * 识别误填成 Webhook 的 Bark 兼容推送地址：
+     * 路径里带 title/body/subtitle 占位段，或以 /push 结尾，返回其中的 Device Key。
+     */
+    private fun barkCompatKey(rawUrl: String): String? {
+        val url = rawUrl.toHttpUrlOrNull() ?: return null
+        val segments = url.pathSegments.filter { it.isNotBlank() }
+        if (segments.isEmpty()) return null
+        val officialHost = url.host.equals("api.day.app", ignoreCase = true)
+        if (segments.size < 2 && !officialHost) return null
+        val hasPlaceholder = segments.any {
+            it.equals("title", ignoreCase = true) ||
+                it.equals("body", ignoreCase = true) ||
+                it.equals("subtitle", ignoreCase = true)
+        }
+        val endsWithPush = segments.last().equals("push", ignoreCase = true)
+        if (!hasPlaceholder && !endsWithPush && !officialHost) return null
+        val key = segments.first()
+        if (key.equals("push", ignoreCase = true) || key.equals("title", ignoreCase = true) ||
+            key.equals("body", ignoreCase = true) || key.equals("subtitle", ignoreCase = true)
+        ) return null
+        return key
     }
 }

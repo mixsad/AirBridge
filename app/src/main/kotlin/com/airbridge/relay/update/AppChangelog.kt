@@ -12,6 +12,18 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.11.2",
+            date = "2026-12-19",
+            notes = """
+                ### 修复
+
+                - 修复 iPhone 收到的通知标题和正文变成字面量 `title` / `body` 的问题。
+                - Bark 通道自动清洗服务器地址和 Device Key，避免误贴完整推送链接后拼出会被 Bark 路径兼容规则解析的 URL。
+                - 自定义 Webhook 填的是 Bark 兼容推送地址时，自动识别 Device Key 并改用标准 `/push` JSON 接口发送。
+                - 发送前再兜一层占位文字保护，避免异常事件把字面量 `title` / `body` 发出去。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.11.1",
             date = "2026-12-19",
             notes = """
@@ -35,15 +47,6 @@ object AppChangelog {
 
                 - 配对后自动刷新对方共享的文件列表；无法扫码时仍可用地址和配对码手动连接。
                 - 新增相机权限，仅用于扫描局域网传输二维码。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.10.1",
-            date = "2026-12-19",
-            notes = """
-                ### 改进
-
-                - 局域网传文件的中性文案：App「传输」页与浏览器传输页不再默认另一台设备是 iPhone，统一显示为「另一台设备 / 另一台手机」，安卓之间互传时阅读更自然。
             """.trimIndent()
         )
     )
