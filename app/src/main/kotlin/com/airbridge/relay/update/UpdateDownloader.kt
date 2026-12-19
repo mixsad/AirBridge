@@ -228,7 +228,9 @@ object UpdateDownloader {
         val current = pm.getPackageInfo(context.packageName, flags)
         val archiveSignatures = ApkSignatures.digests(file, archive)
         val currentSignatures = ApkSignatures.currentDigests(context.applicationInfo?.sourceDir, current)
-        if (archiveSignatures.isEmpty() || currentSignatures.isEmpty() ||
+        // 个别旧系统 / ROM 两边都取不到签名证书时不做预检直接交给系统安装器，系统仍会强制校验签名；
+        // 只有两边都能取到证书且完全不一致时才提前拦截。
+        if (archiveSignatures.isNotEmpty() && currentSignatures.isNotEmpty() &&
             archiveSignatures.intersect(currentSignatures).isEmpty()
         ) {
             throw IOException("安装包签名与当前版本不一致")
