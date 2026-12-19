@@ -2,7 +2,6 @@ package com.airbridge.relay.update
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -23,7 +22,6 @@ import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.util.Base64
 import java.util.concurrent.TimeUnit
 
 /** App 内下载更新包的状态。 */
@@ -228,29 +226,12 @@ object UpdateDownloader {
             throw IOException("安装包版本不匹配（$archiveVersion）")
         }
         val current = pm.getPackageInfo(context.packageName, flags)
-        val archiveSignatures = signatureDigests(archive)
-        val currentSignatures = signatureDigests(current)
+        val archiveSignatures = ApkSignatures.digests(file, archive)
+        val currentSignatures = ApkSignatures.currentDigests(context.applicationInfo?.sourceDir, current)
         if (archiveSignatures.isEmpty() || currentSignatures.isEmpty() ||
             archiveSignatures.intersect(currentSignatures).isEmpty()
         ) {
             throw IOException("安装包签名与当前版本不一致")
         }
-    }
-
-    private fun signatureDigests(info: PackageInfo): Set<String> {
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = info.signingInfo ?: return emptySet()
-            if (signingInfo.hasMultipleSigners()) {
-                signingInfo.apkContentsSigners
-            } else {
-                signingInfo.signingCertificateHistory
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            info.signatures
-        } ?: return emptySet()
-        return signatures.mapNotNull { signature ->
-            runCatching { Base64.getEncoder().encodeToString(signature.toByteArray()) }.getOrNull()
-        }.toSet()
     }
 }
