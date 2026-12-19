@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.BottomSheetDefaults
@@ -100,7 +101,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(revision: Long, onBack: () -> Unit) {
+fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseInfo? = null) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -110,7 +111,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
-    var releaseSheet by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var releaseSheet by remember { mutableStateOf<ReleaseInfo?>(initialRelease) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
@@ -160,6 +161,42 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit) {
                             AppGraph.settings.setHideFromRecents(it)
                             Recents.apply(context, it)
                         })
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("使用")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(
+                    padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    onClick = { AppGraph.settings.setOnboardingDone(false) }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            tint = mutedTextColor(),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("重走引导", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "重新选择发送端或接收端，并重新检查各项配置。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = mutedTextColor().copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }

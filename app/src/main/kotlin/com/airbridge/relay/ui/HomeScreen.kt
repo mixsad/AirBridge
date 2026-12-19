@@ -3,6 +3,14 @@ package com.airbridge.relay.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -31,7 +37,6 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -100,8 +105,9 @@ fun HomeScreen(
     var permissionTick by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<InfoTopic?>(null) }
 
-    val status = remember(resumeTick, revision, permissionTick) { Perms.snapshot(context) }
+    val status = remember(resumeTick, revision + permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(status, revision)
+    val serviceRunning by RelayService.running.collectAsStateWithLifecycle()
     val listening = remember(revision) { AppGraph.settings.listening }
     val rules = remember(revision) { AppGraph.settings.rules }
     val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
@@ -168,7 +174,7 @@ fun HomeScreen(
         item {
             HeroSection(
                 listening = listening,
-                running = status.serviceRunning,
+                running = serviceRunning,
                 pending = pending,
                 paused = rules.paused,
                 receiverMode = receiverMode,
@@ -187,21 +193,30 @@ fun HomeScreen(
         }
 
         item {
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(28.dp))
+            SectionCaption("转发类型（蓝色表示已启用）")
+            Spacer(Modifier.height(10.dp))
             ForwardControls(rules)
         }
 
         item {
-            Spacer(Modifier.height(26.dp))
-            QuickActions(onNavigate, receiverMode)
-        }
-
-        item {
-            Spacer(Modifier.height(30.dp))
-            SectionCaption("运行状况")
+            Spacer(Modifier.height(28.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionCaption("运行状况")
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "点每一行看说明",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                )
+            }
             Spacer(Modifier.height(10.dp))
             StatusCard(
                 status = status,
+                serviceRunning = serviceRunning,
                 listening = listening,
                 receiverMode = receiverMode,
                 callForwardActive = callForwardActive,
@@ -256,11 +271,45 @@ private fun HeroSection(
         pending > 0 -> "有 $pending 条消息等待发送"
         else -> "短信、通知和来电会实时转出"
     }
+    val badge = when {
+        !listening -> "已关闭"
+        !running -> "未启动"
+        receiverMode && connected -> "接收中"
+        receiverMode -> "未连接"
+        paused -> "已暂停"
+        pending > 0 -> "待发送 $pending"
+        else -> "运行中"
+    }
 
-    Column(Modifier.padding(top = 20.dp)) {
+    Spacer(Modifier.height(20.dp))
+    GlassCard(corner = 28.dp, padding = PaddingValues(horizontal = 20.dp, vertical = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.displaySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(tint)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = tint
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        (fadeIn(tween(240)) + slideInVertically(tween(260)) { it / 6 }) togetherWith
+                            (fadeOut(tween(150)) + slideOutVertically(tween(180)) { -it / 10 })
+                    },
+                    label = "heroTitle"
+                ) { text ->
+                    Text(text, style = MaterialTheme.typography.displaySmall)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     subtitle,
@@ -269,9 +318,9 @@ private fun HeroSection(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            SignalBeacon(active = active, tint = tint, size = 66.dp)
+            SignalBeacon(active = active, tint = tint, size = 64.dp)
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(22.dp))
         when {
             !listening -> GlassButton(
                 text = "开启监听",
@@ -283,7 +332,10 @@ private fun HeroSection(
             !running -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassButton(
                     text = "启动服务",
-                    onClick = { RelayService.start(context) },
+                    onClick = {
+                        AppGraph.settings.setListening(true)
+                        runCatching { RelayService.start(context) }
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 CloseListeningButton(onStopListening, Modifier.weight(1f))
@@ -411,57 +463,30 @@ private data class NextAction(
 
 @Composable
 private fun ForwardControls(rules: Rules) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
-    ) {
-        RoundToggle(
-            icon = Icons.Rounded.Sms,
-            label = "短信",
-            checked = rules.smsEnabled,
-            onToggle = { on -> AppGraph.settings.updateRules { it.copy(smsEnabled = on) } }
-        )
-        RoundToggle(
-            icon = Icons.Rounded.Notifications,
-            label = "通知",
-            checked = rules.notificationEnabled,
-            onToggle = { on -> AppGraph.settings.updateRules { it.copy(notificationEnabled = on) } }
-        )
-        RoundToggle(
-            icon = Icons.Rounded.Call,
-            label = "来电",
-            checked = rules.callEnabled,
-            onToggle = { on -> AppGraph.settings.updateRules { it.copy(callEnabled = on) } }
-        )
-    }
-}
-
-/* ---------- 快捷操作 ---------- */
-
-@Composable
-private fun QuickActions(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
-    val context = LocalContext.current
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!receiverMode) {
-            PillButton(
-                icon = Icons.Rounded.Bolt,
-                label = "发测试推送",
-                onClick = { Relay.submit(context, testEvent()) },
-                modifier = Modifier.weight(1f)
+    GlassCard(padding = PaddingValues(horizontal = 8.dp, vertical = 16.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            RoundToggle(
+                icon = Icons.Rounded.Sms,
+                label = "短信",
+                checked = rules.smsEnabled,
+                onToggle = { on -> AppGraph.settings.updateRules { it.copy(smsEnabled = on) } }
+            )
+            RoundToggle(
+                icon = Icons.Rounded.Notifications,
+                label = "通知",
+                checked = rules.notificationEnabled,
+                onToggle = { on -> AppGraph.settings.updateRules { it.copy(notificationEnabled = on) } }
+            )
+            RoundToggle(
+                icon = Icons.Rounded.Call,
+                label = "来电",
+                checked = rules.callEnabled,
+                onToggle = { on -> AppGraph.settings.updateRules { it.copy(callEnabled = on) } }
             )
         }
-        PillButton(
-            icon = Icons.AutoMirrored.Rounded.List,
-            label = "转发记录",
-            onClick = { onNavigate(Tab.LOGS) },
-            modifier = Modifier.weight(1f)
-        )
-        PillButton(
-            icon = Icons.Rounded.Refresh,
-            label = "重走引导",
-            onClick = { AppGraph.settings.setOnboardingDone(false) },
-            modifier = Modifier.weight(1f)
-        )
     }
 }
 
@@ -470,6 +495,7 @@ private fun QuickActions(onNavigate: (Tab) -> Unit, receiverMode: Boolean) {
 @Composable
 private fun StatusCard(
     status: Perms.Snapshot,
+    serviceRunning: Boolean,
     listening: Boolean,
     receiverMode: Boolean,
     callForwardActive: Boolean,
@@ -484,7 +510,7 @@ private fun StatusCard(
         StatusRow(
             icon = Icons.Rounded.PlayArrow,
             title = "前台服务",
-            ok = status.serviceRunning,
+            ok = serviceRunning,
             actionLabel = if (listening) "启动" else "开启",
             onClick = { onInfo(InfoTopic.SERVICE) },
             onAction = {

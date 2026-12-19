@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -40,21 +43,47 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.transfer.TransferLink
+import com.airbridge.relay.update.ReleaseInfo
+import com.airbridge.relay.update.UpdatePromptManager
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("状态", Icons.Rounded.Dashboard),
-    RECEIVER("接收", Icons.Rounded.Inbox),
     TRANSFER("传输", Icons.Rounded.SwapHoriz),
     CHANNELS("通道", Icons.AutoMirrored.Rounded.Send),
     RULES("规则", Icons.Rounded.Tune),
     LOGS("日志", Icons.AutoMirrored.Rounded.List)
 }
+
+private data class TabEntry(val tab: Tab, val label: String, val icon: ImageVector)
+
+/** 按角色显示标签：发送端 5 个；接收端只保留「消息 / 传输 / 日志」，不再单独放接收入口。 */
+private fun tabEntries(receiverMode: Boolean): List<TabEntry> =
+    if (receiverMode) {
+        listOf(
+            TabEntry(Tab.HOME, "消息", Icons.Rounded.Inbox),
+            TabEntry(Tab.TRANSFER, "传输", Icons.Rounded.SwapHoriz),
+            TabEntry(Tab.LOGS, "日志", Icons.AutoMirrored.Rounded.List)
+        )
+    } else {
+        listOf(
+            TabEntry(Tab.HOME, "状态", Icons.Rounded.Dashboard),
+            TabEntry(Tab.TRANSFER, "传输", Icons.Rounded.SwapHoriz),
+            TabEntry(Tab.CHANNELS, "通道", Icons.AutoMirrored.Rounded.Send),
+            TabEntry(Tab.RULES, "规则", Icons.Rounded.Tune),
+            TabEntry(Tab.LOGS, "日志", Icons.AutoMirrored.Rounded.List)
+        )
+    }
 
 @Composable
 fun MainScreen(
@@ -66,29 +95,50 @@ fun MainScreen(
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val onboardingDone = remember(revision) { AppGraph.settings.onboardingDone }
 
+    // 状态提前声明：从设置里重走引导时，回来要清掉之前的二级页
+    var tab by rememberSaveable {
+        mutableStateOf(if (transferLink != null) Tab.TRANSFER else Tab.HOME)
+    }
+    var subpage by rememberSaveable { mutableStateOf("") }
+
     if (!onboardingDone) {
+        LaunchedEffect(Unit) {
+            subpage = ""
+            tab = Tab.HOME
+        }
         GuideScreen(onFinish = { AppGraph.settings.setOnboardingDone(true) })
         return
     }
 
-    var tab by rememberSaveable {
-        // 只做接收端的手机上，打开 App 直接进接收页；扫码深链进入时直接停在传输页
-        mutableStateOf(
-            when {
-                transferLink != null -> Tab.TRANSFER
-                AppGraph.settings.receiver.enabled -> Tab.RECEIVER
-                else -> Tab.HOME
-            }
-        )
-    }
-    // 二级页：空串是主页，settings / forward 分别是设置和呼叫转移
-    var subpage by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
+    val tabs = remember(receiverMode) { tabEntries(receiverMode) }
+    var pendingRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
 
-    // 点通知进来：关掉二级页，切到接收页后再由 ReceiverScreen 打开对应消息详情
+    // 回到前台或从设置返回主页时检查：每天最多自动检查一次更新，红标版本会持续拦截
+    val resumeTick = rememberResumeTick()
+    LaunchedEffect(resumeTick, subpage) {
+        if (subpage.isEmpty()) UpdatePromptManager.onForeground(context)
+    }
+    // 长时间停在前台时也按小时唤醒一次，跨天后仍能自动检查
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60 * 60 * 1000L)
+            if (subpage.isEmpty()) UpdatePromptManager.onForeground(context)
+        }
+    }
+    val updatePrompt by UpdatePromptManager.prompt.collectAsStateWithLifecycle()
+
+    // 角色切换后如果当前标签在新角色下不存在，回到首页
+    LaunchedEffect(receiverMode) {
+        if (tabs.none { it.tab == tab }) tab = Tab.HOME
+    }
+
+    // 点通知进来：关掉二级页，接收端首页就是消息页，由 ReceiverScreen 打开对应消息详情
     LaunchedEffect(focusReceivedId) {
         if (focusReceivedId != null) {
             subpage = ""
-            tab = Tab.RECEIVER
+            tab = Tab.HOME
         }
     }
 
@@ -102,24 +152,32 @@ fun MainScreen(
 
     BackHandler(enabled = subpage.isNotEmpty()) { subpage = "" }
 
-    AnimatedContent(
-        targetState = subpage,
-        modifier = Modifier.fillMaxSize(),
-        transitionSpec = {
-            if (targetState.isNotEmpty()) {
-                (slideInHorizontally(tween(280)) { it / 5 } + fadeIn(tween(200))) togetherWith
-                    fadeOut(tween(150))
-            } else {
-                fadeIn(tween(220)) togetherWith fadeOut(tween(140))
-            }
-        },
-        label = "subpage"
-    ) { page ->
-        when (page) {
-            "settings" -> SettingsScreen(revision, onBack = { subpage = "" })
-            "forward" -> CallForwardScreen(revision, onBack = { subpage = "" })
-            else -> GlassScaffold(
-                bottomBar = { TabBar(selected = tab, onSelect = { tab = it }) }
+    Box(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = subpage,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                if (targetState.isNotEmpty()) {
+                    (slideInHorizontally(tween(280)) { it / 5 } + fadeIn(tween(200))) togetherWith
+                        fadeOut(tween(150))
+                } else {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                }
+            },
+            label = "subpage"
+        ) { page ->
+            when (page) {
+                "settings" -> SettingsScreen(
+                    revision = revision,
+                    onBack = {
+                        subpage = ""
+                        pendingRelease = null
+                    },
+                    initialRelease = pendingRelease
+                )
+                "forward" -> CallForwardScreen(revision, onBack = { subpage = "" })
+                else -> GlassScaffold(
+                bottomBar = { TabBar(selected = tab, entries = tabs, onSelect = { tab = it }) }
             ) { padding ->
                 AnimatedContent(
                     targetState = tab,
@@ -128,17 +186,21 @@ fun MainScreen(
                     label = "tab"
                 ) { current ->
                     when (current) {
-                        Tab.HOME -> HomeScreen(
-                            revision = revision,
-                            onNavigate = { tab = it },
-                            onOpenSettings = { subpage = "settings" },
-                            onOpenCallForward = { subpage = "forward" }
-                        )
-                        Tab.RECEIVER -> ReceiverScreen(
-                            revision = revision,
-                            focusReceivedId = focusReceivedId,
-                            onFocusConsumed = onFocusConsumed
-                        )
+                        Tab.HOME -> if (receiverMode) {
+                            ReceiverScreen(
+                                revision = revision,
+                                focusReceivedId = focusReceivedId,
+                                onFocusConsumed = onFocusConsumed,
+                                onOpenSettings = { subpage = "settings" }
+                            )
+                        } else {
+                            HomeScreen(
+                                revision = revision,
+                                onNavigate = { tab = it },
+                                onOpenSettings = { subpage = "settings" },
+                                onOpenCallForward = { subpage = "forward" }
+                            )
+                        }
                         Tab.TRANSFER -> TransferScreen(
                             transferLink = transferLink,
                             onTransferLinkConsumed = onTransferLinkConsumed
@@ -150,44 +212,89 @@ fun MainScreen(
                 }
             }
         }
+        }
+        UpdatePromptHost(
+            prompt = updatePrompt,
+            onOpenUpdate = { release ->
+                UpdatePromptManager.dismiss()
+                pendingRelease = release
+                subpage = "settings"
+            }
+        )
     }
 }
 
-/** 贴底标签栏：发丝线分隔，选中项变成强调色。 */
+/** 贴底标签栏：圆角玻璃底、选中项淡蓝胶囊和弹性缩放。 */
 @Composable
-private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun TabBar(selected: Tab, entries: List<TabEntry>, onSelect: (Tab) -> Unit) {
     val accent = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 
+    val dark = isAppDark()
+    val base = if (dark) Color(0xFF1B1B1F) else Color.White
     Column(
         Modifier
             .fillMaxWidth()
-            .background(cardColor())
+            .shadow(
+                elevation = 16.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.30f else 0.05f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.40f else 0.10f)
+            )
+            .clip(shape)
+            .background(base.copy(alpha = if (dark) 0.62f else 0.62f))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (dark) 0.14f else 0.55f),
+                        Color.White.copy(alpha = 0f)
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (dark) 0.34f else 1f),
+                        Color.White.copy(alpha = if (dark) 0.08f else 0.45f)
+                    )
+                ),
+                shape
+            )
             .navigationBarsPadding()
     ) {
-        Hairline()
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 6.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)
         ) {
-            Tab.entries.forEach { item ->
-                val isSelected = item == selected
+            entries.forEach { item ->
+                val isSelected = item.tab == selected
                 val tint by animateColorAsState(
                     targetValue = if (isSelected) accent else muted,
-                    animationSpec = tween(200),
+                    animationSpec = tween(220),
                     label = "tabTint"
                 )
+                val pill by animateColorAsState(
+                    targetValue = if (isSelected) accent.copy(alpha = 0.11f) else Color.Transparent,
+                    animationSpec = tween(220),
+                    label = "tabPill"
+                )
                 val iconScale by animateFloatAsState(
-                    targetValue = if (isSelected) 1f else 0.94f,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    targetValue = if (isSelected) 1f else 0.9f,
+                    animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
                     label = "tabScale"
                 )
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .pressFade { onSelect(item) }
-                        .padding(vertical = 4.dp),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(pill)
+                        .pressFade { onSelect(item.tab) }
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
@@ -195,7 +302,7 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
                         contentDescription = item.label,
                         tint = tint,
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(23.dp)
                             .scale(iconScale)
                     )
                     Spacer(Modifier.height(3.dp))

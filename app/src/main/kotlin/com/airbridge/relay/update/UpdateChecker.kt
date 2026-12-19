@@ -15,7 +15,8 @@ sealed interface UpdateResult {
 data class ReleaseInfo(
     val version: String,
     val name: String,
-    val notes: String
+    val notes: String,
+    val critical: Boolean = false
 )
 
 @Serializable
@@ -35,6 +36,15 @@ object UpdateChecker {
 
     private const val API = "https://api.github.com/repos/mixsad/AirBridge/releases/latest"
     private const val SITE_URL = "https://37pgbq8yp7qr4h7a8xa.traesite.cn"
+
+    /** 藏在发布说明里的不可见红标：渲染后看不见，只有更新检查会读取并把它从展示内容里去掉。 */
+    private const val RED_MARKER = "<!--ab-red-ring:7c1e-->"
+
+    /** 发布说明里带红标时视为强制更新。 */
+    internal fun isRedMarked(notes: String): Boolean = notes.contains(RED_MARKER)
+
+    internal fun stripRedMarker(notes: String): String =
+        notes.replace(RED_MARKER, "").lines().joinToString("\n").trim()
 
     /** 官网下载页；检查失败等兜底场景仍可手动打开。 */
     val sitePage: String = SITE_URL
@@ -70,11 +80,13 @@ object UpdateChecker {
 
         if (compareVersions(latest, BuildConfig.VERSION_NAME) <= 0) return UpdateResult.UpToDate
 
+        val rawNotes = release.body.trim()
         return UpdateResult.Available(
             ReleaseInfo(
                 version = latest,
                 name = release.name.ifBlank { "AirBridge $latest" },
-                notes = release.body.trim()
+                notes = stripRedMarker(rawNotes),
+                critical = isRedMarked(rawNotes)
             )
         )
     }

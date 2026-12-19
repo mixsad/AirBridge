@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -115,6 +118,7 @@ fun RoundToggle(
     modifier: Modifier = Modifier
 ) {
     val accent = accentColor()
+    val dark = isAppDark()
     val bg by animateColorAsState(
         targetValue = if (checked) accent else fillColor(),
         animationSpec = tween(200),
@@ -136,8 +140,44 @@ fun RoundToggle(
             Modifier
                 .size(58.dp)
                 .bounceClick { onToggle(!checked) }
+                .then(
+                    if (checked) Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = accent.copy(alpha = 0.22f),
+                        spotColor = accent.copy(alpha = 0.28f)
+                    ) else Modifier
+                )
                 .clip(CircleShape)
-                .background(bg),
+                .background(
+                    Brush.verticalGradient(
+                        if (checked) {
+                            listOf(
+                                if (dark) Color(0xFF6D8FD6) else Color(0xFF5F86D8),
+                                if (dark) Color(0xFF4566B6) else Color(0xFF3A62BE)
+                            )
+                        } else {
+                            // 关闭：白色玻璃，灰色图标，和「蓝色=已开启」形成明确区分
+                            listOf(
+                                Color.White.copy(alpha = if (dark) 0.10f else 0.72f),
+                                bg.copy(alpha = if (dark) 0.72f else 0.88f)
+                            )
+                        }
+                    )
+                )
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = if (checked) 0.26f else 0.18f),
+                        0.5f to Color.Transparent,
+                        1f to Color.Transparent
+                    )
+                )
+                .border(
+                    1.dp,
+                    if (checked) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = if (dark) 0.16f else 0.85f),
+                    CircleShape
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -196,13 +236,28 @@ fun SmallButton(
     enabled: Boolean = true
 ) {
     val accent = accentColor()
+    val dark = isAppDark()
     Box(
         modifier
             .height(38.dp)
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .then(if (enabled) Modifier.bounceClick(onClick = onClick) else Modifier)
             .clip(CircleShape)
-            .background(accent)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        if (dark) Color(0xFF6D8FD6) else Color(0xFF5F86D8),
+                        if (dark) Color(0xFF4566B6) else Color(0xFF3A62BE)
+                    )
+                )
+            )
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = 0.24f),
+                    0.5f to Color.Transparent
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {

@@ -17,21 +17,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.data.ThemeMode
 
-// 一个强调色（钴蓝），其余颜色只表达运行状态
-val SystemBlue = Color(0xFF1456F0)
-val SystemGreen = Color(0xFF2FA36B)
-val SystemOrange = Color(0xFFE0912F)
-val SystemRed = Color(0xFFE5484D)
+// 一个克制的强调色（低饱和雾蓝），其余颜色只表达运行状态
+val SystemBlue = Color(0xFF3565CC)
+val SystemGreen = Color(0xFF379A6E)
+val SystemOrange = Color(0xFFD4923F)
+val SystemRed = Color(0xFFD9575C)
 
 private val LightColors = lightColorScheme(
     primary = SystemBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE8EEFF),
-    onPrimaryContainer = Color(0xFF0A2A7A),
+    primaryContainer = Color(0xFFE6EDFA),
+    onPrimaryContainer = Color(0xFF16306B),
     secondary = Color(0xFF77777D),
     onSecondary = Color.White,
     tertiary = Color(0xFF77777D),
-    background = Color(0xFFF4F4F5),
+    background = Color(0xFFF2F3F6),
     onBackground = Color(0xFF0A0A0B),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF0A0A0B),
@@ -44,14 +44,14 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF6B9BFF),
-    onPrimary = Color(0xFF03194D),
-    primaryContainer = Color(0xFF12306E),
-    onPrimaryContainer = Color(0xFFDCE7FF),
+    primary = Color(0xFF93ADE0),
+    onPrimary = Color(0xFF0B2148),
+    primaryContainer = Color(0xFF1C2B47),
+    onPrimaryContainer = Color(0xFFD8E4FA),
     secondary = Color(0xFF98989F),
     onSecondary = Color.Black,
     tertiary = Color(0xFF98989F),
-    background = Color(0xFF0A0A0B),
+    background = Color(0xFF09090B),
     onBackground = Color(0xFFFFFFFF),
     surface = Color(0xFF151517),
     onSurface = Color(0xFFFFFFFF),
@@ -59,8 +59,8 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFF9A9AA1),
     outline = Color(0xFF3A3A3E),
     outlineVariant = Color(0xFF2A2A2D),
-    error = Color(0xFFFF6B70),
-    onError = Color(0xFF2A0507)
+    error = Color(0xFFF08D90),
+    onError = Color(0xFF2A0608)
 )
 
 private val AppTypography = Typography(

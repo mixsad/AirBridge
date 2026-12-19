@@ -31,12 +31,12 @@
 | | `ReceivedDao` / `ReceivedEntity` | 接收端收到的消息，按时间倒序保留 30 天 |
 | | `SettingsRepository` | 设置、通道配置、呼叫转移配置、接收端配置、主题模式（SharedPreferences + JSON） |
 | `ui` | `Theme` | 配色（iOS 系统色）、字号阶梯 |
-| | `Glass` | 玻璃组件：极光背景、卡片、按钮、输入框、开关、芯片、状态点、动效、说明弹层 |
-| | `Guide` | 新手引导：状态模型、6 步向导、每步的表单；支持「只做接收端」跳过 |
-| | `MainScreen` | 引导入口 + 玻璃标签栏 + 页面切换 |
-| | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、快捷操作、运行状况 |
+| | `Glass` | 液体玻璃组件：低饱和氛围背景、磨砂卡片、按钮、输入框、开关、芯片、状态点、按压动效、说明弹层 |
+| | `Guide` | 新手引导：状态模型、7 步向导、每步的表单；首次选择发送端 / 接收端，接收端带准备说明 |
+| | `MainScreen` | 引导入口 + 按角色精简的玻璃标签栏 + 页面切换 |
+| | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、运行状况 |
 | | `ReceiverScreen` | 接收模式开关、服务器 / 主题配置、收到的消息列表 |
-| | `SettingsScreen` | 外观、版本与更新、作者、许可与隐私、期望功能反馈 |
+| | `SettingsScreen` | 外观、后台、重走引导、版本与更新、作者、许可与隐私、期望功能反馈 |
 | | `ChannelsScreen` / `RulesScreen` / `CallForwardScreen` / `LogsScreen` | 四个功能页 |
 | `util` | `Perms` | 权限快照与系统设置页跳转 |
 

@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -55,7 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,12 +70,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /* ---------- 表面色 ---------- */
 
 /** 页面底色：浅灰纸面，深色近黑。 */
 @Composable
-fun pageColor(): Color = if (isAppDark()) Color(0xFF0A0A0B) else Color(0xFFF4F4F5)
+fun pageColor(): Color = if (isAppDark()) Color(0xFF09090B) else Color(0xFFF2F3F6)
 
 /** 卡片表面：浅色纯白，深色 #151517。 */
 @Composable
@@ -85,9 +92,9 @@ fun fillColor(): Color = if (isAppDark()) Color(0xFF232326) else Color(0xFFECECE
 @Composable
 fun hairlineColor(): Color = if (isAppDark()) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
 
-/** 强调色：跟随深浅色。 */
+/** 强调色：跟随深浅色，低饱和雾蓝。 */
 @Composable
-fun accentColor(): Color = if (isAppDark()) Color(0xFF6B9BFF) else Color(0xFF1456F0)
+fun accentColor(): Color = if (isAppDark()) Color(0xFF93ADE0) else Color(0xFF3565CC)
 
 /** 次级文字色。 */
 @Composable
@@ -97,11 +104,77 @@ fun mutedTextColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier) {
+    val dark = isAppDark()
+    val phaseState = rememberInfiniteTransition(label = "liquidBg").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(26000, easing = FastOutSlowInEasing), RepeatMode.Restart),
+        label = "liquidPhase"
+    )
     Box(
         modifier
             .fillMaxSize()
             .background(pageColor())
-    )
+    ) {
+        // 缓慢流动的柔和氛围光：低饱和的冷灰蓝、暖白和雾青，只做玻璃底色的明暗层次，不出现鲜艳色块
+        Canvas(Modifier.fillMaxSize()) {
+            val p = phaseState.value * 2f * PI.toFloat()
+            val w = size.width
+            val h = size.height
+
+            val cool = if (dark) Color(0xFF22304A) else Color(0xFFC9D6E6)
+            val warm = if (dark) Color(0xFF2C2B3A) else Color(0xFFE9E4DC)
+            val mist = if (dark) Color(0xFF1A3540) else Color(0xFFD6E4E3)
+
+            val coolCenter = Offset(w * (0.14f + 0.06f * cos(p)), h * (0.08f + 0.03f * sin(p)))
+            val coolRadius = w * 0.95f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(cool.copy(alpha = if (dark) 0.65f else 0.75f), Color.Transparent),
+                    center = coolCenter,
+                    radius = coolRadius
+                ),
+                radius = coolRadius,
+                center = coolCenter
+            )
+
+            val warmCenter = Offset(w * (0.86f + 0.05f * sin(p + 1.3f)), h * (0.22f + 0.04f * cos(p)))
+            val warmRadius = w * 0.85f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(warm.copy(alpha = if (dark) 0.55f else 0.65f), Color.Transparent),
+                    center = warmCenter,
+                    radius = warmRadius
+                ),
+                radius = warmRadius,
+                center = warmCenter
+            )
+
+            val mistCenter = Offset(w * (0.22f + 0.08f * sin(p * 0.7f)), h * (0.64f + 0.05f * cos(p * 0.8f)))
+            val mistRadius = w * 0.80f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(mist.copy(alpha = if (dark) 0.40f else 0.50f), Color.Transparent),
+                    center = mistCenter,
+                    radius = mistRadius
+                ),
+                radius = mistRadius,
+                center = mistCenter
+            )
+
+            // 顶部一层极淡的白色天光，让玻璃边缘的高光更自然
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (dark) 0.035f else 0.40f),
+                        Color.Transparent
+                    ),
+                    startY = 0f,
+                    endY = h * 0.55f
+                )
+            )
+        }
+    }
 }
 
 @Composable
@@ -114,6 +187,7 @@ fun GlassScaffold(
         GlassBackground()
         Scaffold(
             containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             bottomBar = { bottomBar?.invoke() },
             content = content
         )
@@ -129,16 +203,52 @@ fun GlassCard(
     corner: Dp = 20.dp,
     padding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
+    solid: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val dark = isAppDark()
     val shape = RoundedCornerShape(corner)
+    val base = if (dark) Color(0xFF1B1B1F) else Color.White
+    // 玻璃边缘：左上和右下是白光高光，中间过渡到透明，完全不带彩色
+    val rim = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = if (dark) 0.42f else 0.98f),
+            Color.White.copy(alpha = if (dark) 0.10f else 0.45f),
+            Color.White.copy(alpha = if (dark) 0.24f else 0.80f)
+        )
+    )
     Box(
         modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.bounceClick(onClick = onClick) else Modifier)
+            .shadow(
+                elevation = 16.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.32f else 0.05f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.10f)
+            )
             .clip(shape)
-            .background(cardColor())
-            .border(0.5.dp, hairlineColor(), shape)
+            .background(
+                base.copy(
+                    alpha = if (solid) {
+                        if (dark) 0.97f else 0.98f
+                    } else {
+                        if (dark) 0.58f else 0.62f
+                    }
+                ),
+                shape
+            )
+            // 顶部斜向高光 + 底部折射微光，模拟液体玻璃的厚度
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (solid) 0.05f else if (dark) 0.16f else 0.58f),
+                    0.46f to Color.Transparent,
+                    1f to Color.White.copy(alpha = if (dark) 0.03f else 0.10f)
+                ),
+                shape
+            )
+            .border(1.dp, rim, shape)
     ) {
         Column(Modifier.padding(padding), content = content)
     }
@@ -151,14 +261,38 @@ fun GlassTile(
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    val dark = isAppDark()
     val shape = RoundedCornerShape(16.dp)
+    val base = if (dark) Color(0xFF1B1B1F) else Color.White
+    val rim = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = if (dark) 0.38f else 0.96f),
+            Color.White.copy(alpha = if (dark) 0.08f else 0.42f),
+            Color.White.copy(alpha = if (dark) 0.22f else 0.78f)
+        )
+    )
     Row(
         modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.bounceClick(onClick = onClick) else Modifier)
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.30f else 0.04f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.38f else 0.08f)
+            )
             .clip(shape)
-            .background(cardColor())
-            .border(0.5.dp, hairlineColor(), shape)
+            .background(base.copy(alpha = if (dark) 0.60f else 0.64f), shape)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (dark) 0.14f else 0.52f),
+                    0.44f to Color.Transparent,
+                    1f to Color.White.copy(alpha = if (dark) 0.03f else 0.10f)
+                ),
+                shape
+            )
+            .border(1.dp, rim, shape)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content
@@ -234,14 +368,21 @@ fun GlassButton(
     triggerOnPress: Boolean = false
 ) {
     val accent = accentColor()
-    val shape = RoundedCornerShape(14.dp)
-    val fill = if (primary) accent else fillColor()
-    val contentColor = if (primary) Color.White else accent
+    val dark = isAppDark()
+    val shape = RoundedCornerShape(15.dp)
+    // 不可用时用中性的白/灰玻璃，不再用淡蓝色，避免和「蓝色=已开启/可操作」混淆
+    val contentColor = when {
+        !enabled -> mutedTextColor()
+        primary -> Color.White
+        else -> accent
+    }
+    // 主按钮用低饱和的雾蓝玻璃渐变 + 顶部高光，不再是一整块高饱和蓝
+    val primaryTop = if (dark) Color(0xFF6D8FD6) else Color(0xFF5F86D8)
+    val primaryBottom = if (dark) Color(0xFF4566B6) else Color(0xFF3A62BE)
 
     Row(
         modifier = modifier
             .height(50.dp)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .then(
                 when {
                     triggerOnPress -> Modifier.pressAction(enabled = enabled, onPress = onClick)
@@ -249,8 +390,49 @@ fun GlassButton(
                     else -> Modifier.pressFade(enabled = enabled, onClick = onClick)
                 }
             )
+            .shadow(
+                elevation = if (!enabled) 3.dp else if (primary) 10.dp else 6.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = if (enabled && primary) accent.copy(alpha = 0.18f) else Color.Black.copy(alpha = if (dark) 0.22f else 0.03f),
+                spotColor = if (enabled && primary) accent.copy(alpha = 0.24f) else Color.Black.copy(alpha = if (dark) 0.28f else 0.06f)
+            )
             .clip(shape)
-            .background(fill)
+            .background(
+                when {
+                    !enabled -> Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.10f else 0.62f),
+                            Color.White.copy(alpha = if (dark) 0.04f else 0.34f)
+                        )
+                    )
+                    primary -> Brush.verticalGradient(listOf(primaryTop, primaryBottom))
+                    else -> Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.16f else 0.80f),
+                            Color.White.copy(alpha = if (dark) 0.05f else 0.42f)
+                        )
+                    )
+                }
+            )
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (enabled && primary) 0.28f else 0.18f),
+                    0.48f to Color.Transparent,
+                    1f to Color.Transparent
+                ),
+                shape
+            )
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (enabled && primary) 0.52f else if (dark) 0.20f else 0.92f),
+                        Color.White.copy(alpha = if (enabled && primary) 0.16f else if (dark) 0.08f else 0.45f)
+                    )
+                ),
+                shape
+            )
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -276,6 +458,7 @@ fun GlassTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
     val accent = accentColor()
+    val dark = isAppDark()
     val shape = RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
 
@@ -298,8 +481,21 @@ fun GlassTextField(
                 .fillMaxWidth()
                 .heightIn(min = if (singleLine) 48.dp else 96.dp)
                 .clip(shape)
-                .background(fillColor())
-                .border(1.5.dp, if (focused) accent else Color.Transparent, shape)
+                .background(fillColor().copy(alpha = if (dark) 0.80f else 0.55f), shape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (dark) 0.06f else 0.45f),
+                            Color.Transparent
+                        )
+                    ),
+                    shape
+                )
+                .border(
+                    if (focused) 1.5.dp else 1.dp,
+                    if (focused) accent else if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f),
+                    shape
+                )
                 .onFocusChanged { focused = it.isFocused }
                 .padding(horizontal = 14.dp, vertical = 13.dp),
             decorationBox = { inner ->
@@ -318,18 +514,30 @@ fun GlassTextField(
     }
 }
 
+/** 开关：蓝色是已开启，白色/浅灰是已关闭，全 App 保持同一套颜色语义。 */
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val dark = isAppDark()
+    val accent = accentColor()
+    val bg by animateColorAsState(
+        targetValue = if (checked) accent else if (dark) Color(0xFF2C2D32) else Color(0xFFE9EAEE),
+        animationSpec = tween(180),
+        label = "switchTrack"
+    )
+    val thumb by animateColorAsState(
+        targetValue = if (checked) Color.White else if (dark) Color(0xFFD8DAE0) else Color.White,
+        animationSpec = tween(180),
+        label = "switchThumb"
+    )
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = SystemGreen,
+            checkedThumbColor = thumb,
+            checkedTrackColor = bg,
             checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = if (dark) Color(0xFF3A3A3E) else Color(0xFFDCDCE0),
+            uncheckedThumbColor = thumb,
+            uncheckedTrackColor = bg,
             uncheckedBorderColor = Color.Transparent
         )
     )
@@ -420,12 +628,21 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "press"
     )
+    val alpha by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.82f else 1f,
+        animationSpec = tween(90),
+        label = "pressAlpha"
+    )
     return this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            this.alpha = alpha
+        }
         .clickable(
             interactionSource = interaction,
             indication = null,
@@ -460,12 +677,21 @@ fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val alpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.55f else 1f,
-        animationSpec = tween(120),
+        targetValue = if (pressed && enabled) 0.48f else 1f,
+        animationSpec = tween(100),
         label = "pressFade"
     )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "pressFadeScale"
+    )
     return this
-        .graphicsLayer { this.alpha = alpha }
+        .graphicsLayer {
+            this.alpha = alpha
+            scaleX = scale
+            scaleY = scale
+        }
         .clickable(
             interactionSource = interaction,
             indication = null,
@@ -483,12 +709,21 @@ fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 fun Modifier.pressAction(enabled: Boolean = true, onPress: () -> Unit): Modifier {
     var pressed by remember { mutableStateOf(false) }
     val alpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.72f else 1f,
-        animationSpec = tween(120),
+        targetValue = if (pressed && enabled) 0.62f else 1f,
+        animationSpec = tween(100),
         label = "pressAction"
     )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "pressActionScale"
+    )
     return this
-        .graphicsLayer { this.alpha = alpha }
+        .graphicsLayer {
+            this.alpha = alpha
+            scaleX = scale
+            scaleY = scale
+        }
         .pointerInput(enabled) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)

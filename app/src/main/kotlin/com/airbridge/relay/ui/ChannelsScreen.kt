@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChannelsScreen(revision: Long) {
     var editing by remember { mutableStateOf<Sender?>(null) }
+    var autoEnable by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -61,7 +62,7 @@ fun ChannelsScreen(revision: Long) {
         item {
             Spacer(Modifier.height(6.dp))
             Text(
-                "至少启用一个通道，点任意一行配置。",
+                "至少启用一个通道，点任意一行或右侧开关打开配置。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -75,9 +76,18 @@ fun ChannelsScreen(revision: Long) {
                     ChannelRow(
                         sender = sender,
                         config = config,
-                        onClick = { editing = sender },
+                        onClick = {
+                            autoEnable = false
+                            editing = sender
+                        },
                         onToggle = { on ->
-                            AppGraph.settings.updateChannel(config.copy(enabled = on))
+                            if (on) {
+                                // 未启用的通道点右侧开关：直接进配置页，并预先打开启用开关
+                                autoEnable = true
+                                editing = sender
+                            } else {
+                                AppGraph.settings.updateChannel(config.copy(enabled = false))
+                            }
                         }
                     )
                     if (index < senders.lastIndex) Hairline(start = 33.dp)
@@ -86,7 +96,9 @@ fun ChannelsScreen(revision: Long) {
         }
     }
 
-    editing?.let { sender -> ChannelSheet(sender, revision) { editing = null } }
+    editing?.let { sender ->
+        ChannelSheet(sender, revision, autoEnable = autoEnable) { editing = null }
+    }
 }
 
 /** 通道行：线型图标 + 名字和状态 + 开关，整行可点进配置。 */
@@ -123,12 +135,17 @@ private fun ChannelRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChannelSheet(sender: Sender, revision: Long, onDismiss: () -> Unit) {
+private fun ChannelSheet(
+    sender: Sender,
+    revision: Long,
+    autoEnable: Boolean = false,
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val initial = remember(revision) { AppGraph.settings.channel(sender.id) }
 
-    var enabled by remember { mutableStateOf(initial.enabled) }
+    var enabled by remember { mutableStateOf(initial.enabled || autoEnable) }
     val values = remember { mutableStateMapOf<String, String>().apply { putAll(initial.params) } }
     var testing by remember { mutableStateOf(false) }
     var resultOk by remember { mutableStateOf(false) }

@@ -7,7 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -17,6 +20,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,6 +51,7 @@ import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Shield
@@ -69,6 +75,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,6 +92,7 @@ import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.CallForwardConfig
 import com.airbridge.relay.data.ChannelConfig
 import com.airbridge.relay.send.BarkSender
+import com.airbridge.relay.send.GuideStep
 import com.airbridge.relay.send.SendResult
 import com.airbridge.relay.send.SenderRegistry
 import com.airbridge.relay.telephony.CallForwardingManager
@@ -93,6 +102,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /* ---------- 状态模型 ---------- */
+
+/** 这台手机在首次引导里选定的角色；之后只能从设置「重走引导」重新选择。 */
+private enum class DeviceRole { SENDER, RECEIVER }
 
 enum class SetupStep(val title: String) {
     WELCOME("欢迎"),
@@ -173,6 +185,9 @@ fun GuideScreen(onFinish: () -> Unit) {
 
     val steps = SetupStep.entries
     var step by rememberSaveable { mutableStateOf(SetupStep.WELCOME) }
+    var role by rememberSaveable { mutableStateOf<DeviceRole?>(null) }
+    // 接收端在进入主界面之前先看一页发送端 ntfy 的简短说明
+    var receiverIntro by rememberSaveable { mutableStateOf(false) }
     val index = steps.indexOf(step)
 
     // 通道测试失败时不让"下一步"变成主按钮，避免测试没通过就糊里糊涂往下走
@@ -207,8 +222,39 @@ fun GuideScreen(onFinish: () -> Unit) {
         launcher.launch(ALL_PERMISSIONS)
     }
 
+    fun finishAsReceiver() {
+        // 接收端：保存角色，跳过发送端步骤，直接进入消息页
+        AppGraph.settings.updateReceiver { it.copy(enabled = true) }
+        AppGraph.settings.setListening(true)
+        runCatching { RelayService.start(context) }
+        onFinish()
+    }
+
     fun advance() {
         if (permissionInFlight || cooling || System.currentTimeMillis() < guardUntil) return
+        if (receiverIntro) {
+            if (cooling) return
+            guardUntil = System.currentTimeMillis() + ADVANCE_COOLDOWN_MILLIS
+            cooling = true
+            finishAsReceiver()
+            return
+        }
+        if (step == SetupStep.WELCOME) {
+            when (role) {
+                null -> return
+                DeviceRole.RECEIVER -> {
+                    guardUntil = System.currentTimeMillis() + ADVANCE_COOLDOWN_MILLIS
+                    cooling = true
+                    receiverIntro = true
+                    return
+                }
+                DeviceRole.SENDER -> {
+                    // 从接收端重走引导切回发送端
+                    AppGraph.settings.updateReceiver { it.copy(enabled = false) }
+                    if (AppGraph.settings.listening) runCatching { RelayService.start(context) }
+                }
+            }
+        }
         guardUntil = System.currentTimeMillis() + ADVANCE_COOLDOWN_MILLIS
         cooling = true
         // 用调用时的当前步骤算下一步，不依赖组合时算出来的序号
@@ -224,64 +270,172 @@ fun GuideScreen(onFinish: () -> Unit) {
                 .padding(horizontal = 20.dp)
         ) {
             GuideHeader(
-                index = index,
-                total = steps.size,
-                title = step.title,
+                index = if (receiverIntro) 1 else index,
+                total = if (receiverIntro) 2 else steps.size,
+                title = if (receiverIntro) "接收端准备" else step.title,
                 onBack = {
+                    if (receiverIntro) {
+                        receiverIntro = false
+                        return@GuideHeader
+                    }
                     val current = steps.indexOf(step)
                     if (current > 0) step = steps[current - 1]
                 }
             )
 
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = {
-                    (fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 5 }) togetherWith
-                        (fadeOut(tween(200)) + slideOutHorizontally(tween(260)) { -it / 5 })
-                },
-                modifier = Modifier.weight(1f),
-                label = "step"
-            ) { current ->
+            if (receiverIntro) {
                 Column(
                     Modifier
-                        .fillMaxSize()
+                        .weight(1f)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    when (current) {
-                        SetupStep.WELCOME -> WelcomeStep(
-                            onReceiveOnly = {
-                                // 只做接收端：跳过短信/电话/通知使用权，直接进接收页
-                                AppGraph.settings.updateReceiver { it.copy(enabled = true) }
-                                AppGraph.settings.setListening(true)
-                                runCatching { RelayService.start(context) }
-                                onFinish()
-                            }
-                        )
-                        SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
-                        SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
-                        SetupStep.BACKGROUND -> BackgroundStep(
-                            state,
-                            hideFromRecents = AppGraph.settings.hideFromRecents,
-                            onToggleHideFromRecents = { on ->
-                                AppGraph.settings.setHideFromRecents(on)
-                                Recents.apply(context, on)
-                            }
-                        )
-                        SetupStep.CHANNEL -> ChannelStep(onTestResult = { channelTestOk = it })
-                        SetupStep.CALL_FORWARD -> CallForwardStep()
-                        SetupStep.DONE -> DoneStep(state)
-                    }
+                    ReceiverIntroStep()
                     Spacer(Modifier.height(8.dp))
+                }
+            } else {
+                AnimatedContent(
+                    targetState = step,
+                    transitionSpec = {
+                        (fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 5 }) togetherWith
+                            (fadeOut(tween(200)) + slideOutHorizontally(tween(260)) { -it / 5 })
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "step"
+                ) { current ->
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        when (current) {
+                            SetupStep.WELCOME -> WelcomeStep(
+                                role = role,
+                                onSelect = { role = it }
+                            )
+                            SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
+                            SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
+                            SetupStep.BACKGROUND -> BackgroundStep(
+                                state,
+                                hideFromRecents = AppGraph.settings.hideFromRecents,
+                                onToggleHideFromRecents = { on ->
+                                    AppGraph.settings.setHideFromRecents(on)
+                                    Recents.apply(context, on)
+                                }
+                            )
+                            SetupStep.CHANNEL -> ChannelStep(onTestResult = { channelTestOk = it })
+                            SetupStep.CALL_FORWARD -> CallForwardStep()
+                            SetupStep.DONE -> DoneStep(state)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
 
-            GuideFooter(
-                step = step,
-                done = state.done(step) && !(step == SetupStep.CHANNEL && channelTestOk == false),
-                enabled = !permissionInFlight && !cooling,
-                onNext = ::advance
+            if (receiverIntro) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                    GlassButton(
+                        text = "知道了，进入接收端",
+                        onClick = ::advance,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !cooling,
+                        scaleOnPress = false,
+                        triggerOnPress = true,
+                        icon = Icons.Rounded.Check
+                    )
+                }
+            } else {
+                GuideFooter(
+                    step = step,
+                    role = role,
+                    done = state.done(step) && !(step == SetupStep.CHANNEL && channelTestOk == false),
+                    enabled = !permissionInFlight && !cooling,
+                    onNext = ::advance
+                )
+            }
+        }
+    }
+}
+
+/** 选了接收端后的简短引导：提醒发送端安卓也要选 ntfy 并填同一套服务器和主题。 */
+@Composable
+private fun ReceiverIntroStep() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(8.dp))
+        Box(
+            Modifier
+                .size(92.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            accentColor().copy(alpha = 0.22f),
+                            accentColor().copy(alpha = 0.08f)
+                        )
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(28.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Rounded.Inbox,
+                contentDescription = null,
+                tint = accentColor(),
+                modifier = Modifier.size(40.dp)
             )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "还需要在发送端选择 ntfy",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "这台手机作为接收端后，另一台安卓需要开启 ntfy 通道，两端填同一个服务器和主题才能收到消息。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+            GuideStepRow(
+                1,
+                GuideStep("在另一台安卓上打开 AirBridge，首次引导里选择「发送端」。")
+            )
+            Spacer(Modifier.height(10.dp))
+            Hairline()
+            Spacer(Modifier.height(10.dp))
+            GuideStepRow(
+                2,
+                GuideStep("发送端进入「通道」→ 启用 ntfy，记下服务器地址和主题（主题相当于密码，起个猜不到的）。")
+            )
+            Spacer(Modifier.height(10.dp))
+            Hairline()
+            Spacer(Modifier.height(10.dp))
+            GuideStepRow(
+                3,
+                GuideStep("回到这台手机，在「接收」页填一样的服务器和主题，打开接收模式。")
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = mutedTextColor(),
+                    modifier = Modifier.size(19.dp).padding(top = 1.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "也别忘了给接收端做后台放行：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」。之后在接收页点「怎么搭」还能再看。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -347,17 +501,27 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
 }
 
 @Composable
-private fun GuideFooter(step: SetupStep, done: Boolean, enabled: Boolean, onNext: () -> Unit) {
+private fun GuideFooter(
+    step: SetupStep,
+    role: DeviceRole?,
+    done: Boolean,
+    enabled: Boolean,
+    onNext: () -> Unit
+) {
     Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         when {
             step == SetupStep.WELCOME -> GlassButton(
-                text = "开始设置",
+                text = when (role) {
+                    null -> "请先选择角色"
+                    DeviceRole.SENDER -> "开始设置"
+                    DeviceRole.RECEIVER -> "以接收端进入"
+                },
                 onClick = onNext,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
+                enabled = enabled && role != null,
                 scaleOnPress = false,
                 triggerOnPress = true,
-                icon = Icons.Rounded.AutoAwesome
+                icon = if (role == DeviceRole.RECEIVER) Icons.Rounded.Inbox else Icons.Rounded.AutoAwesome
             )
 
             step == SetupStep.DONE -> GlassButton(
@@ -406,53 +570,173 @@ private fun GuideFooter(step: SetupStep, done: Boolean, enabled: Boolean, onNext
 /* ---------- 各步内容 ---------- */
 
 @Composable
-private fun WelcomeStep(onReceiveOnly: () -> Unit) {
+private fun WelcomeStep(role: DeviceRole?, onSelect: (DeviceRole) -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(12.dp))
-        SignalBeacon(
-            active = true,
-            tint = accentColor(),
-            size = 104.dp
-        )
-        Spacer(Modifier.height(20.dp))
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(168.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(accentColor().copy(alpha = 0.16f), Color.Transparent)
+                        )
+                    )
+            )
+            SignalBeacon(
+                active = true,
+                tint = accentColor(),
+                size = 92.dp
+            )
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
-            "让这台安卓机\n替你收短信",
+            "选择这台手机的角色",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
-            "短信、验证码、通知和来电都会转到你的另一台手机。接下来 6 步，大约 3 分钟。",
+            "首次选好后不再在底部显示接收入口；想更换可以在设置里重走引导。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(22.dp))
+        RoleCard(
+            icon = Icons.AutoMirrored.Rounded.Send,
+            title = "发送端",
+            body = "这台手机插着卡，把短信、验证码、通知和来电转发到另一台手机。",
+            selected = role == DeviceRole.SENDER,
+            onClick = { onSelect(DeviceRole.SENDER) }
+        )
+        Spacer(Modifier.height(12.dp))
+        RoleCard(
+            icon = Icons.Rounded.Inbox,
+            title = "接收端",
+            body = "这台手机专门收消息，订阅发送端的主题并弹提醒，不再转发本机内容。",
+            selected = role == DeviceRole.RECEIVER,
+            onClick = { onSelect(DeviceRole.RECEIVER) }
+        )
+        Spacer(Modifier.height(22.dp))
+        GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发，验证码自动识别")
+            Hairline(start = 33.dp)
+            FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
+            Hairline(start = 33.dp)
+            FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，关机也能转")
+        }
     }
+}
 
-    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-        FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发，验证码自动识别")
-        Hairline(start = 33.dp)
-        FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
-        Hairline(start = 33.dp)
-        FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，关机也能转")
+@Composable
+private fun RoleCard(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val accent = accentColor()
+    val dark = isAppDark()
+    val shape = RoundedCornerShape(22.dp)
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = if (dark) 0.24f else 0.85f),
+        animationSpec = tween(220),
+        label = "roleBorder"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (selected) {
+            if (dark) Color(0xFF1E2638).copy(alpha = 0.72f) else Color(0xFFF1F5FD).copy(alpha = 0.82f)
+        } else {
+            if (dark) Color(0xFF1B1B1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.66f)
+        },
+        animationSpec = tween(220),
+        label = "roleBg"
+    )
+    val iconBg by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else fillColor(),
+        animationSpec = tween(220),
+        label = "roleIconBg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) accent else mutedTextColor(),
+        animationSpec = tween(220),
+        label = "roleIconTint"
+    )
+    val checkScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.82f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+        label = "roleCheckScale"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 12.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.04f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.36f else 0.08f)
+            )
+            .bounceClick(onClick = onClick)
+            .clip(shape)
+            .background(bg)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = if (dark) 0.12f else 0.46f),
+                    0.46f to Color.Transparent,
+                    1f to Color.White.copy(alpha = if (dark) 0.02f else 0.08f)
+                )
+            )
+            .border(if (selected) 1.2.dp else 1.dp, borderColor, shape)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(iconBg)
+                .border(1.dp, Color.White.copy(alpha = if (dark) 0.12f else 0.55f), RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(3.dp))
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier
+                .size(24.dp)
+                .scale(checkScale)
+                .clip(CircleShape)
+                .background(if (selected) accent.copy(alpha = 0.92f) else fillColor()),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = "已选择",
+                    tint = Color.White,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+        }
     }
-
-    Spacer(Modifier.height(18.dp))
-    GlassButton(
-        text = "这台手机只做接收端",
-        onClick = onReceiveOnly,
-        modifier = Modifier.fillMaxWidth(),
-        primary = false,
-        icon = Icons.Rounded.Inbox
-    )
-    Spacer(Modifier.height(6.dp))
-    Text(
-        "跳过短信和电话权限，直接进接收页。适合把旧手机放在家里收消息。",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center
-    )
 }
 
 @Composable

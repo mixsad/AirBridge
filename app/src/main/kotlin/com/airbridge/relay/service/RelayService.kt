@@ -21,11 +21,15 @@ import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.receive.NtfyReceiver
+import com.airbridge.relay.update.UpdatePromptManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -85,7 +89,7 @@ class RelayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!AppGraph.settings.listening) {
+        if (!AppGraph.settings.listening || UpdatePromptManager.isCriticalBlocked(this)) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -97,7 +101,7 @@ class RelayService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (!AppGraph.settings.listening) return
+        if (!AppGraph.settings.listening || UpdatePromptManager.isCriticalBlocked(this)) return
         // 个别 ROM 在划掉任务时会顺带停掉服务；这里重新声明前台状态并把服务拉回来
         runCatching { startForegroundCompat() }
         runCatching { start(applicationContext) }
@@ -112,7 +116,7 @@ class RelayService : Service() {
         scope.cancel()
         super.onDestroy()
         // 被系统回收而不是用户主动关闭监听时，尽力重新拉起；系统不允许时会静默放弃
-        if (AppGraph.settings.listening) {
+        if (AppGraph.settings.listening && !UpdatePromptManager.isCriticalBlocked(this)) {
             runCatching { start(applicationContext) }
         }
     }
@@ -175,17 +179,19 @@ class RelayService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val FLUSH_INTERVAL_MILLIS = 60_000L
 
-        @Volatile
-        private var running = false
+        private val _running = MutableStateFlow(false)
 
-        /** 服务是否在前台运行。状态页直接读这个标记，省掉一次跨进程查询。 */
-        fun isRunning(): Boolean = running
+        /** 服务是否在前台运行，状态页订阅这个值，启动/停止后立刻刷新。 */
+        val running: StateFlow<Boolean> = _running.asStateFlow()
+
+        fun isRunning(): Boolean = _running.value
 
         private fun setRunning(value: Boolean) {
-            running = value
+            _running.value = value
         }
 
         fun start(context: Context) {
+            if (UpdatePromptManager.isCriticalBlocked(context)) return
             ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java))
         }
 
@@ -194,7 +200,8 @@ class RelayService : Service() {
          * Android 12+ 后台启动前台服务可能被系统拒绝，这里静默放弃，不影响当前任务。
          */
         fun ensureRunning(context: Context) {
-            if (!AppGraph.settings.listening || running) return
+            if (!AppGraph.settings.listening || _running.value) return
+            if (UpdatePromptManager.isCriticalBlocked(context)) return
             runCatching { ContextCompat.startForegroundService(context, Intent(context, RelayService::class.java)) }
         }
 
