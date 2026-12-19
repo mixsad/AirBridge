@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import com.airbridge.relay.core.AppGraph
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("状态", Icons.Rounded.Dashboard),
     RECEIVER("接收", Icons.Rounded.Inbox),
+    TRANSFER("传输", Icons.Rounded.SwapHoriz),
     CHANNELS("通道", Icons.AutoMirrored.Rounded.Send),
     RULES("规则", Icons.Rounded.Tune),
     LOGS("日志", Icons.AutoMirrored.Rounded.List)
@@ -120,6 +122,7 @@ fun MainScreen(
                             focusReceivedId = focusReceivedId,
                             onFocusConsumed = onFocusConsumed
                         )
+                        Tab.TRANSFER -> TransferScreen()
                         Tab.CHANNELS -> ChannelsScreen(revision)
                         Tab.RULES -> RulesScreen(revision)
                         Tab.LOGS -> LogsScreen()

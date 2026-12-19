@@ -18,6 +18,7 @@ object Notify {
     const val EXTRA_RECEIVED_ID = "com.airbridge.relay.extra.RECEIVED_ID"
 
     private const val ID_STUCK = 1002
+    private const val ID_TRANSFER = 1003
     private const val ID_INBOX_BASE = 10_000
     private const val GROUP_INBOX = "airbridge_inbox"
 
@@ -101,6 +102,26 @@ object Notify {
 
         // Android 13+ 没给通知权限时这里会静默失败，页面里会提示去授权
         runCatching { NotificationManagerCompat.from(context).notify(notificationId, builder.build()) }
+    }
+
+    /** 局域网收到文件时提醒用户保存位置。 */
+    fun transferReceived(context: Context, name: String, path: String) {
+        val open = PendingIntent.getActivity(
+            context,
+            3,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, AirBridgeApp.CHANNEL_ALERT)
+            .setSmallIcon(R.drawable.ic_stat_relay)
+            .setContentTitle("已收到文件")
+            .setContentText("$name 已保存到 $path")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$name\n已保存到 $path"))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(ID_TRANSFER, notification) }
     }
 
     fun clear(context: Context) {
