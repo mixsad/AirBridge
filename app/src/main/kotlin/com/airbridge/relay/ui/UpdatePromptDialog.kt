@@ -4,7 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,18 +72,28 @@ fun UpdatePromptHost(
 
     BackHandler(enabled = true) { dismissOrExit() }
 
-    val scrim = Color.Black.copy(alpha = if (critical) 0.58f else 0.30f)
+    val scrimAlpha = if (critical) 0.58f else 0.30f
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
+    val scrimFade by animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = tween(140, easing = FastOutSlowInEasing),
+        label = "promptScrim"
+    )
     val enterSlide by animateFloatAsState(
-        targetValue = if (shown) 0f else 48f,
-        animationSpec = tween(320),
+        targetValue = if (shown) 0f else 30f,
+        animationSpec = tween(190, easing = FastOutSlowInEasing),
         label = "promptIn"
     )
     val enterAlpha by animateFloatAsState(
         targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(240),
+        animationSpec = tween(110),
         label = "promptAlpha"
+    )
+    val enterScale by animateFloatAsState(
+        targetValue = if (shown) 1f else 0.96f,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 950f),
+        label = "promptScale"
     )
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val threshold = with(LocalDensity.current) { 72.dp.toPx() }
@@ -89,7 +101,7 @@ fun UpdatePromptHost(
     Box(
         Modifier
             .fillMaxSize()
-            .background(scrim)
+            .background(Color.Black.copy(alpha = scrimAlpha * scrimFade))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -104,6 +116,8 @@ fun UpdatePromptHost(
                 .graphicsLayer {
                     translationY = dragOffset + enterSlide
                     alpha = enterAlpha * (1f + dragOffset / (threshold * 3f)).coerceIn(0.35f, 1f)
+                    scaleX = enterScale
+                    scaleY = enterScale
                 }
                 .pointerInput(release.version, critical) {
                     detectVerticalDragGestures(

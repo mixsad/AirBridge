@@ -82,6 +82,17 @@ data class ReceiverConfig(
     )
 }
 
+/** 来电通知里要显示哪些详情；号码始终显示，其余字段由用户自己勾选。 */
+@Serializable
+data class CallDetailOptions(
+    val showArea: Boolean = true,
+    val showTime: Boolean = true,
+    val showRingDuration: Boolean = true,
+    val showContact: Boolean = true,
+    val showViaNumber: Boolean = true,
+    val showForwarded: Boolean = true
+)
+
 @Serializable
 data class CallForwardConfig(
     val targetNumber: String = "",
@@ -117,6 +128,9 @@ class SettingsRepository(context: Context) {
         private set
 
     var callForward: CallForwardConfig = read(KEY_CALL_FORWARD, CallForwardConfig())
+        private set
+
+    var callDetailOptions: CallDetailOptions = read(KEY_CALL_DETAIL_OPTIONS, CallDetailOptions())
         private set
 
     var receiver: ReceiverConfig = read(KEY_RECEIVER, ReceiverConfig())
@@ -178,6 +192,11 @@ class SettingsRepository(context: Context) {
         write(KEY_CALL_FORWARD, callForward)
     }
 
+    fun updateCallDetailOptions(block: (CallDetailOptions) -> CallDetailOptions) {
+        callDetailOptions = block(callDetailOptions)
+        write(KEY_CALL_DETAIL_OPTIONS, callDetailOptions)
+    }
+
     fun updateReceiver(block: (ReceiverConfig) -> ReceiverConfig) {
         receiver = block(receiver).normalized()
         write(KEY_RECEIVER, receiver)
@@ -235,6 +254,7 @@ class SettingsRepository(context: Context) {
         const val PREFS = "airbridge"
         const val KEY_RULES = "rules"
         const val KEY_CALL_FORWARD = "call_forward"
+        const val KEY_CALL_DETAIL_OPTIONS = "call_detail_options"
         const val KEY_RECEIVER = "receiver"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_INSTALL_ID = "install_id"

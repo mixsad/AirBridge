@@ -24,11 +24,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +71,7 @@ import com.airbridge.relay.transfer.RemoteSharedFile
 import com.airbridge.relay.transfer.SavedDownload
 import com.airbridge.relay.transfer.SharedFile
 import com.airbridge.relay.transfer.TransferClient
+import com.airbridge.relay.transfer.TransferFileOpener
 import com.airbridge.relay.transfer.TransferLink
 import com.airbridge.relay.transfer.TransferProgress
 import com.airbridge.relay.transfer.TransferServer
@@ -97,7 +102,7 @@ fun TransferScreen(
     val outbox by TransferClient.outbox.collectAsStateWithLifecycle()
     val clientUploadProgress by TransferClient.uploadProgress.collectAsStateWithLifecycle()
     val clientDownloadProgress by TransferClient.downloadProgress.collectAsStateWithLifecycle()
-    val lastSaved by TransferClient.lastSaved.collectAsStateWithLifecycle()
+    val downloads by TransferClient.downloads.collectAsStateWithLifecycle()
     val actionError by TransferClient.actionError.collectAsStateWithLifecycle()
 
     var showScanner by remember { mutableStateOf(false) }
@@ -155,6 +160,14 @@ fun TransferScreen(
     fun copyAddress(address: String) {
         clipboard.setText(AnnotatedString(address))
         Toast.makeText(context.applicationContext, "地址已复制", Toast.LENGTH_SHORT).show()
+    }
+
+    /** 点开收到的文件：APK 交给系统安装器，照片和文档交给系统默认应用。 */
+    fun openFile(name: String, path: String, uri: String?) {
+        val error = TransferFileOpener.open(context, name, path, uri)
+        if (error != null) {
+            Toast.makeText(context.applicationContext, error, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // 从系统相机 / 浏览器深链进入：自动连上对方并停留在传输页
@@ -226,7 +239,11 @@ fun TransferScreen(
                     )
                 }
                 item {
-                    hostReceivedSection(receivedFiles, uploadProgress)
+                    hostReceivedSection(
+                        receivedFiles = receivedFiles,
+                        uploadProgress = uploadProgress,
+                        onOpen = { file -> openFile(file.name, file.path, file.uri) }
+                    )
                 }
             } else if (clientState is TransferClient.State.Connected) {
                 val client = clientState as TransferClient.State.Connected
@@ -296,10 +313,6 @@ fun TransferScreen(
                         TransferProgressCard("正在下载", progress.name, progress.done, progress.total)
                         Spacer(Modifier.height(10.dp))
                     }
-                    lastSaved?.let { saved ->
-                        SavedCard(saved)
-                        Spacer(Modifier.height(10.dp))
-                    }
                     actionError?.let { message ->
                         GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                             Text(
@@ -326,6 +339,16 @@ fun TransferScreen(
                                     enabled = clientDownloadProgress == null,
                                     onDownload = { TransferClient.download(latestContext, file) }
                                 )
+                            }
+                        }
+                    }
+                    if (downloads.isNotEmpty()) {
+                        Spacer(Modifier.height(22.dp))
+                        SectionCaption("已收到的文件")
+                        Spacer(Modifier.height(10.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            downloads.forEach { saved ->
+                                SavedCard(saved) { openFile(saved.name, saved.path, saved.uri) }
                             }
                         }
                     }
@@ -422,7 +445,8 @@ private fun hostSharedSection(
 @Composable
 private fun hostReceivedSection(
     receivedFiles: List<ReceivedFile>,
-    uploadProgress: UploadProgress?
+    uploadProgress: UploadProgress?,
+    onOpen: (ReceivedFile) -> Unit
 ) {
     Column {
         Spacer(Modifier.height(26.dp))
@@ -435,14 +459,14 @@ private fun hostReceivedSection(
         if (receivedFiles.isEmpty() && uploadProgress == null) {
             GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 16.dp)) {
                 Text(
-                    "另一台设备传过来的文件会出现在这里，并自动保存到「下载 / AirBridge」。",
+                    "另一台设备传过来的文件会出现在这里，并自动保存到「下载 / AirBridge」，点一下就能打开或安装。",
                     style = MaterialTheme.typography.bodySmall,
                     color = mutedTextColor()
                 )
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                receivedFiles.forEach { file -> ReceivedFileTile(file) }
+                receivedFiles.forEach { file -> ReceivedFileTile(file) { onOpen(file) } }
             }
         }
     }
@@ -783,33 +807,44 @@ private fun ConnectedCard(client: TransferClient.State.Connected, onDisconnect: 
 }
 
 @Composable
-private fun SavedCard(saved: SavedDownload) {
-    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                tint = SystemGreen,
-                modifier = Modifier.size(18.dp)
+private fun SavedCard(saved: SavedDownload, onOpen: () -> Unit) {
+    GlassTile(onClick = onOpen) {
+        Icon(
+            receivedFileIcon(saved.name),
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                saved.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "已保存 ${saved.name}",
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    saved.path,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = mutedTextColor(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                "已收到 · ${if (saved.size >= 0) "${formatFileSize(saved.size)} · " else ""}${openActionLabel(saved.name)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = SystemGreen
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                saved.path,
+                style = MaterialTheme.typography.labelSmall,
+                color = mutedTextColor(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = mutedTextColor().copy(alpha = 0.6f),
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -960,12 +995,12 @@ private fun SharedFileTile(file: SharedFile, onRemove: () -> Unit) {
 }
 
 @Composable
-private fun ReceivedFileTile(file: ReceivedFile) {
-    GlassTile {
+private fun ReceivedFileTile(file: ReceivedFile, onOpen: () -> Unit) {
+    GlassTile(onClick = onOpen) {
         Icon(
-            Icons.Rounded.CheckCircle,
+            receivedFileIcon(file.name),
             contentDescription = null,
-            tint = SystemGreen,
+            tint = accentColor(),
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(13.dp))
@@ -978,7 +1013,7 @@ private fun ReceivedFileTile(file: ReceivedFile) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                "已保存 · ${formatFileSize(file.size)}",
+                "已保存 · ${formatFileSize(file.size)} · ${openActionLabel(file.name)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = mutedTextColor()
             )
@@ -991,6 +1026,13 @@ private fun ReceivedFileTile(file: ReceivedFile) {
                 overflow = TextOverflow.Ellipsis
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = mutedTextColor().copy(alpha = 0.6f),
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -1036,6 +1078,19 @@ private fun TransferProgressCard(label: String, name: String, uploaded: Long, to
         }
     }
 }
+
+private fun isApkName(name: String): Boolean = name.endsWith(".apk", ignoreCase = true)
+
+private fun receivedFileIcon(name: String): ImageVector {
+    val ext = name.substringAfterLast('.', "").lowercase()
+    return when {
+        ext == "apk" -> Icons.Rounded.SystemUpdate
+        ext in setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif") -> Icons.Rounded.Image
+        else -> Icons.Rounded.Description
+    }
+}
+
+private fun openActionLabel(name: String): String = if (isApkName(name)) "点按安装" else "点按打开"
 
 private fun formatFileSize(bytes: Long): String = when {
     bytes < 0 -> "未知大小"

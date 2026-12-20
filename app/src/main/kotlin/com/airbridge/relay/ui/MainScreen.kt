@@ -3,12 +3,14 @@ package com.airbridge.relay.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -158,10 +160,12 @@ fun MainScreen(
             modifier = Modifier.fillMaxSize(),
             transitionSpec = {
                 if (targetState.isNotEmpty()) {
-                    (slideInHorizontally(tween(280)) { it / 5 } + fadeIn(tween(200))) togetherWith
-                        fadeOut(tween(150))
+                    (slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 9 } + fadeIn(tween(130))) togetherWith
+                        (fadeOut(tween(90)) + scaleOut(tween(140, easing = FastOutSlowInEasing), targetScale = 0.992f))
                 } else {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                    (fadeIn(tween(140, easing = FastOutSlowInEasing)) +
+                        scaleIn(tween(190, easing = FastOutSlowInEasing), initialScale = 0.996f)) togetherWith
+                        fadeOut(tween(90))
                 }
             },
             label = "subpage"
@@ -181,7 +185,11 @@ fun MainScreen(
             ) { padding ->
                 AnimatedContent(
                     targetState = tab,
-                    transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) },
+                    transitionSpec = {
+                        (fadeIn(tween(140, easing = FastOutSlowInEasing)) +
+                            scaleIn(tween(180, easing = FastOutSlowInEasing), initialScale = 0.992f)) togetherWith
+                            fadeOut(tween(90))
+                    },
                     modifier = Modifier.padding(padding),
                     label = "tab"
                 ) { current ->
@@ -275,17 +283,17 @@ private fun TabBar(selected: Tab, entries: List<TabEntry>, onSelect: (Tab) -> Un
                 val isSelected = item.tab == selected
                 val tint by animateColorAsState(
                     targetValue = if (isSelected) accent else muted,
-                    animationSpec = tween(220),
+                    animationSpec = tween(110),
                     label = "tabTint"
                 )
                 val pill by animateColorAsState(
                     targetValue = if (isSelected) accent.copy(alpha = 0.11f) else Color.Transparent,
-                    animationSpec = tween(220),
+                    animationSpec = tween(110),
                     label = "tabPill"
                 )
                 val iconScale by animateFloatAsState(
                     targetValue = if (isSelected) 1f else 0.9f,
-                    animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = spring(dampingRatio = 0.76f, stiffness = 900f),
                     label = "tabScale"
                 )
                 Column(

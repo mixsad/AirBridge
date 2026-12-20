@@ -521,12 +521,12 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val accent = accentColor()
     val bg by animateColorAsState(
         targetValue = if (checked) accent else if (dark) Color(0xFF2C2D32) else Color(0xFFE9EAEE),
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "switchTrack"
     )
     val thumb by animateColorAsState(
         targetValue = if (checked) Color.White else if (dark) Color(0xFFD8DAE0) else Color.White,
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "switchThumb"
     )
     Switch(
@@ -559,12 +559,12 @@ fun GlassChip(
     val paper = pageColor()
     val fill by animateColorAsState(
         targetValue = if (selected) ink else fillColor(),
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "chipFill"
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) paper else mutedTextColor(),
-        animationSpec = tween(180),
+        animationSpec = tween(110),
         label = "chipText"
     )
 
@@ -622,19 +622,19 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
 
 /* ---------- 动效 ---------- */
 
-/** 按下时轻微回弹，去掉系统默认的涟漪。 */
+/** 按下时快速回弹，去掉系统默认的涟漪；松手收得干脆，不拖尾。 */
 @Composable
 fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled) 0.955f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 780f),
         label = "press"
     )
     val alpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.82f else 1f,
-        animationSpec = tween(90),
+        targetValue = if (pressed && enabled) 0.88f else 1f,
+        animationSpec = tween(70),
         label = "pressAlpha"
     )
     return this
@@ -651,17 +651,26 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
         )
 }
 
-/** 列表行按下浮出一层浅灰，不缩放。 */
+/** 列表行按下浮出一层浅灰并轻微下沉，松开回弹。 */
 @Composable
 fun Modifier.rowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val bg by animateColorAsState(
         targetValue = if (pressed && enabled) fillColor() else Color.Transparent,
-        animationSpec = tween(140),
+        animationSpec = tween(90),
         label = "rowPress"
     )
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && enabled) 0.992f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 700f),
+        label = "rowPressScale"
+    )
     return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
         .background(bg, RoundedCornerShape(12.dp))
         .clickable(
             interactionSource = interaction,
@@ -671,19 +680,19 @@ fun Modifier.rowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
         )
 }
 
-/** 按下变淡，不改变点击区域。 */
+/** 按下变淡并轻微收缩，不改变点击区域。 */
 @Composable
 fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val alpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.48f else 1f,
-        animationSpec = tween(100),
+        targetValue = if (pressed && enabled) 0.6f else 1f,
+        animationSpec = tween(80),
         label = "pressFade"
     )
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = 720f),
         label = "pressFadeScale"
     )
     return this
@@ -709,13 +718,13 @@ fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 fun Modifier.pressAction(enabled: Boolean = true, onPress: () -> Unit): Modifier {
     var pressed by remember { mutableStateOf(false) }
     val alpha by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.62f else 1f,
-        animationSpec = tween(100),
+        targetValue = if (pressed && enabled) 0.68f else 1f,
+        animationSpec = tween(80),
         label = "pressAction"
     )
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.96f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = 720f),
         label = "pressActionScale"
     )
     return this
@@ -762,12 +771,17 @@ fun InfoSheet(title: String, body: String, onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 36.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.revealOnEnter(0)
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.revealOnEnter(1)
             )
         }
     }

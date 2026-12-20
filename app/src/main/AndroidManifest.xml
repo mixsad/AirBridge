@@ -26,6 +26,14 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- 规则页按图标选择 App 时需要读取已安装应用列表 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".AirBridgeApp"
         android:allowBackup="false"

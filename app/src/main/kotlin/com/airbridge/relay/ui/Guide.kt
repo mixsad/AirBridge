@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -298,8 +297,8 @@ fun GuideScreen(onFinish: () -> Unit) {
                 AnimatedContent(
                     targetState = step,
                     transitionSpec = {
-                        (fadeIn(tween(320)) + slideInHorizontally(tween(360)) { it / 5 }) togetherWith
-                            (fadeOut(tween(200)) + slideOutHorizontally(tween(260)) { -it / 5 })
+                        (fadeIn(tween(150)) + slideInHorizontally(tween(200)) { it / 8 }) togetherWith
+                            (fadeOut(tween(100)) + slideOutHorizontally(tween(140)) { -it / 8 })
                     },
                     modifier = Modifier.weight(1f),
                     label = "step"
@@ -477,7 +476,7 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
             repeat(total) { i ->
                 val progress by animateFloatAsState(
                     targetValue = if (i <= index) 1f else 0f,
-                    animationSpec = tween(320),
+                    animationSpec = tween(180),
                     label = "segment"
                 )
                 Box(
@@ -642,7 +641,7 @@ private fun RoleCard(
     val shape = RoundedCornerShape(22.dp)
     val borderColor by animateColorAsState(
         targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = if (dark) 0.24f else 0.85f),
-        animationSpec = tween(220),
+        animationSpec = tween(120),
         label = "roleBorder"
     )
     val bg by animateColorAsState(
@@ -651,22 +650,22 @@ private fun RoleCard(
         } else {
             if (dark) Color(0xFF1B1B1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.66f)
         },
-        animationSpec = tween(220),
+        animationSpec = tween(120),
         label = "roleBg"
     )
     val iconBg by animateColorAsState(
         targetValue = if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else fillColor(),
-        animationSpec = tween(220),
+        animationSpec = tween(120),
         label = "roleIconBg"
     )
     val iconTint by animateColorAsState(
         targetValue = if (selected) accent else mutedTextColor(),
-        animationSpec = tween(220),
+        animationSpec = tween(120),
         label = "roleIconTint"
     )
     val checkScale by animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 900f),
         label = "roleCheckScale"
     )
     Row(
@@ -777,7 +776,7 @@ private fun PermissionsStep(
         Spacer(Modifier.height(14.dp))
         PermRow("短信", "接收短信", state.sms)
         PermRow("电话状态", "知道有电话打进来", state.phone)
-        PermRow("通话记录", "读来电号码", state.callLog)
+        PermRow("通话记录", "识别来电号码与时间", state.callLog)
         PermRow("拨打电话", "设置呼叫转移", state.callPhone)
         PermRow("通知", "显示常驻通知", state.postNotifications)
         Spacer(Modifier.height(14.dp))
@@ -906,8 +905,8 @@ private fun BackgroundStep(
         VendorGuideRow(expanded = showVendors) { showVendors = !showVendors }
         AnimatedVisibility(
             visible = showVendors,
-            enter = expandVertically(tween(240)) + fadeIn(tween(200)),
-            exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
+            enter = expandVertically(tween(160)) + fadeIn(tween(120)),
+            exit = shrinkVertically(tween(130)) + fadeOut(tween(90))
         ) {
             VendorGuideList()
         }
@@ -919,7 +918,7 @@ private fun BackgroundStep(
 private fun VendorGuideRow(expanded: Boolean, onToggle: () -> Unit) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(220),
+        animationSpec = tween(120),
         label = "vendorChevron"
     )
     SurfaceRow(onClick = onToggle) {

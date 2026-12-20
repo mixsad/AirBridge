@@ -25,18 +25,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhoneForwarded
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +53,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +68,7 @@ import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
+import com.airbridge.relay.data.CallDetailOptions
 import com.airbridge.relay.data.Rules
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.service.RelayService
@@ -104,6 +113,7 @@ fun HomeScreen(
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<InfoTopic?>(null) }
+    var showCallOptions by rememberSaveable { mutableStateOf(false) }
 
     val status = remember(resumeTick, revision + permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(status, revision)
@@ -113,6 +123,7 @@ fun HomeScreen(
     val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
     val callForward = remember(revision) { AppGraph.settings.callForward }
     val callForwardActive = remember(revision) { AppGraph.settings.callForwardActive }
+    val callOptions = remember(revision) { AppGraph.settings.callDetailOptions }
     val receiverState by NtfyReceiver.state.collectAsStateWithLifecycle()
     val pending by remember { AppDatabase.get(context).messageDao().pendingCount() }
         .collectAsStateWithLifecycle(initialValue = 0)
@@ -227,9 +238,103 @@ fun HomeScreen(
                 onStartListening = ::startListening
             )
         }
+
+        item {
+            Spacer(Modifier.height(28.dp))
+            SectionCaption("来电提醒")
+            Spacer(Modifier.height(10.dp))
+            CallDetailEntryCard(callOptions) { showCallOptions = true }
+        }
     }
 
     info?.let { topic -> InfoSheet(topic.title, topic.body) { info = null } }
+
+    if (showCallOptions) {
+        CallDetailOptionsSheet(revision) { showCallOptions = false }
+    }
+}
+
+/* ---------- 来电通知内容入口 ---------- */
+
+@Composable
+private fun CallDetailEntryCard(options: CallDetailOptions, onClick: () -> Unit) {
+    val accent = accentColor()
+    val items = listOf(
+        Triple(options.showArea, Icons.Rounded.LocationOn, "归属地"),
+        Triple(options.showTime, Icons.Rounded.Schedule, "来电时间"),
+        Triple(options.showRingDuration, Icons.Rounded.Timer, "响铃时长"),
+        Triple(options.showContact, Icons.Rounded.Person, "联系人"),
+        Triple(options.showViaNumber, Icons.Rounded.Call, "被呼号码"),
+        Triple(options.showForwarded, Icons.Rounded.PhoneForwarded, "呼叫转移")
+    )
+    val enabledCount = items.count { it.first }
+    GlassCard(onClick = onClick, padding = PaddingValues(horizontal = 16.dp, vertical = 15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(SystemRed.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.CallEnd,
+                    contentDescription = null,
+                    tint = SystemRed,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "来电通知内容",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        if (enabledCount == 0) "只显示号码" else "$enabledCount/6",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (enabledCount == 0) mutedTextColor() else accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (enabledCount == 0) fillColor() else accent.copy(alpha = 0.10f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items.forEach { (on, icon, label) ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(28.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (on) accent.copy(alpha = 0.12f) else fillColor().copy(alpha = 0.7f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                icon,
+                                contentDescription = label,
+                                tint = if (on) accent else mutedTextColor().copy(alpha = 0.4f),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = mutedTextColor().copy(alpha = 0.6f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
 }
 
 /* ---------- 主视觉 ---------- */
@@ -303,8 +408,8 @@ private fun HeroSection(
                 AnimatedContent(
                     targetState = title,
                     transitionSpec = {
-                        (fadeIn(tween(240)) + slideInVertically(tween(260)) { it / 6 }) togetherWith
-                            (fadeOut(tween(150)) + slideOutVertically(tween(180)) { -it / 10 })
+                        (fadeIn(tween(130)) + slideInVertically(tween(160)) { it / 8 }) togetherWith
+                            (fadeOut(tween(80)) + slideOutVertically(tween(110)) { -it / 12 })
                     },
                     label = "heroTitle"
                 ) { text ->

@@ -180,7 +180,10 @@ private fun ChannelSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 36.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(0)
+            ) {
                 Icon(
                     senderIcon(sender.id),
                     contentDescription = null,
@@ -200,17 +203,23 @@ private fun ChannelSheet(
 
             if (guide.isNotEmpty()) {
                 Spacer(Modifier.height(18.dp))
-                Text("怎么配置", style = MaterialTheme.typography.titleSmall)
-                Spacer(Modifier.height(6.dp))
-                guide.forEachIndexed { index, step -> GuideStepRow(index + 1, step) }
-                tip?.let {
-                    Spacer(Modifier.height(10.dp))
-                    TipRow(it)
+                Column(Modifier.revealOnEnter(1)) {
+                    Text("怎么配置", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(6.dp))
+                    guide.forEachIndexed { index, step -> GuideStepRow(index + 1, step) }
+                    tip?.let {
+                        Spacer(Modifier.height(10.dp))
+                        TipRow(it)
+                    }
                 }
             }
 
             Spacer(Modifier.height(18.dp))
-            Text("填到这里", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "填到这里",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.revealOnEnter(2)
+            )
             Spacer(Modifier.height(8.dp))
 
             sender.params().forEach { spec ->
@@ -237,14 +246,20 @@ private fun ChannelSheet(
                 Spacer(Modifier.height(10.dp))
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(3)
+            ) {
                 GlassSwitch(checked = enabled, onCheckedChange = { enabled = it })
                 Spacer(Modifier.width(10.dp))
                 Text("启用这个通道", style = MaterialTheme.typography.bodyMedium)
             }
 
             Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.revealOnEnter(4)
+            ) {
                 GlassButton(
                     text = "保存",
                     onClick = {

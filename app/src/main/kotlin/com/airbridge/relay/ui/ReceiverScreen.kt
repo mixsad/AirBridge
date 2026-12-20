@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
@@ -367,15 +368,17 @@ fun ReceiverScreen(
         }
 
         items(messages, key = { it.id }) { item ->
-            ReceivedTile(
-                item = item,
-                copied = copiedId == item.id,
-                onOpen = { detail = item },
-                onCopy = { value ->
-                    clipboard.setText(AnnotatedString(value))
-                    copiedId = item.id
-                }
-            )
+            Box(Modifier.animateItem()) {
+                ReceivedTile(
+                    item = item,
+                    copied = copiedId == item.id,
+                    onOpen = { detail = item },
+                    onCopy = { value ->
+                        clipboard.setText(AnnotatedString(value))
+                        copiedId = item.id
+                    }
+                )
+            }
             Spacer(Modifier.height(10.dp))
         }
     }
@@ -412,22 +415,34 @@ private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 36.dp)
         ) {
-            Text("怎么搭接收端", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "怎么搭接收端",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.revealOnEnter(0)
+            )
             Spacer(Modifier.height(14.dp))
-            GuideStepRow(
-                1,
-                GuideStep("另一台手机装 AirBridge，在「通道」里启用 ntfy，填好服务器和主题。")
-            )
-            GuideStepRow(
-                2,
-                GuideStep("这里填一模一样的服务器和主题，打开接收模式。")
-            )
-            GuideStepRow(
-                3,
-                GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」（或最近任务加锁）。")
-            )
+            Box(Modifier.revealOnEnter(1)) {
+                GuideStepRow(
+                    1,
+                    GuideStep("另一台手机装 AirBridge，在「通道」里启用 ntfy，填好服务器和主题。")
+                )
+            }
+            Box(Modifier.revealOnEnter(2)) {
+                GuideStepRow(
+                    2,
+                    GuideStep("这里填一模一样的服务器和主题，打开接收模式。")
+                )
+            }
+            Box(Modifier.revealOnEnter(3)) {
+                GuideStepRow(
+                    3,
+                    GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」（或最近任务加锁）。")
+                )
+            }
             Spacer(Modifier.height(12.dp))
-            TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
+            Box(Modifier.revealOnEnter(4)) {
+                TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
+            }
         }
     }
 }
@@ -440,13 +455,25 @@ private fun ReceivedTile(
     onCopy: (String) -> Unit
 ) {
     val type = EventType.fromWire(item.type)
+    val call = remember(type, item.body) {
+        if (type == EventType.CALL || type == EventType.MISSED_CALL) parseCallPresentation(item.body) else null
+    }
+    val tint = if (type == EventType.MISSED_CALL) SystemRed else accentColor()
     GlassTile(onClick = onOpen) {
-        Icon(
-            typeIcon(type),
-            contentDescription = null,
-            tint = accentColor(),
-            modifier = Modifier.size(20.dp)
-        )
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(tint.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                typeIcon(type),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -464,14 +491,35 @@ private fun ReceivedTile(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                item.body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (call != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    call.headline,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val meta = call.listMeta(type)
+                if (meta.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    item.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             item.code?.let { code ->
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

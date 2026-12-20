@@ -60,7 +60,10 @@ fun ChangelogHistorySheet(onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 26.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(0)
+            ) {
                 Box(
                     Modifier
                         .size(44.dp)
@@ -100,7 +103,11 @@ fun ChangelogHistorySheet(onDismiss: () -> Unit) {
                 entries.forEachIndexed { index, entry ->
                     val blocks = remember(entry.version) { parseReleaseNotes(entry.notes) }
                     val current = entry.version == BuildConfig.VERSION_NAME
-                    Column(Modifier.padding(top = 14.dp)) {
+                    Column(
+                        Modifier
+                            .padding(top = 14.dp)
+                            .revealOnEnter(index = index + 1)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "v${entry.version}",
@@ -147,6 +154,7 @@ fun ChangelogHistorySheet(onDismiss: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .revealOnEnter(index = entries.size + 1)
                     .clip(RoundedCornerShape(10.dp))
                     .bounceClick { uriHandler.openUri("${FeedbackSender.REPO_URL}/releases") }
                     .padding(vertical = 8.dp)

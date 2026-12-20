@@ -62,7 +62,9 @@ data class TransferProgress(
 
 data class SavedDownload(
     val name: String,
-    val path: String
+    val path: String,
+    val uri: String? = null,
+    val size: Long = -1
 )
 
 /**
@@ -103,8 +105,8 @@ object TransferClient {
     private val _downloadProgress = MutableStateFlow<TransferProgress?>(null)
     val downloadProgress: StateFlow<TransferProgress?> = _downloadProgress.asStateFlow()
 
-    private val _lastSaved = MutableStateFlow<SavedDownload?>(null)
-    val lastSaved: StateFlow<SavedDownload?> = _lastSaved.asStateFlow()
+    private val _downloads = MutableStateFlow<List<SavedDownload>>(emptyList())
+    val downloads: StateFlow<List<SavedDownload>> = _downloads.asStateFlow()
 
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError: StateFlow<String?> = _actionError.asStateFlow()
@@ -115,7 +117,7 @@ object TransferClient {
         _outbox.value = emptyList()
         _uploadProgress.value = null
         _downloadProgress.value = null
-        _lastSaved.value = null
+        _downloads.value = emptyList()
         _actionError.value = null
         scope.launch {
             try {
@@ -155,7 +157,7 @@ object TransferClient {
         _outbox.value = emptyList()
         _uploadProgress.value = null
         _downloadProgress.value = null
-        _lastSaved.value = null
+        _downloads.value = emptyList()
         _actionError.value = null
     }
 
@@ -236,7 +238,6 @@ object TransferClient {
             var sink: TransferStorage.Sink? = null
             try {
                 _actionError.value = null
-                _lastSaved.value = null
                 val path = "/api/download?t=${encode(connected.token)}&id=${encode(file.id)}"
                 var currentSink: TransferStorage.Sink? = null
                 val response = LanHttp.download(
@@ -268,7 +269,8 @@ object TransferClient {
                 val target = currentSink ?: throw IllegalStateException("文件内容为空，无法保存")
                 val saved = target.commit()
                 sink = null
-                _lastSaved.value = SavedDownload(saved.name, saved.path)
+                val download = SavedDownload(saved.name, saved.path, saved.uri, saved.size)
+                _downloads.value = listOf(download) + _downloads.value
             } catch (e: Exception) {
                 runCatching { sink?.abort() }
                 _actionError.value = friendlyError(e, "下载失败")

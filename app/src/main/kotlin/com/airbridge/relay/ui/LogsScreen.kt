@@ -1,6 +1,7 @@
 package com.airbridge.relay.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -114,7 +115,9 @@ fun LogsScreen() {
 
         items(shown, key = { it.id }) { message ->
             Spacer(Modifier.height(10.dp))
-            LogTile(message, onClick = { detail = message })
+            Box(Modifier.animateItem()) {
+                LogTile(message, onClick = { detail = message })
+            }
         }
     }
 
@@ -158,6 +161,10 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
         MessageEntity.STATUS_FAILED -> "失败"
         else -> "待发送"
     }
+    val type = EventType.fromWire(message.type)
+    val call = remember(type, message.body) {
+        if (type == EventType.CALL || type == EventType.MISSED_CALL) parseCallPresentation(message.body) else null
+    }
 
     GlassTile(onClick = onClick) {
         StatusDot(dotColor, size = 7.dp)
@@ -178,14 +185,35 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(Modifier.height(3.dp))
-            Text(
-                message.body,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (call != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    call.headline,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val meta = call.listMeta(type)
+                if (meta.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        meta,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    message.body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Spacer(Modifier.height(5.dp))
             Text(
                 statusText + if (message.attempts > 1) "，第 ${message.attempts} 次" else "",

@@ -30,8 +30,14 @@ object RuleEngine {
     }
 
     private fun acceptPackage(pkg: String, rules: Rules): Boolean =
-        if (rules.notificationMode == Rules.MODE_WHITELIST) pkg in rules.notificationPackages
-        else pkg !in rules.notificationPackages
+        if (pkg in Rules.DEFAULT_PACKAGES) {
+            // 系统界面、桌面等默认忽略的包永远不转发，切到白名单也不会被意外放行
+            false
+        } else if (rules.notificationMode == Rules.MODE_WHITELIST) {
+            pkg in rules.notificationPackages
+        } else {
+            pkg !in rules.notificationPackages
+        }
 
     private fun inQuietHours(now: Long, rules: Rules): Boolean {
         val calendar = Calendar.getInstance().apply { timeInMillis = now }

@@ -7,6 +7,7 @@
 | `collect` | `SmsReceiver` | 监听 `SMS_RECEIVED` 广播，多卡与长短信拼接 |
 | | `NotificationCollector` | `NotificationListenerService`，读通知；来电号码兜底 |
 | | `CallCollector` | 通话状态机：来电、已接、未接 |
+| | `CallDetails` | 来电通知正文拼装：归属地、来电时间、响铃时长、联系人、被呼号码、呼叫转移 |
 | `core` | `Relay` | 采集层统一入口：过滤 → 去重 → 入队 → 发送 |
 | | `RuleEngine` | 类型开关、通知来源、关键词、免打扰 |
 | | `VerificationCode` | 验证码识别 |
@@ -29,16 +30,22 @@
 | `telephony` | `CallForwardingManager` | MMI 码、USSD、拨号盘兜底、卡槽列表 |
 | `data` | `AppDatabase` / `MessageDao` / `MessageEntity` | Room 持久化队列与日志（v2 起包含接收记录） |
 | | `ReceivedDao` / `ReceivedEntity` | 接收端收到的消息，按时间倒序保留 30 天 |
-| | `SettingsRepository` | 设置、通道配置、呼叫转移配置、接收端配置、主题模式（SharedPreferences + JSON） |
+| | `SettingsRepository` | 设置、通道配置、呼叫转移配置、来电通知内容选项、接收端配置、主题模式（SharedPreferences + JSON） |
+| `transfer` | `TransferServer` / `TransferClient` / `TransferStorage` | 局域网传文件的 HTTP 服务、配对与上传下载、保存到「下载/AirBridge」 |
+| | `TransferFileOpener` | 收到的文件点击后用系统安装器或默认应用打开 |
 | `ui` | `Theme` | 配色（iOS 系统色）、字号阶梯 |
 | | `Glass` | 液体玻璃组件：低饱和氛围背景、磨砂卡片、按钮、输入框、开关、芯片、状态点、按压动效、说明弹层 |
+| | `Motion` | 弹层与菜单的统一入场动效（短促淡入 + 轻微上浮） |
 | | `Guide` | 新手引导：状态模型、7 步向导、每步的表单；首次选择发送端 / 接收端，接收端带准备说明 |
 | | `MainScreen` | 引导入口 + 按角色精简的玻璃标签栏 + 页面切换 |
-| | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、运行状况 |
+| | `HomeScreen` | 状态总览、"下一步"卡片、转发开关、运行状况、来电提醒入口 |
+| | `CallDetailOptionsSheet` | 来电通知内容自定义弹层：实时预览 + 六个字段开关 |
+| | `RulesAppPicker` | 规则页通知来源：模式卡片 + 应用图标网格 |
 | | `ReceiverScreen` | 接收模式开关、服务器 / 主题配置、收到的消息列表 |
 | | `SettingsScreen` | 外观、后台、重走引导、版本与更新、作者、许可与隐私、期望功能反馈 |
 | | `ChannelsScreen` / `RulesScreen` / `CallForwardScreen` / `LogsScreen` | 四个功能页 |
 | `util` | `Perms` | 权限快照与系统设置页跳转 |
+| | `PhoneArea` | 内置离线号段数据查询号码归属地与运营商 |
 
 ## 数据流
 
@@ -82,7 +89,7 @@ ntfy 服务器 ──WebSocket(/topic/ws)──► NtfyReceiver ─► 验证码
 Android 12 以下没有模糊，卡片靠半透明和描边照样成立。
 主色用 iOS 系统蓝，开关用 iOS 绿，状态点用绿 / 橙 / 红。
 
-**动效。** 卡片错峰入场、按下回弹（去掉系统涟漪）、状态点呼吸、标签栏选中胶囊滑动、页面切换淡入。
+**动效。** 页面与标签切换短促淡入、弹层与菜单轻微上浮入场、按下快速回弹（去掉系统涟漪）、标签栏选中胶囊过渡；时长与位移都收紧，反馈干脆不拖尾。
 
 **主题。** `AirBridgeTheme` 根据 `ThemeMode`（跟随系统 / 浅色 / 深色）算出当前深浅色，
 通过 `LocalAppDark` 下发。组件一律读 `isAppDark()`，不再直接调 `isSystemInDarkTheme()`，
@@ -112,9 +119,10 @@ VoIP 桥接要抓通话音频，依赖 Android 13+ 的通话重定向接口和 S
 银行短信里满是金额和卡号尾号，不看关键词直接抓 4–8 位数字会误报。
 提取窗口是关键词前 16 个字符到后 48 个字符。
 
-**通知来源列表用"收到过通知的 App 自动进列表"。**
-Android 11+ 的包可见性限制让应用无法枚举已安装 App，也拿不到很多 App 的名称。
-所以由通知监听服务记录出现过的包名，界面从这些包里选，常见 App 另有一张内置名称表。
+**通知来源用图标网格选择。**
+AndroidManifest 通过 `<queries>` 声明 MAIN / LAUNCHER 查询，规则页读取带桌面入口的应用图标与名称，
+按中文名排序后以图标网格呈现；最近收到过通知的包和手动输入的包名作为补充也进入网格。
+系统界面、桌面等默认包不展示也不转发，白名单模式下同样不会放行。
 
 **通道参数由通道自己描述，界面自动生成表单。**
 每个 `Sender` 声明 `params()`，新增通道不需要改界面代码。

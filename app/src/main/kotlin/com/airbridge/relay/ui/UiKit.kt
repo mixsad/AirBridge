@@ -121,17 +121,17 @@ fun RoundToggle(
     val dark = isAppDark()
     val bg by animateColorAsState(
         targetValue = if (checked) accent else fillColor(),
-        animationSpec = tween(200),
+        animationSpec = tween(120),
         label = "roundBg"
     )
     val tint by animateColorAsState(
         targetValue = if (checked) Color.White else mutedTextColor(),
-        animationSpec = tween(200),
+        animationSpec = tween(120),
         label = "roundTint"
     )
     val labelColor by animateColorAsState(
         targetValue = if (checked) MaterialTheme.colorScheme.onSurface else mutedTextColor(),
-        animationSpec = tween(200),
+        animationSpec = tween(120),
         label = "roundLabel"
     )
 

@@ -1,9 +1,14 @@
 package com.airbridge.relay.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,11 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,23 @@ fun RulesScreen(revision: Long) {
     var excludeText by remember(rules.keywordExclude) { mutableStateOf(rules.keywordExclude.joinToString(", ")) }
     var dedupeText by remember(rules.dedupeSeconds) { mutableStateOf(rules.dedupeSeconds.toString()) }
     var newPackage by remember { mutableStateOf("") }
+    var apps by remember { mutableStateOf<List<AppOption>>(emptyList()) }
+    var appListLoaded by remember { mutableStateOf(false) }
+    var showManual by remember { mutableStateOf(false) }
+
+    // 已安装应用只在进入页面或出现新包名时读一次；勾选已安装 App 不会反复重扫图标
+    val extras = remember(recentPackages, rules.notificationPackages) {
+        (recentPackages + rules.notificationPackages)
+            .filter { it !in Rules.DEFAULT_PACKAGES && it != context.packageName }
+            .toSet()
+    }
+    LaunchedEffect(extras) {
+        val known = apps.mapTo(HashSet()) { it.pkg }
+        if (!appListLoaded || extras.any { it !in known }) {
+            apps = loadAppOptions(context, extras)
+            appListLoaded = true
+        }
+    }
 
     fun update(block: (Rules) -> Rules) = AppGraph.settings.updateRules(block)
 
@@ -60,79 +83,173 @@ fun RulesScreen(revision: Long) {
         item {
             Spacer(Modifier.height(22.dp))
             SectionCaption("通知来源")
-            Spacer(Modifier.height(8.dp))
-            GlassCard {
-                Text(
-                    if (rules.notificationMode == Rules.MODE_WHITELIST) {
-                        "白名单：只转发下面勾选的 App。"
-                    } else {
-                        "黑名单：转发下面没勾选的 App。"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassChip(
-                        text = "黑名单",
-                        selected = rules.notificationMode == Rules.MODE_BLACKLIST,
-                        onClick = { update { it.copy(notificationMode = Rules.MODE_BLACKLIST) } }
-                    )
-                    GlassChip(
-                        text = "白名单",
-                        selected = rules.notificationMode == Rules.MODE_WHITELIST,
-                        onClick = { update { it.copy(notificationMode = Rules.MODE_WHITELIST) } }
-                    )
+            Spacer(Modifier.height(10.dp))
+            NotificationModeCards(
+                mode = rules.notificationMode,
+                onSelect = { mode ->
+                    if (mode == rules.notificationMode) return@NotificationModeCards
+                    update {
+                        it.copy(
+                            notificationMode = mode,
+                            // 切换后从干净名单开始：屏蔽模式默认隐藏系统界面，转发模式默认什么都不选
+                            notificationPackages = if (mode == Rules.MODE_BLACKLIST) Rules.DEFAULT_PACKAGES else emptySet()
+                        )
+                    }
                 }
+            )
 
-                Spacer(Modifier.height(10.dp))
-                val packages = (rules.notificationPackages + recentPackages).sorted()
-                packages.forEachIndexed { index, pkg ->
-                    PackageRow(
-                        pkg = pkg,
-                        checked = pkg in rules.notificationPackages,
-                        onChange = { on ->
-                            update {
-                                it.copy(
-                                    notificationPackages = if (on) {
-                                        it.notificationPackages + pkg
-                                    } else {
-                                        it.notificationPackages - pkg
-                                    }
-                                )
+            Spacer(Modifier.height(20.dp))
+            val whitelist = rules.notificationMode == Rules.MODE_WHITELIST
+            val selected = rules.notificationPackages - Rules.DEFAULT_PACKAGES
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (whitelist) "选择要转发的 App" else "选择不转发的 App",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                if (selected.isNotEmpty()) {
+                    Text(
+                        "清空",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accentColor(),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .bounceClick {
+                                update {
+                                    it.copy(
+                                        notificationPackages = if (it.notificationMode == Rules.MODE_BLACKLIST) {
+                                            Rules.DEFAULT_PACKAGES
+                                        } else {
+                                            emptySet()
+                                        }
+                                    )
+                                }
                             }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    "已选 ${selected.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected.isEmpty()) mutedTextColor() else accentColor(),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (selected.isEmpty()) fillColor() else accentColor().copy(alpha = 0.12f))
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+
+            if (!appListLoaded) {
+                Text(
+                    "正在读取已安装的应用…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = mutedTextColor(),
+                    modifier = Modifier.padding(vertical = 22.dp)
+                )
+            } else if (apps.isEmpty()) {
+                Text(
+                    "暂时没有可选择的 App，可以在下面手动输入包名。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = mutedTextColor(),
+                    modifier = Modifier.padding(vertical = 22.dp)
+                )
+            } else {
+                InstalledAppGrid(
+                    apps = apps,
+                    selected = selected,
+                    onToggle = { pkg, on ->
+                        update {
+                            val next = if (on) it.notificationPackages + pkg else it.notificationPackages - pkg
+                            it.copy(
+                                notificationPackages = if (it.notificationMode == Rules.MODE_BLACKLIST) {
+                                    next + Rules.DEFAULT_PACKAGES
+                                } else {
+                                    next
+                                }
+                            )
                         }
-                    )
-                    if (index < packages.lastIndex) Hairline(start = 34.dp)
-                }
-                if (packages.isNotEmpty()) Spacer(Modifier.height(6.dp))
-
-                Row(verticalAlignment = Alignment.Bottom) {
-                    GlassTextField(
-                        value = newPackage,
-                        onValueChange = { newPackage = it },
-                        label = "手动添加包名",
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    SmallButton(
-                        text = "添加",
-                        onClick = {
-                            val pkg = newPackage.trim()
-                            if (pkg.isNotBlank()) {
-                                update { it.copy(notificationPackages = it.notificationPackages + pkg) }
-                                newPackage = ""
-                            }
-                        },
-                        enabled = newPackage.isNotBlank()
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "收到过通知的 App 会自动出现在上面。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            val arrowRotation by animateFloatAsState(
+                targetValue = if (showManual) 180f else 0f,
+                animationSpec = tween(150),
+                label = "manualChevron"
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .bounceClick { showManual = !showManual }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "找不到某个 App？手动输入包名",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = accentColor(),
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.Rounded.ExpandMore,
+                    contentDescription = if (showManual) "收起" else "展开",
+                    tint = accentColor(),
+                    modifier = Modifier
+                        .size(18.dp)
+                        .rotate(arrowRotation)
+                )
+            }
+            AnimatedVisibility(
+                visible = showManual,
+                enter = expandVertically(tween(160)) + fadeIn(tween(120)),
+                exit = shrinkVertically(tween(130)) + fadeOut(tween(90))
+            ) {
+                Column(Modifier.padding(top = 4.dp, bottom = 6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        GlassTextField(
+                            value = newPackage,
+                            onValueChange = { newPackage = it },
+                            label = "应用包名",
+                            hint = "例如 com.tencent.mm",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        SmallButton(
+                            text = "添加",
+                            onClick = {
+                                val pkg = newPackage.trim()
+                                if (pkg.isNotBlank()) {
+                                    update {
+                                        val next = it.notificationPackages + pkg
+                                        it.copy(
+                                            notificationPackages = if (it.notificationMode == Rules.MODE_BLACKLIST) {
+                                                next + Rules.DEFAULT_PACKAGES
+                                            } else {
+                                                next
+                                            }
+                                        )
+                                    }
+                                    newPackage = ""
+                                    showManual = false
+                                }
+                            },
+                            enabled = newPackage.isNotBlank()
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "收到过通知的 App 会自动出现在上面。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
@@ -256,43 +373,6 @@ private fun CaptionWithAction(title: String, action: String, onAction: () -> Uni
                 .bounceClick(onClick = onAction)
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         )
-    }
-}
-
-@Composable
-private fun PackageRow(pkg: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .rowPress { onChange(!checked) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val shape = RoundedCornerShape(6.dp)
-        val accent = MaterialTheme.colorScheme.primary
-        Box(
-            Modifier
-                .size(21.dp)
-                .clip(shape)
-                .background(if (checked) accent else Color.Transparent)
-                .border(
-                    width = 1.5.dp,
-                    color = if (checked) accent else MaterialTheme.colorScheme.outline,
-                    shape = shape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (checked) {
-                Icon(
-                    Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
-        Spacer(Modifier.width(13.dp))
-        Text(pkg, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
     }
 }
 

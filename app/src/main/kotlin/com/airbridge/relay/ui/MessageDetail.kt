@@ -2,8 +2,11 @@ package com.airbridge.relay.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,8 +22,13 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhoneForwarded
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -48,7 +58,9 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +71,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 完整消息详情：正文可滚动、链接可点、验证码与全文可复制。发送日志和接收记录共用。 */
+/** 完整消息详情：来电展示为结构化的来电卡片，短信和通知展示全文、验证码与复制。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MessageDetailSheet(
@@ -82,6 +94,11 @@ fun MessageDetailSheet(
         }
     }
 
+    val call = remember(type, body) {
+        if (type == EventType.CALL || type == EventType.MISSED_CALL) parseCallPresentation(body) else null
+    }
+    val tint = detailTint(type)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = sheetColor(),
@@ -95,19 +112,22 @@ fun MessageDetailSheet(
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 34.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(0)
+            ) {
                 Box(
                     Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(accentColor().copy(alpha = 0.12f)),
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tint.copy(alpha = 0.13f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         detailTypeIcon(type),
                         contentDescription = null,
-                        tint = accentColor(),
-                        modifier = Modifier.size(20.dp)
+                        tint = tint,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -126,20 +146,29 @@ fun MessageDetailSheet(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(18.dp))
 
-            Spacer(Modifier.height(12.dp))
-            LinkifiedText(
-                text = body,
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 27.sp)
-            )
+            Column(Modifier.revealOnEnter(1)) {
+                if (call != null) {
+                    CallDetailContent(type = type, call = call)
+                } else {
+                    Text(title, style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.height(12.dp))
+                    DetailPanel {
+                        LinkifiedText(
+                            text = body,
+                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 27.sp)
+                        )
+                    }
+                }
+            }
 
             code?.takeIf { it.isNotBlank() }?.let { value ->
                 Spacer(Modifier.height(16.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .revealOnEnter(2)
                         .clip(RoundedCornerShape(16.dp))
                         .background(fillColor())
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -178,12 +207,18 @@ fun MessageDetailSheet(
 
             Spacer(Modifier.height(18.dp))
             GlassButton(
-                text = "复制全文",
+                text = if (call != null) "复制来电信息" else "复制全文",
                 onClick = {
                     clipboard.setText(AnnotatedString(body))
-                    Toast.makeText(context.applicationContext, "已复制全文", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context.applicationContext,
+                        if (call != null) "已复制来电信息" else "已复制全文",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .revealOnEnter(3),
                 icon = Icons.Rounded.ContentCopy
             )
 
@@ -198,6 +233,120 @@ fun MessageDetailSheet(
             Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+/** 来电详情的结构化展示：大号码 + 一句描述 + 信息面板。 */
+@Composable
+private fun CallDetailContent(type: EventType, call: CallPresentation) {
+    Column(Modifier.fillMaxWidth()) {
+        if (!call.contact.isNullOrBlank()) {
+            Text(call.contact, style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                call.displayNumber,
+                style = MaterialTheme.typography.titleMedium,
+                color = mutedTextColor(),
+                letterSpacing = 0.6.sp
+            )
+        } else {
+            Text(
+                call.displayNumber,
+                style = MaterialTheme.typography.headlineMedium,
+                letterSpacing = 0.8.sp
+            )
+        }
+
+        val summary = call.summary(type)
+        if (summary.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        val rows = buildList {
+            call.area?.let { add(CallInfoItem(Icons.Rounded.LocationOn, "归属地", it)) }
+            call.time?.let { add(CallInfoItem(Icons.Rounded.Schedule, "来电时间", it)) }
+            call.ringDuration?.let { add(CallInfoItem(Icons.Rounded.Timer, "响铃时长", it)) }
+            call.contact?.let { add(CallInfoItem(Icons.Rounded.Person, "联系人", it)) }
+            call.viaNumber?.let { add(CallInfoItem(Icons.Rounded.Call, "被呼号码", it)) }
+            if (call.forwarded) add(CallInfoItem(Icons.Rounded.PhoneForwarded, "呼叫转移", "是"))
+        }
+        if (rows.isNotEmpty()) {
+            Spacer(Modifier.height(18.dp))
+            DetailPanel(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                rows.forEachIndexed { index, item ->
+                    CallInfoRow(item.icon, item.label, item.value)
+                    if (index < rows.lastIndex) Hairline()
+                }
+            }
+        }
+    }
+}
+
+private data class CallInfoItem(val icon: ImageVector, val label: String, val value: String)
+
+@Composable
+private fun CallInfoRow(icon: ImageVector, label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = accentColor(),
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = mutedTextColor(),
+            modifier = Modifier.width(62.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** 柔和的玻璃信息面板，用来承载正文和来电字段。 */
+@Composable
+private fun DetailPanel(
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val dark = isAppDark()
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = if (dark) 0.08f else 0.92f),
+                        fillColor().copy(alpha = if (dark) 0.72f else 0.50f)
+                    )
+                )
+            )
+            .border(1.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.85f), shape)
+            .padding(padding),
+        content = content
+    )
 }
 
 /** 正文文本，自动识别链接并允许点击打开浏览器。 */
@@ -242,6 +391,12 @@ fun LinkifiedText(
         }
     }
     Text(annotated, style = style, modifier = modifier)
+}
+
+@Composable
+private fun detailTint(type: EventType): Color = when (type) {
+    EventType.MISSED_CALL -> SystemRed
+    else -> accentColor()
 }
 
 private fun detailTypeIcon(type: EventType): ImageVector = when (type) {

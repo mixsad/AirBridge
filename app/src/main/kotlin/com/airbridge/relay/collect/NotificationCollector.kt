@@ -101,10 +101,18 @@ class NotificationCollector : NotificationListenerService() {
 
         if (isCall) {
             if (title.isEmpty() && text.isEmpty()) return
+            val caller = title.ifBlank { text }.ifBlank { "未知号码" }
             AppGraph.settings.noteRecentPackage(pkg)
+            val body = CallDetails.incomingBody(
+                this,
+                caller,
+                sbn.postTime,
+                missed = false,
+                options = AppGraph.settings.callDetailOptions
+            )
             Relay.submit(
                 this,
-                RelayEvent(EventType.CALL, pkg, "来电", title.ifEmpty { "未知号码" }, null, -1, sbn.postTime)
+                RelayEvent(EventType.CALL, pkg, "来电", body, null, -1, sbn.postTime)
             )
             return
         }

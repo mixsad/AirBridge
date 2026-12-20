@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -64,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -169,17 +171,22 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                 Spacer(Modifier.height(24.dp))
                 SectionCaption("使用")
                 Spacer(Modifier.height(8.dp))
-                GlassCard(
-                    padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    onClick = { AppGraph.settings.setOnboardingDone(false) }
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            tint = mutedTextColor(),
-                            modifier = Modifier.size(20.dp)
-                        )
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    SurfaceRow(onClick = { AppGraph.settings.setOnboardingDone(false) }) {
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(fillColor()),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = mutedTextColor(),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text("重走引导", style = MaterialTheme.typography.bodyLarge)
@@ -347,8 +354,8 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                     TipToggleRow(expanded = showTip) { showTip = !showTip }
                     AnimatedVisibility(
                         visible = showTip,
-                        enter = expandVertically(tween(240)) + fadeIn(tween(200)),
-                        exit = shrinkVertically(tween(200)) + fadeOut(tween(140))
+                        enter = expandVertically(tween(160)) + fadeIn(tween(120)),
+                        exit = shrinkVertically(tween(130)) + fadeOut(tween(90))
                     ) {
                         TipPanel()
                     }
@@ -550,7 +557,8 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
 private fun SettingsHeader(onBack: () -> Unit) {
     Row(
         Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .revealOnEnter(0),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -591,17 +599,26 @@ private fun ThemeSegment(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
             val selected = mode == current
             val selectedFill by animateColorAsState(
                 targetValue = if (selected) (if (dark) Color(0xFF636366) else Color.White) else Color.Transparent,
-                animationSpec = tween(180),
+                animationSpec = tween(110),
                 label = "segmentFill"
             )
             val textColor by animateColorAsState(
                 targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                animationSpec = tween(180),
+                animationSpec = tween(110),
                 label = "segmentText"
+            )
+            val selectedScale by animateFloatAsState(
+                targetValue = if (selected) 1f else 0.97f,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = 950f),
+                label = "segmentScale"
             )
             Box(
                 Modifier
                     .weight(1f)
+                    .graphicsLayer {
+                        scaleX = selectedScale
+                        scaleY = selectedScale
+                    }
                     .bounceClick { onSelect(mode) }
                     .clip(RoundedCornerShape(10.dp))
                     .background(selectedFill)
@@ -679,7 +696,7 @@ private fun PrivacyLine(text: String) {
 private fun TipToggleRow(expanded: Boolean, onToggle: () -> Unit) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(220),
+        animationSpec = tween(150),
         label = "tipChevron"
     )
     SurfaceRow(onClick = onToggle) {
@@ -769,7 +786,10 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(0)
+            ) {
                 Box(
                     Modifier
                         .size(44.dp)
@@ -808,7 +828,8 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
                 Text(
                     "这个版本没有写更新说明。",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.revealOnEnter(1)
                 )
             } else {
                 ReleaseNotes(
@@ -816,11 +837,13 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 380.dp)
+                        .revealOnEnter(1)
                         .verticalScroll(rememberScrollState())
                 )
             }
 
             Spacer(Modifier.height(20.dp))
+            Column(Modifier.revealOnEnter(2)) {
             when (state) {
                 is UpdateDownloadState.Idle -> {
                     GlassButton(
@@ -971,6 +994,7 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
                         textAlign = TextAlign.Center
                     )
                 }
+            }
             }
         }
     }
