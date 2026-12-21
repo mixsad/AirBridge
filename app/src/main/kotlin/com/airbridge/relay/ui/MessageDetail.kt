@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -212,7 +211,9 @@ fun MessageDetailSheet(
                     clipboard.setText(AnnotatedString(body))
                     Toast.makeText(
                         context.applicationContext,
-                        if (call != null) "已复制来电信息" else "已复制全文",
+                        com.airbridge.relay.i18n.AppLanguage.translate(
+                            if (call != null) "已复制来电信息" else "已复制全文"
+                        ),
                         Toast.LENGTH_SHORT
                     ).show()
                 },
@@ -240,19 +241,21 @@ fun MessageDetailSheet(
 private fun CallDetailContent(type: EventType, call: CallPresentation) {
     Column(Modifier.fillMaxWidth()) {
         if (!call.contact.isNullOrBlank()) {
-            Text(call.contact, style = MaterialTheme.typography.headlineMedium)
+            Text(call.contact, style = MaterialTheme.typography.headlineMedium, localize = false)
             Spacer(Modifier.height(4.dp))
             Text(
                 call.displayNumber,
                 style = MaterialTheme.typography.titleMedium,
                 color = mutedTextColor(),
-                letterSpacing = 0.6.sp
+                letterSpacing = 0.6.sp,
+                localize = false
             )
         } else {
             Text(
                 call.displayNumber,
                 style = MaterialTheme.typography.headlineMedium,
-                letterSpacing = 0.8.sp
+                letterSpacing = 0.8.sp,
+                localize = false
             )
         }
 
@@ -317,7 +320,8 @@ private fun CallInfoRow(icon: ImageVector, label: String, value: String) {
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.End,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            localize = label != "联系人" && label != "被呼号码"
         )
     }
 }
@@ -368,7 +372,11 @@ fun LinkifiedText(
                     override fun onClick(linkAnnotation: LinkAnnotation) {
                         val opened = runCatching { uriHandler.openUri(link.url) }.isSuccess
                         if (!opened) {
-                            Toast.makeText(context.applicationContext, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context.applicationContext,
+                                com.airbridge.relay.i18n.AppLanguage.translate("没有可用的浏览器"),
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 }

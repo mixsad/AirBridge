@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">Encaminhamento de notificações AirBridge</string>
+    <string name="channel_status">Status do serviço de encaminhamento</string>
+    <string name="channel_status_desc">Notificação persistente para manter o encaminhamento ativo</string>
+    <string name="channel_inbox">Mensagens recebidas</string>
+    <string name="channel_inbox_desc">SMS, notificações e chamadas encaminhadas de outro telefone</string>
+    <string name="status_title">AirBridge está escutando</string>
+    <string name="status_text_idle">SMS · Notificações · Chamadas</string>
+    <string name="status_text_pending">%1$d itens a serem enviados</string>
+    <string name="status_text_receiving">Receptor · Aguardando mensagens</string>
+    <string name="status_text_receive_connecting">Receptor · Conectando</string>
+    <string name="status_text_receive_unconfigured">Receptor · Nenhum tópico preenchido ainda</string>
+    <string name="status_text_receive_offline">Receptor · A conexão é desconectada e tenta novamente automaticamente.</string>
+</resources>

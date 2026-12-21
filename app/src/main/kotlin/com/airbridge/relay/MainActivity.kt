@@ -1,5 +1,6 @@
 package com.airbridge.relay
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.transfer.TransferLink
 import com.airbridge.relay.ui.AirBridgeTheme
@@ -23,6 +25,10 @@ class MainActivity : ComponentActivity() {
 
     /** 通过 airbridge://transfer 深链进来时要连接的局域网传输；Compose 消费后清空。 */
     private val focusTransferLink = mutableStateOf<TransferLink?>(null)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

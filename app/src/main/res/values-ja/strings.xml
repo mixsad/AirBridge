@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">AirBridge 通知転送</string>
+    <string name="channel_status">転送サービス状態</string>
+    <string name="channel_status_desc">転送サービスを維持するための常駐通知</string>
+    <string name="channel_inbox">受信したメッセージ</string>
+    <string name="channel_inbox_desc">別のスマートフォンから転送されたSMS・通知・着信</string>
+    <string name="status_title">AirBridge は監視中</string>
+    <string name="status_text_idle">SMS・通知・通話</string>
+    <string name="status_text_pending">%1$d 個の送信アイテム</string>
+    <string name="status_text_receiving">受信者 · メッセージを待っています</string>
+    <string name="status_text_receive_connecting">受信機・接続中</string>
+    <string name="status_text_receive_unconfigured">受信者 · まだトピックが入力されていません</string>
+    <string name="status_text_receive_offline">受信者 · 接続が切断され、自動的に再試行されます。</string>
+</resources>

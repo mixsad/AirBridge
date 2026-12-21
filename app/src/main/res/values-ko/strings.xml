@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">AirBridge 알림 전달</string>
+    <string name="channel_status">전달 서비스 상태</string>
+    <string name="channel_status_desc">전달 서비스를 유지하기 위한 상시 알림</string>
+    <string name="channel_inbox">받은 메시지</string>
+    <string name="channel_inbox_desc">다른 휴대전화에서 전달된 문자, 알림, 전화</string>
+    <string name="status_title">AirBridge가 감지 중입니다</string>
+    <string name="status_text_idle">SMS · 알림 · 통화</string>
+    <string name="status_text_pending">%1$d 보낼 품목</string>
+    <string name="status_text_receiving">수신자 · 메시지를 기다리는 중</string>
+    <string name="status_text_receive_connecting">수신기 · 연결 중</string>
+    <string name="status_text_receive_unconfigured">수신자 · 아직 입력된 주제가 없습니다.</string>
+    <string name="status_text_receive_offline">수신기 · 연결이 끊어지고 자동으로 다시 시도됩니다.</string>
+</resources>

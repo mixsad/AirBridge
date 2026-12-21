@@ -29,9 +29,13 @@ object UpdatePromptManager {
     @Volatile
     private var checking = false
 
+    @Volatile
+    private var heartbeatSending = false
+
     /** App 回到前台时调用；内部会按日期节流，不会反复请求网络。 */
     fun onForeground(context: Context) {
         val app = context.applicationContext
+        maybeHeartbeat(app)
         if (checking) return
         checking = true
         scope.launch {
@@ -61,6 +65,21 @@ object UpdatePromptManager {
                 }
             } finally {
                 checking = false
+            }
+        }
+    }
+
+    private fun maybeHeartbeat(app: Context) {
+        if (heartbeatSending) return
+        val store = UpdateGuardStore(app)
+        if (!store.isHeartbeatDue()) return
+        store.markHeartbeatToday()
+        heartbeatSending = true
+        scope.launch {
+            try {
+                DailyHeartbeat.ping(app)
+            } finally {
+                heartbeatSending = false
             }
         }
     }

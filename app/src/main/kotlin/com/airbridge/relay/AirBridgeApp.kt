@@ -3,14 +3,21 @@ package com.airbridge.relay
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.work.FlushScheduler
 
 class AirBridgeApp : Application() {
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
+        AppLanguage.init(this, AppGraph.settings.language)
 
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(

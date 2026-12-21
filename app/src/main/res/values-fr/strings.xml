@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">Transfert de notifications AirBridge</string>
+    <string name="channel_status">État du service de transfert</string>
+    <string name="channel_status_desc">Notification persistante pour maintenir le transfert actif</string>
+    <string name="channel_inbox">Messages reçus</string>
+    <string name="channel_inbox_desc">SMS, notifications et appels transférés depuis un autre téléphone</string>
+    <string name="status_title">AirBridge surveille</string>
+    <string name="status_text_idle">SMS · Notifications · Appels</string>
+    <string name="status_text_pending">%1$d articles à envoyer</string>
+    <string name="status_text_receiving">Destinataire · En attente de messages</string>
+    <string name="status_text_receive_connecting">Récepteur · Connexion</string>
+    <string name="status_text_receive_unconfigured">Destinataire · Aucun sujet renseigné pour l\'instant</string>
+    <string name="status_text_receive_offline">Récepteur · La connexion est déconnectée et réessaye automatiquement.</string>
+</resources>

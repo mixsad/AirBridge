@@ -1,6 +1,7 @@
 package com.airbridge.relay.ui
 
 import com.airbridge.relay.core.EventType
+import com.airbridge.relay.i18n.AppLanguage
 
 /** 从通知正文里解析出的来电详情，详情页、消息列表和日志列表共用。 */
 data class CallPresentation(
@@ -31,17 +32,29 @@ data class CallPresentation(
 
         return when (type) {
             EventType.MISSED_CALL -> buildString {
-                append(if (region != null) "来自${region}的来电" else "这个号码打来电话")
+                append(
+                    AppLanguage.translate(
+                        if (region != null) "来自${region}的来电" else "这个号码打来电话"
+                    )
+                )
                 if (ringDuration != null) {
-                    append("，响了 $ringDuration，没接到。")
+                    append(
+                        AppLanguage.translate(
+                            "，响了 ${AppLanguage.translate(ringDuration)}，没接到。"
+                        )
+                    )
                 } else {
-                    append("，响铃后没接到。")
+                    append(AppLanguage.translate("，响铃后没接到。"))
                 }
             }
 
             EventType.CALL -> buildString {
-                append(if (region != null) "来自${region}的来电" else "有来电")
-                append("，已及时提醒。")
+                append(
+                    AppLanguage.translate(
+                        if (region != null) "来自${region}的来电" else "有来电"
+                    )
+                )
+                append(AppLanguage.translate("，已及时提醒。"))
             }
 
             else -> ""
@@ -53,11 +66,13 @@ data class CallPresentation(
         val parts = ArrayList<String>(3)
         if (!contact.isNullOrBlank()) parts += displayNumber
         area?.let { parts += it }
-        if (type == EventType.MISSED_CALL && ringDuration != null) parts += "响铃 $ringDuration"
+        if (type == EventType.MISSED_CALL && ringDuration != null) {
+            parts += AppLanguage.translate("响铃 ${AppLanguage.translate(ringDuration)}")
+        }
         if (parts.isNotEmpty()) return parts.joinToString(" · ")
         return when (type) {
-            EventType.MISSED_CALL -> "响铃后没接到"
-            EventType.CALL -> "来电已提醒"
+            EventType.MISSED_CALL -> AppLanguage.translate("响铃后没接到")
+            EventType.CALL -> AppLanguage.translate("来电已提醒")
             else -> ""
         }
     }

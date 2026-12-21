@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">Пересылка уведомлений AirBridge</string>
+    <string name="channel_status">Состояние службы пересылки</string>
+    <string name="channel_status_desc">Постоянное уведомление для работы службы пересылки</string>
+    <string name="channel_inbox">Полученные сообщения</string>
+    <string name="channel_inbox_desc">СМС, уведомления и звонки, пересланные с другого телефона</string>
+    <string name="status_title">AirBridge прослушивает</string>
+    <string name="status_text_idle">СМС · Уведомления · Звонки</string>
+    <string name="status_text_pending">%1$d предметов для отправки</string>
+    <string name="status_text_receiving">Получатель · Ожидание сообщений</string>
+    <string name="status_text_receive_connecting">Ресивер · Подключение</string>
+    <string name="status_text_receive_unconfigured">Получатель · Ни одна тема еще не заполнена</string>
+    <string name="status_text_receive_offline">Приемник · Соединение разорвано и автоматически повторяется.</string>
+</resources>

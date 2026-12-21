@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">AirBridge notification forwarding</string>
+    <string name="channel_status">Forwarding service status</string>
+    <string name="channel_status_desc">Persistent notification that keeps forwarding alive</string>
+    <string name="channel_inbox">Received messages</string>
+    <string name="channel_inbox_desc">SMS, notifications and calls forwarded from another phone</string>
+    <string name="status_title">AirBridge is listening</string>
+    <string name="status_text_idle">SMS · Notifications · Calls</string>
+    <string name="status_text_pending">%1$d items to be sent</string>
+    <string name="status_text_receiving">Receiver · Waiting for messages</string>
+    <string name="status_text_receive_connecting">Receiver · Connecting</string>
+    <string name="status_text_receive_unconfigured">Receiver · No topic filled in yet</string>
+    <string name="status_text_receive_offline">Receiver · The connection is disconnected and is retrying automatically.</string>
+</resources>

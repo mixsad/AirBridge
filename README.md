@@ -1,10 +1,12 @@
 # AirBridge
 
+**简体中文** | [English](README.en.md)
+
 把安卓备用机上的**短信 / 验证码 / App 通知 / 来电**，转发到你的 iPhone，或者另一台安卓。
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.13.0-lightgrey)
+![version](https://img.shields.io/badge/version-0.14.0-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
@@ -59,6 +61,7 @@
 - **局域网传文件**：两台手机连在同一个 Wi-Fi 时，打开「传输」页出示二维码，另一台手机扫码即可双向互传照片、视频和文件；
   iPhone 用相机扫码自动打开浏览器页面，安卓用 AirBridge「扫码连接」进入 App 内接收页，也可以手动输入地址和配对码；收到的文件点一下即可用系统安装器安装或交给手机默认应用打开；不经过任何服务器，关闭传输后连接立即失效。
 - **设置页**：应用内检查更新并直接下载安装（可见进度，校验签名）、历史更新日志（最近三个版本）、浅色 / 深色 / 跟随系统、隐藏后台、作者与许可、期望功能反馈。
+- **多语言界面**：内置简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский、Português，在设置「外观 → 语言」里随时切换。
 - **全新液体玻璃界面**：低饱和柔和背景、半透明磨砂玻璃卡片与高光描边；蓝色表示已开启、白色 / 浅灰表示已关闭，按钮和卡片都有明显的按压反馈；浅色 / 深色都适配。
 - **首次引导选择角色**：发送端保留状态 / 传输 / 通道 / 规则 / 日志，接收端只保留消息 / 传输 / 日志；之后可在设置「使用 → 重走引导」重新选择。
 

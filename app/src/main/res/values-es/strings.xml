@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">Reenvío de notificaciones de AirBridge</string>
+    <string name="channel_status">Estado del servicio de reenvío</string>
+    <string name="channel_status_desc">Notificación persistente para mantener activo el reenvío</string>
+    <string name="channel_inbox">Mensajes recibidos</string>
+    <string name="channel_inbox_desc">SMS, notificaciones y llamadas reenviadas desde otro teléfono</string>
+    <string name="status_title">AirBridge está escuchando</string>
+    <string name="status_text_idle">SMS · Notificaciones · Llamadas</string>
+    <string name="status_text_pending">%1$d artículos a enviar</string>
+    <string name="status_text_receiving">Receptor · Esperando mensajes</string>
+    <string name="status_text_receive_connecting">Receptor · Conexión</string>
+    <string name="status_text_receive_unconfigured">Receptor · Aún no se ha completado ningún tema</string>
+    <string name="status_text_receive_offline">Receptor · La conexión se desconecta y se vuelve a intentar automáticamente.</string>
+</resources>

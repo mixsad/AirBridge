@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,7 +142,11 @@ fun TransferScreen(
         if (granted) {
             showScanner = true
         } else {
-            Toast.makeText(context.applicationContext, "需要相机权限才能扫码连接", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context.applicationContext,
+                com.airbridge.relay.i18n.AppLanguage.translate("需要相机权限才能扫码连接"),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -159,14 +162,22 @@ fun TransferScreen(
 
     fun copyAddress(address: String) {
         clipboard.setText(AnnotatedString(address))
-        Toast.makeText(context.applicationContext, "地址已复制", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context.applicationContext,
+            com.airbridge.relay.i18n.AppLanguage.translate("地址已复制"),
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     /** 点开收到的文件：APK 交给系统安装器，照片和文档交给系统默认应用。 */
     fun openFile(name: String, path: String, uri: String?) {
         val error = TransferFileOpener.open(context, name, path, uri)
         if (error != null) {
-            Toast.makeText(context.applicationContext, error, Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context.applicationContext,
+                com.airbridge.relay.i18n.AppLanguage.translate(error),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -366,7 +377,7 @@ fun TransferScreen(
                 if (link == null) {
                     Toast.makeText(
                         latestContext.applicationContext,
-                        "没有识别到 AirBridge 的传输二维码，请重试",
+                        com.airbridge.relay.i18n.AppLanguage.translate("没有识别到 AirBridge 的传输二维码，请重试"),
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
@@ -821,7 +832,8 @@ private fun SavedCard(saved: SavedDownload, onOpen: () -> Unit) {
                 saved.name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -878,7 +890,8 @@ private fun OutboxFileTile(
                 file.name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
             Spacer(Modifier.height(2.dp))
             val statusText = when (val status = file.status) {
@@ -938,7 +951,8 @@ private fun RemoteFileTile(file: RemoteSharedFile, enabled: Boolean, onDownload:
                 file.name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -967,7 +981,8 @@ private fun SharedFileTile(file: SharedFile, onRemove: () -> Unit) {
                 file.name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1009,7 +1024,8 @@ private fun ReceivedFileTile(file: ReceivedFile, onOpen: () -> Unit) {
                 file.name,
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1023,7 +1039,8 @@ private fun ReceivedFileTile(file: ReceivedFile, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall,
                 color = mutedTextColor(),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                localize = false
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -1090,7 +1107,8 @@ private fun receivedFileIcon(name: String): ImageVector {
     }
 }
 
-private fun openActionLabel(name: String): String = if (isApkName(name)) "点按安装" else "点按打开"
+private fun openActionLabel(name: String): String =
+    com.airbridge.relay.i18n.AppLanguage.translate(if (isApkName(name)) "点按安装" else "点按打开")
 
 private fun formatFileSize(bytes: Long): String = when {
     bytes < 0 -> "未知大小"

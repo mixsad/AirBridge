@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -51,7 +52,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -87,6 +87,7 @@ import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.data.ThemeMode
 import com.airbridge.relay.feedback.FeedbackResult
 import com.airbridge.relay.feedback.FeedbackSender
+import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.update.ReleaseInfo
 import com.airbridge.relay.update.UpdateChecker
 import com.airbridge.relay.update.UpdateDownloadState
@@ -109,12 +110,14 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
     val scope = rememberCoroutineScope()
 
     val themeMode = remember(revision) { AppGraph.settings.themeMode }
+    val language = remember(revision) { AppGraph.settings.language }
     val hideFromRecents = remember(revision) { AppGraph.settings.hideFromRecents }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
     var releaseSheet by remember { mutableStateOf<ReleaseInfo?>(initialRelease) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -140,6 +143,46 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                 Spacer(Modifier.height(8.dp))
                 GlassCard(padding = PaddingValues(8.dp)) {
                     ThemeSegment(themeMode) { AppGraph.settings.updateThemeMode(it) }
+                    Spacer(Modifier.height(6.dp))
+                    Hairline(start = 8.dp)
+                    SurfaceRow(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        onClick = { showLanguage = true }
+                    ) {
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(fillColor()),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.Language,
+                                contentDescription = null,
+                                tint = accentColor(),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            "语言",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            AppLanguage.displayName(language),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedTextColor(),
+                            localize = false
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = mutedTextColor().copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
@@ -550,6 +593,18 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
 
     if (showHistory) {
         ChangelogHistorySheet { showHistory = false }
+    }
+
+    if (showLanguage) {
+        LanguageSheet(
+            current = language,
+            onSelect = { code ->
+                AppGraph.settings.updateLanguage(code)
+                AppLanguage.set(context, code)
+                showLanguage = false
+            },
+            onDismiss = { showLanguage = false }
+        )
     }
 }
 

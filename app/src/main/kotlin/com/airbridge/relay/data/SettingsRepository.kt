@@ -139,6 +139,10 @@ class SettingsRepository(context: Context) {
     var themeMode: ThemeMode = read(KEY_THEME_MODE, ThemeMode.SYSTEM)
         private set
 
+    /** 界面语言：zh / en / ja / ko / es / fr / de / ru / pt，由 AppLanguage 负责应用与翻译。 */
+    var language: String = prefs.getString(KEY_LANGUAGE, "zh").orEmpty().ifBlank { "zh" }
+        private set
+
     var channels: List<ChannelConfig> = read(KEY_CHANNELS, emptyList())
         private set
 
@@ -208,6 +212,14 @@ class SettingsRepository(context: Context) {
         write(KEY_THEME_MODE, mode)
     }
 
+    fun updateLanguage(code: String) {
+        val clean = code.trim().take(8)
+        if (clean.isBlank() || language == clean) return
+        language = clean
+        prefs.edit().putString(KEY_LANGUAGE, clean).apply()
+        bump()
+    }
+
     /** 安装 ID：反馈限流用，本机生成一次后固定，不涉及任何个人信息。 */
     fun installId(): String {
         prefs.getString(KEY_INSTALL_ID, null)?.takeIf { it.isNotBlank() }?.let { return it }
@@ -257,6 +269,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CALL_DETAIL_OPTIONS = "call_detail_options"
         const val KEY_RECEIVER = "receiver"
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_LANGUAGE = "language"
         const val KEY_INSTALL_ID = "install_id"
         const val KEY_CHANNELS = "channels"
         const val KEY_RECENT_PACKAGES = "recent_packages"

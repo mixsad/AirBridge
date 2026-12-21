@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -191,7 +190,8 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
                     call.headline,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    localize = false
                 )
                 val meta = call.listMeta(type)
                 if (meta.isNotBlank()) {
@@ -211,14 +211,21 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    localize = false
                 )
             }
             Spacer(Modifier.height(5.dp))
             Text(
-                statusText + if (message.attempts > 1) "，第 ${message.attempts} 次" else "",
+                com.airbridge.relay.i18n.AppLanguage.translate(statusText) +
+                    if (message.attempts > 1) {
+                        com.airbridge.relay.i18n.AppLanguage.translate("，第 ${message.attempts} 次")
+                    } else {
+                        ""
+                    },
                 style = MaterialTheme.typography.labelSmall,
-                color = dotColor
+                color = dotColor,
+                localize = false
             )
             message.lastError?.let { error ->
                 Spacer(Modifier.height(3.dp))
@@ -227,7 +234,8 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    localize = false
                 )
             }
         }

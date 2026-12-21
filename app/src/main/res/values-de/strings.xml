@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_listener_label">AirBridge Benachrichtigungsweiterleitung</string>
+    <string name="channel_status">Weiterleitungsdienst-Status</string>
+    <string name="channel_status_desc">Dauerhafte Benachrichtigung, um die Weiterleitung aktiv zu halten</string>
+    <string name="channel_inbox">Empfangene Nachrichten</string>
+    <string name="channel_inbox_desc">Von einem anderen Telefon weitergeleitete SMS, Benachrichtigungen und Anrufe</string>
+    <string name="status_title">AirBridge überwacht</string>
+    <string name="status_text_idle">SMS · Benachrichtigungen · Anrufe</string>
+    <string name="status_text_pending">%1$d Artikel, die versendet werden sollen</string>
+    <string name="status_text_receiving">Empfänger · Warten auf Nachrichten</string>
+    <string name="status_text_receive_connecting">Empfänger · Anschließen</string>
+    <string name="status_text_receive_unconfigured">Empfänger · Noch kein Thema ausgefüllt</string>
+    <string name="status_text_receive_offline">Empfänger · Die Verbindung wird getrennt und es wird automatisch erneut versucht.</string>
+</resources>

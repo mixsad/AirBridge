@@ -17,6 +17,12 @@ internal class UpdateGuardStore(context: Context) {
         prefs.edit().putString(KEY_LAST_DATE, LocalDate.now().toString()).apply()
     }
 
+    fun isHeartbeatDue(): Boolean = prefs.getString(KEY_HEARTBEAT_DATE, "").orEmpty() != LocalDate.now().toString()
+
+    fun markHeartbeatToday() {
+        prefs.edit().putString(KEY_HEARTBEAT_DATE, LocalDate.now().toString()).apply()
+    }
+
     fun criticalRelease(): ReleaseInfo? {
         val version = prefs.getString(KEY_CRITICAL_VERSION, "").orEmpty()
         if (version.isBlank()) return null
@@ -46,6 +52,7 @@ internal class UpdateGuardStore(context: Context) {
 
     private companion object {
         const val KEY_LAST_DATE = "last_check_date"
+        const val KEY_HEARTBEAT_DATE = "heartbeat_date"
         const val KEY_CRITICAL_VERSION = "critical_version"
         const val KEY_CRITICAL_NAME = "critical_name"
         const val KEY_CRITICAL_NOTES = "critical_notes"
