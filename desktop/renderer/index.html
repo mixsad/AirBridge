@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>AirBridge</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true">
+    <symbol id="i-messages" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.6 9.6 0 0 1-3.4-.7L3 21l1.8-4.6A8 8 0 0 1 3.6 11.5 8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4Z"/><path d="M8 10.5h8M8 14h5"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.92 1.92-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.72v-.08A1.7 1.7 0 0 0 11.14 18.4a1.7 1.7 0 0 0-1.88.34l-.06.06-1.92-1.92.06-.06A1.7 1.7 0 0 0 7.68 15a1.7 1.7 0 0 0-1.56-1.03H6v-2.72h.12A1.7 1.7 0 0 0 7.68 10.2a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.92-1.92.06.06a1.7 1.7 0 0 0 1.88.34A1.7 1.7 0 0 0 12.17 5.2V5h2.72v.2a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.92 1.92-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03H21v2.72h-.08A1.7 1.7 0 0 0 19.4 15Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></symbol>
+    <symbol id="i-sms" viewBox="0 0 24 24"><path d="M20.5 12a8 8 0 0 1-8.5 8 9 9 0 0 1-3.2-.6L4 21l1.6-4.2A7.5 7.5 0 0 1 4.5 12 8 8 0 0 1 12 4a8 8 0 0 1 8.5 8Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M20.5 16.9v2.7a1.8 1.8 0 0 1-2 1.8 17.8 17.8 0 0 1-7.8-2.8 17.5 17.5 0 0 1-5.4-5.4A17.8 17.8 0 0 1 2.5 5.4a1.8 1.8 0 0 1 1.8-2h2.7a1.8 1.8 0 0 1 1.8 1.6c.1 1 .4 2 .7 2.9a1.8 1.8 0 0 1-.4 1.9l-1.2 1.2a14.4 14.4 0 0 0 5.4 5.4l1.2-1.2a1.8 1.8 0 0 1 1.9-.4c.9.3 1.9.6 2.9.7a1.8 1.8 0 0 1 1.6 1.8Z"/></symbol>
+    <symbol id="i-phone-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M8.7 8.7A16 16 0 0 0 5.3 12.2 17.8 17.8 0 0 0 10.7 17.6a16 16 0 0 0 2.5 1.4M12.2 5.4a17.8 17.8 0 0 1 8.3 2.9v2.7a1.8 1.8 0 0 1-2 1.8 17.9 17.9 0 0 0-2.7-.5"/><path d="M20.5 16.9v2.7a1.8 1.8 0 0 1-2 1.8 17.8 17.8 0 0 1-7.8-2.8"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6.5L13 2Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2.4"/><path d="M5 16H4.5A1.5 1.5 0 0 1 3 14.5v-10A1.5 1.5 0 0 1 4.5 3h10A1.5 1.5 0 0 1 16 4.5V5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-4M4 5v5h5"/><path d="M4 13a8 8 0 0 0 14.8 4M20 19v-5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.2A1.8 1.8 0 0 0 9.1 21h5.8a1.8 1.8 0 0 0 1.8-1.8L17.5 7M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 19h19"/></symbol>
+    <symbol id="i-phone-small" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0"/><path d="M6.6 13a8 8 0 0 1 10.8 0"/><path d="M9.7 16.4a3.8 3.8 0 0 1 4.6 0"/><circle cx="12" cy="19.4" r="1"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5.5m0 0L8.2 9.3M12 5.5l3.8 3.8"/><path d="M5 15.5v2A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v10.5m0 0 3.7-3.7M12 15l-3.7-3.7"/><path d="M5 18.5h14"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h3l1.7 2H17a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 19H6.5A2.5 2.5 0 0 1 4 16.5v-9Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.4L18 8.1V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5Z"/><path d="M13 3.8V8h4.2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.5 6.8"/><path d="M14 10a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.1-1.1"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v3.5A2.5 2.5 0 0 1 15.5 20h-9A2.5 2.5 0 0 1 4 17.5v-9A2.5 2.5 0 0 1 6.5 6H10"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 17-5-5 5-5"/><path d="m15 7 5 5-5 5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5"/><path d="M12 8V5M8.2 6.2 9.6 8.6M15.8 6.2l-1.4 2.4M7 13H4M20 13h-3M7.6 17.2 5.2 19.2M16.4 17.2l2.4 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.6c0 4.2-2.9 7.2-7 8.9-4.1-1.7-7-4.7-7-8.9V6l7-2.5Z"/><path d="m9 12 2.2 2.2L15.2 10"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.4 12.2 2.4 2.4 4.8-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.2-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.4 0C6.4.9 5.3 1.2 5.3 1.2a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 7.6c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V20"/></symbol>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.6 20.1 7.3v9.4L12 21.4 3.9 16.7V7.3L12 2.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/></svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">AirBridge</span>
+          <span class="brand-sub">Desktop</span>
+        </span>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item" data-view="messages">
+          <svg class="icon"><use href="#i-messages"/></svg>
+          <span>消息</span>
+          <span class="nav-badge" id="unreadBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="transfer">
+          <svg class="icon"><use href="#i-swap"/></svg>
+          <span>传输</span>
+        </button>
+        <button class="nav-item" data-view="pairing">
+          <svg class="icon"><use href="#i-qr"/></svg>
+          <span>配对</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg class="icon"><use href="#i-settings"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="conn-pill" id="connPill">
+          <span class="conn-dot"></span>
+          <span id="connText">连接中</span>
+        </div>
+        <div class="privacy-line">
+          <svg class="icon"><use href="#i-lock"/></svg>
+          <span>端到端加密 · 本地解密</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <h1 id="topTitle">消息</h1>
+          <p id="topSub">备用机的消息，也会落到这里</p>
+        </div>
+        <div class="topbar-actions" id="topActions"></div>
+      </header>
+
+      <div class="views">
+        <section class="view" id="view-messages">
+          <div class="toolbar">
+            <div class="filters" id="filters">
+              <button class="chip active" data-filter="all">全部</button>
+              <button class="chip" data-filter="code">验证码</button>
+              <button class="chip" data-filter="sms">短信</button>
+              <button class="chip" data-filter="notification">通知</button>
+              <button class="chip" data-filter="call">来电</button>
+            </div>
+            <label class="search">
+              <svg class="icon"><use href="#i-search"/></svg>
+              <input id="searchInput" type="text" placeholder="搜索消息、号码或内容" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <div class="message-scroll" id="messageScroll">
+            <div id="messageGroups"></div>
+            <div class="empty" id="emptyMessages" hidden>
+              <div class="empty-art">
+                <span class="empty-phone"><svg class="icon"><use href="#i-phone-small"/></svg></span>
+                <span class="empty-waves"><i></i><i></i><i></i></span>
+                <span class="empty-laptop"><svg class="icon"><use href="#i-laptop"/></svg></span>
+              </div>
+              <h3 id="emptyTitle">还没有消息</h3>
+              <p id="emptyText">用 AirBridge 扫描配对二维码后，备用机的短信、验证码和来电提醒会同步出现在这里。</p>
+              <button class="btn btn-primary" id="emptyPairBtn">
+                <svg class="icon"><use href="#i-qr"/></svg>
+                查看配对二维码
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-transfer">
+          <div class="transfer-scroll">
+            <div class="transfer-wrap" id="transferBody"></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-pairing">
+          <div class="pairing-grid">
+            <div class="glass qr-panel">
+              <div class="qr-frame">
+                <span class="qr-pulse"></span>
+                <img id="qrImage" alt="配对二维码" width="236" height="236">
+              </div>
+              <div class="qr-status" id="qrStatus">
+                <span class="status-dot"></span>
+                <span id="qrStatusText">等待扫码</span>
+              </div>
+              <p class="qr-caption" id="qrCaption">用 AirBridge 安卓端扫描这个二维码</p>
+            </div>
+
+            <div class="pairing-copy">
+              <p class="eyebrow">电脑端配对</p>
+              <h2>扫一下，<br>电脑和主力机一起收。</h2>
+              <p class="lede">不用填服务器、主题或密码。打开 AirBridge 扫一下二维码，手机就会自动完成配对并开始向电脑转发。</p>
+              <ol class="steps">
+                <li>
+                  <span class="step-num">1</span>
+                  <div>
+                    <strong>打开手机上的 AirBridge</strong>
+                    <span>底部进入「通道」，点开「电脑端」。</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">2</span>
+                  <div>
+                    <strong>点「扫码配对」</strong>
+                    <span>允许相机权限，对准左边的二维码。</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">3</span>
+                  <div>
+                    <strong>发一条测试确认</strong>
+                    <span>配对成功后会自动启用，可以同时保留主力机通道。</span>
+                  </div>
+                </li>
+              </ol>
+              <div class="pairing-actions">
+                <button class="btn btn-secondary" id="resetPairBtn">
+                  <svg class="icon"><use href="#i-refresh"/></svg>
+                  <span id="resetPairLabel">重新生成配对码</span>
+                </button>
+              </div>
+              <p class="privacy-note">
+                <svg class="icon"><use href="#i-lock"/></svg>
+                消息在手机端用 AES-256-GCM 加密，经 ntfy 公共主题中转，只在这台电脑本地解密。
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="settings-scroll">
+            <div class="settings-grid">
+              <div class="glass settings-card">
+                <div class="card-title">配对与连接</div>
+                <div class="info-rows">
+                  <div class="info-row"><span>电脑名称</span><strong id="infoName">—</strong></div>
+                  <div class="info-row"><span>转发服务</span><strong id="infoServer">—</strong></div>
+                  <div class="info-row"><span>主题</span><strong class="mono" id="infoTopic">—</strong></div>
+                  <div class="info-row"><span>加密方式</span><strong>AES-256-GCM</strong></div>
+                  <div class="info-row"><span>配对状态</span><strong id="infoPaired">等待扫码</strong></div>
+                </div>
+                <button class="btn btn-secondary full" id="settingsResetPair">
+                  <svg class="icon"><use href="#i-refresh"/></svg>
+                  <span id="settingsResetLabel">重新生成配对码</span>
+                </button>
+              </div>
+
+              <div class="glass settings-card">
+                <div class="card-title">通用</div>
+                <div class="setting-row">
+                  <div><strong>开机自动启动</strong><span>登录系统后在后台自动接收消息</span></div>
+                  <button class="switch" id="switchAutoLaunch" role="switch" aria-label="开机自动启动" aria-checked="false"><span></span></button>
+                </div>
+                <div class="setting-row">
+                  <div><strong>桌面通知</strong><span>收到消息时弹出系统通知</span></div>
+                  <button class="switch" id="switchNotifications" role="switch" aria-label="桌面通知" aria-checked="false"><span></span></button>
+                </div>
+                <div class="card-spacer"></div>
+                <p class="settings-hint">关闭窗口后 AirBridge 会继续待在菜单栏 / 系统托盘里接收消息，退出请使用菜单里的「退出」。</p>
+              </div>
+
+              <div class="glass settings-card">
+                <div class="card-title">文件传输</div>
+                <div class="setting-row">
+                  <div><strong>保存位置</strong><span>局域网传输收到的文件会保存到这里</span></div>
+                  <button class="btn btn-secondary small" id="openTransferDirBtn">
+                    <svg class="icon"><use href="#i-folder"/></svg>
+                    打开文件夹
+                  </button>
+                </div>
+                <div class="path-box" id="transferDirBox">
+                  <svg class="icon"><use href="#i-folder"/></svg>
+                  <span class="mono" id="transferDirText">—</span>
+                </div>
+                <div class="card-spacer"></div>
+                <div class="row-actions">
+                  <button class="btn btn-secondary small" id="chooseTransferDirBtn">
+                    <svg class="icon"><use href="#i-folder"/></svg>
+                    选择文件夹
+                  </button>
+                  <button class="btn btn-ghost small" id="resetTransferDirBtn">恢复默认</button>
+                </div>
+              </div>
+
+              <div class="glass settings-card">
+                <div class="card-title">本地数据</div>
+                <div class="setting-row">
+                  <div><strong id="historyCountTitle">本地消息</strong><span>只保存在这台电脑上，不会上传</span></div>
+                  <span class="count-pill" id="historyCount">0 条</span>
+                </div>
+                <p class="settings-hint">最多保留最近 600 条消息，清空后无法恢复；传输收到的文件保存在左侧设置的位置。</p>
+                <div class="card-spacer"></div>
+                <button class="btn btn-danger full" id="clearHistoryBtn">
+                  <svg class="icon"><use href="#i-trash"/></svg>
+                  <span id="clearHistoryLabel">清空本地历史</span>
+                </button>
+              </div>
+
+              <div class="glass settings-card wide" id="updateCard">
+                <div class="card-head-row">
+                  <div class="card-title">版本与更新</div>
+                  <span class="soft-pill" id="aboutVersion">版本 0.15.0</span>
+                </div>
+                <div class="update-layout">
+                  <div class="update-left">
+                    <div class="info-rows">
+                      <div class="info-row"><span>当前版本</span><strong id="versionCurrent">0.15.0</strong></div>
+                      <div class="info-row"><span>运行平台</span><strong id="versionPlatform">—</strong></div>
+                      <div class="info-row"><span>更新来源</span><strong>GitHub Release</strong></div>
+                    </div>
+                    <div class="row-actions">
+                      <button class="btn btn-primary" id="checkUpdateBtn">
+                        <svg class="icon"><use href="#i-refresh"/></svg>
+                        <span id="checkUpdateLabel">检查更新</span>
+                      </button>
+                      <button class="btn btn-secondary" id="openReleasesBtn">
+                        <svg class="icon"><use href="#i-external"/></svg>
+                        GitHub 发布页
+                      </button>
+                    </div>
+                    <div class="update-status" id="updateStatus" hidden></div>
+                  </div>
+                  <div class="update-right">
+                    <div class="update-placeholder" id="updatePlaceholder">点「检查更新」看看有没有新版本；发现新版本后会在右侧显示更新内容，并可直接下载安装。</div>
+                    <div class="update-notes" id="updateNotes" hidden></div>
+                    <div class="update-progress" id="updateProgressWrap" hidden>
+                      <div class="update-progress-head">
+                        <span id="updateProgressLabel">正在下载…</span>
+                        <span id="updateProgressPct">0%</span>
+                      </div>
+                      <div class="progress-track"><i id="updateProgressBar"></i></div>
+                      <div class="update-progress-foot">
+                        <span id="updateProgressBytes"></span>
+                        <button class="btn btn-ghost small" id="updateCancelBtn">取消下载</button>
+                      </div>
+                    </div>
+                    <div class="row-actions update-actions" id="updateActions" hidden>
+                      <button class="btn btn-primary" id="updateDownloadBtn">
+                        <svg class="icon"><use href="#i-download"/></svg>
+                        <span>下载并安装</span>
+                      </button>
+                      <button class="btn btn-primary" id="updateInstallBtn" hidden>
+                        <svg class="icon"><use href="#i-refresh"/></svg>
+                        <span>重启并安装</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <p class="settings-hint">直接在本机下载并校验安装包，确认无误后自动替换并重启。更新只通过官方 GitHub Release 分发。</p>
+              </div>
+
+              <div class="glass settings-card wide" id="authorCard">
+                <div class="author-top">
+                  <div class="author-head">
+                    <span class="author-avatar">M</span>
+                    <div class="author-copy">
+                      <strong>mixsad</strong>
+                      <span>AirBridge 的作者，独立开发者</span>
+                    </div>
+                  </div>
+                  <div class="author-links">
+                    <button class="link-row" data-open-url="https://github.com/mixsad/AirBridge" title="在 GitHub 查看开源项目">
+                      <svg class="icon"><use href="#i-code"/></svg>
+                      <span>开源项目</span>
+                      <svg class="icon arrow"><use href="#i-external"/></svg>
+                    </button>
+                    <button class="link-row" data-open-url="https://github.com/mixsad" title="GitHub 主页">
+                      <svg class="icon"><use href="#i-github"/></svg>
+                      <span>GitHub 主页</span>
+                      <svg class="icon arrow"><use href="#i-external"/></svg>
+                    </button>
+                    <button class="link-row" data-open-url="https://github.com/mixsad/AirBridge/issues" title="问题反馈">
+                      <svg class="icon"><use href="#i-bug"/></svg>
+                      <span>问题反馈</span>
+                      <svg class="icon arrow"><use href="#i-external"/></svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="author-panels">
+                  <div class="author-panel" id="contactPanel">
+                    <div class="panel-title">
+                      <svg class="icon"><use href="#i-messages"/></svg>
+                      联系作者
+                    </div>
+                    <p class="panel-desc">想要什么功能、遇到什么问题，都可以直接写给作者。</p>
+                    <div class="contact-chips" id="feedbackKinds">
+                      <button class="chip active" data-kind="feature">期望功能</button>
+                      <button class="chip" data-kind="app">定制 App</button>
+                    </div>
+                    <label class="field">
+                      <span>想要什么</span>
+                      <textarea id="feedbackText" class="glass-textarea" rows="3" maxlength="1000" placeholder="例如：希望电脑端也能定时静默接收消息"></textarea>
+                    </label>
+                    <div class="field-foot"><span id="feedbackCount">0 / 1000</span></div>
+                    <label class="field">
+                      <span>联系方式（可选）</span>
+                      <input id="feedbackContact" class="glass-input" type="text" maxlength="120" placeholder="邮箱或微信，方便追问">
+                    </label>
+                    <div class="row-actions">
+                      <button class="btn btn-primary" id="feedbackSendBtn">
+                        <svg class="icon"><use href="#i-arrow"/></svg>
+                        <span id="feedbackSendLabel">发送给作者</span>
+                      </button>
+                      <button class="btn btn-secondary" id="feedbackMailBtn">
+                        <svg class="icon"><use href="#i-messages"/></svg>
+                        用邮件发送
+                      </button>
+                    </div>
+                    <div class="feedback-msg" id="feedbackMsg" hidden></div>
+                  </div>
+
+                  <div class="author-panel donate-panel" id="donatePanel">
+                    <div class="panel-title center">
+                      <svg class="icon"><use href="#i-heart"/></svg>
+                      打赏作者
+                    </div>
+                    <p class="panel-desc center">如果软件能帮助到你，或者觉得还不错的话，可以给作者一点支持，感激不尽。</p>
+                    <div class="donate-qr">
+                      <img src="./assets/tip_wechat.png" width="188" height="188" alt="微信赞赏码" draggable="false">
+                    </div>
+                    <p class="donate-caption">打开微信扫一扫，扫描上方赞赏码</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="drawer-scrim" id="drawerScrim"></div>
+  <aside class="detail-drawer" id="detailDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-type" id="detailTypeBadge"></div>
+      <button class="icon-btn" id="closeDrawer" aria-label="关闭详情">
+        <svg class="icon"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    <h2 class="detail-title" id="detailTitle"></h2>
+    <div class="detail-meta" id="detailMeta"></div>
+    <div class="detail-body" id="detailBody"></div>
+    <div class="detail-code" id="detailCode" hidden>
+      <div>
+        <span>验证码</span>
+        <strong id="detailCodeValue"></strong>
+      </div>
+      <button class="btn btn-primary small" id="copyDetailCode">
+        <svg class="icon"><use href="#i-copy"/></svg>
+        复制验证码
+      </button>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-secondary full" id="copyDetailAll">
+        <svg class="icon"><use href="#i-copy"/></svg>
+        复制全文
+      </button>
+    </div>
+  </aside>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <script src="./app.js"></script>
+</body>
+</html>

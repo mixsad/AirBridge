@@ -11,6 +11,7 @@ object SenderRegistry {
         DingTalkSender(),
         TelegramSender(),
         NtfySender(),
+        DesktopSender(),
         EmailSender(),
         WebhookSender()
     )

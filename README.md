@@ -6,7 +6,7 @@
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.14.0-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.0-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
@@ -44,7 +44,7 @@
 - **短信转发**：多卡、长短信拼接、自动识别验证码。
 - **App 通知转发**：用应用图标网格选择要转发或屏蔽的 App（「只转发选中的」/「只屏蔽选中的」一键切换），支持关键词过滤与免打扰时段。
 - **来电与未接来电提醒**：来电通知附带来电时间、号码归属地和未接响铃时长；归属地使用内置离线号段数据查询，不联网、不上传号码。可在「状态 → 来电提醒 → 来电通知内容」中自定义显示哪些字段并实时预览。
-- **8 个发送通道**：Bark、飞书、企业微信、钉钉、Telegram、ntfy、邮箱、自定义 Webhook。
+- **9 个发送通道**：Bark、飞书、企业微信、钉钉、Telegram、ntfy、**电脑端**、邮箱、自定义 Webhook。
 - **安卓 → 安卓**：接收端装同一个 APK，首次打开选择「接收端」，填同一个 ntfy 服务器和主题就能收消息，
   不用再单独装 ntfy 客户端；引导里会提醒发送端安卓也启用 ntfy，接收端跳过短信和电话权限。
 - **运营商呼叫转移**：开通 / 查询 / 关闭，支持无条件与无应答，可定时自动开关。
@@ -60,6 +60,7 @@
   安卓接收端点通知直达对应消息详情，iPhone 上的长通知则通过 Bark 跳转只读详情页查看全文（内容只在链接片段里本地解码，不上传服务器）。
 - **局域网传文件**：两台手机连在同一个 Wi-Fi 时，打开「传输」页出示二维码，另一台手机扫码即可双向互传照片、视频和文件；
   iPhone 用相机扫码自动打开浏览器页面，安卓用 AirBridge「扫码连接」进入 App 内接收页，也可以手动输入地址和配对码；收到的文件点一下即可用系统安装器安装或交给手机默认应用打开；不经过任何服务器，关闭传输后连接立即失效。
+- **电脑端 AirBridge Desktop**：macOS（Apple 芯片与 Intel 分开打包）和 Windows 64 位都能装。电脑端打开配对页出示二维码，手机在「通道 → 电脑端」扫码配对，就能和主力机同时收到消息；电脑端也有局域网传文件（扫码或填写地址与手机互传）、检查更新并在软件内下载安装、直接打开 GitHub 开源项目以及联系作者反馈。
 - **设置页**：应用内检查更新并直接下载安装（可见进度，校验签名）、历史更新日志（最近三个版本）、浅色 / 深色 / 跟随系统、隐藏后台、作者与许可、期望功能反馈。
 - **多语言界面**：内置简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский、Português，在设置「外观 → 语言」里随时切换。
 - **全新液体玻璃界面**：低饱和柔和背景、半透明磨砂玻璃卡片与高光描边；蓝色表示已开启、白色 / 浅灰表示已关闭，按钮和卡片都有明显的按压反馈；浅色 / 深色都适配。
@@ -74,6 +75,7 @@
 | **飞书 / 企业微信 / 钉钉** | 已经在用的人 | 群自定义机器人 Webhook |
 | **Telegram** | 能访问 Telegram 的人 | 需要 Bot Token 和 chat id |
 | **ntfy** | 想自建、或不想用第三方推送 | 主题名等于密码，起个猜不到的；安卓接收端用 AirBridge 自带的接收模式 |
+| **电脑端** | 想把消息同步到电脑的人 | 手机扫码配对电脑端，AES-256-GCM 加密，与主力机通道可同时启用 |
 | **自定义 Webhook** | 要接自己的服务 | POST JSON，支持 HMAC-SHA256 签名 |
 
 每个通道在 App 里都有**分步配置说明和官方文档链接**，不是丢给你一个空表单。
@@ -121,6 +123,15 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 3. 在另一台手机选文件即可上传，自动保存到对方「下载 / AirBridge」；一方在「传输」页点「选择文件」共享文件后，另一方点一下就能下载。
 
 只走局域网，不经过任何服务器；关闭开启传输那台手机上的「传输」后地址立即失效。用浏览器传输时请保持页面在前台。
+
+### 6. 电脑端（可选）
+
+电脑端 AirBridge Desktop 支持 macOS 与 Windows：
+
+1. 从 [Releases](https://github.com/mixsad/AirBridge/releases) 下载对应安装包：macOS Apple 芯片选 `mac-arm64`，Intel 选 `mac-x64`；Windows 选 `win-x64`。解压后打开 AirBridge Desktop，停留在「配对」页出示二维码。
+2. 手机 AirBridge → 通道 → 电脑端 → 扫码配对，配对成功后会自动启用；可以和主力机通道同时开启，消息会同时发到两边。
+3. 电脑端左侧「传输」页：开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页显示的地址和 6 位配对码反向连接。
+4. 设置里可以选择传输文件保存位置、检查更新并在软件内下载安装、打开 GitHub 开源项目、联系作者反馈。
 
 ## 使用两台手机做适配测试
 
@@ -173,6 +184,7 @@ airbridge/
 │       ├── ui/          界面（含设置页、主题模式）
 │       ├── data/        Room 数据库、设置仓库
 │       └── util/        权限与设置页跳转
+├── desktop/             电脑端 AirBridge Desktop（Electron，macOS / Windows）
 ├── feedback-relay/      反馈中转：Node.js（国内可达），直连 Bark
 ├── feedback-worker/     反馈中转备选：Cloudflare Worker + Bark
 ├── docs/                文档与截图

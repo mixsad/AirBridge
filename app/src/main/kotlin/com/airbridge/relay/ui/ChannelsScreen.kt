@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Mail
@@ -61,7 +62,7 @@ fun ChannelsScreen(revision: Long) {
         item {
             Spacer(Modifier.height(6.dp))
             Text(
-                "至少启用一个通道，点任意一行或右侧开关打开配置。",
+                "可以同时启用多个通道：例如主力机和电脑端会同时收到。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -215,25 +216,40 @@ private fun ChannelSheet(
 
             Spacer(Modifier.height(18.dp))
             Text(
-                "填到这里",
+                if (sender.id == "desktop") "配对电脑" else "填到这里",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.revealOnEnter(2)
             )
             Spacer(Modifier.height(8.dp))
 
-            sender.params().forEach { spec ->
-                GlassTextField(
-                    value = values[spec.key].orEmpty(),
-                    onValueChange = { raw ->
-                        // 输入过程中不动，保存或测试时才清洗
+            if (sender.id == "desktop") {
+                DesktopPairingCard(
+                    params = values.toMap(),
+                    onPaired = { paired ->
+                        values.clear()
+                        values.putAll(paired)
+                        enabled = true
                         extractedNote = null
-                        values[spec.key] = raw
-                    },
-                    label = if (spec.required) spec.label else "${spec.label}（可选）",
-                    hint = spec.hint,
-                    secret = spec.secret
+                        message = "配对成功，可以发送测试了"
+                        resultOk = true
+                        AppGraph.settings.updateChannel(ChannelConfig(sender.id, true, paired))
+                    }
                 )
-                Spacer(Modifier.height(10.dp))
+            } else {
+                sender.params().forEach { spec ->
+                    GlassTextField(
+                        value = values[spec.key].orEmpty(),
+                        onValueChange = { raw ->
+                            // 输入过程中不动，保存或测试时才清洗
+                            extractedNote = null
+                            values[spec.key] = raw
+                        },
+                        label = if (spec.required) spec.label else "${spec.label}（可选）",
+                        hint = spec.hint,
+                        secret = spec.secret
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
             }
 
             extractedNote?.let { note ->
@@ -311,6 +327,7 @@ private fun senderIcon(id: String): ImageVector = when (id) {
     "dingtalk" -> Icons.Rounded.Campaign
     "telegram" -> Icons.AutoMirrored.Rounded.Send
     "ntfy" -> Icons.Rounded.Campaign
+    "desktop" -> Icons.Rounded.Computer
     "email" -> Icons.Rounded.Mail
     else -> Icons.Rounded.Link
 }

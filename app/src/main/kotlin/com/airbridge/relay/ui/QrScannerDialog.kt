@@ -58,7 +58,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 @Composable
 fun QrScannerDialog(
     onDismiss: () -> Unit,
-    onScanned: (String) -> Unit
+    onScanned: (String) -> Unit,
+    title: String = "对准另一台手机上的二维码",
+    hint: String = "iPhone 用相机扫码直接打开浏览器；安卓用 AirBridge 扫码进入传输页"
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -94,13 +96,13 @@ fun QrScannerDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    cameraError ?: "对准另一台手机上的二维码",
+                    cameraError ?: title,
                     style = MaterialTheme.typography.titleMedium,
                     color = if (cameraError != null) Color(0xFFFFB340) else Color.White,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    "iPhone 用相机扫码直接打开浏览器；安卓用 AirBridge 扫码进入传输页",
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center

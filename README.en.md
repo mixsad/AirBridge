@@ -42,7 +42,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 - **SMS forwarding**: dual SIM, long SMS reassembly, automatic verification-code detection.
 - **App notification forwarding**: pick apps from an icon grid to forward or block (“Forward selected” / “Block selected” one-tap switch), with keyword filters and quiet hours.
 - **Incoming and missed call alerts**: call notifications include call time, number region and missed-call ring duration. Region lookup uses built-in offline data; no network, no number upload. Customize which fields are shown with live preview under “Status → Call alerts → Call notification details”.
-- **8 sending channels**: Bark, Feishu, WeCom, DingTalk, Telegram, ntfy, Email, and custom Webhook.
+- **9 sending channels**: Bark, Feishu, WeCom, DingTalk, Telegram, ntfy, **Desktop**, Email, and custom Webhook.
 - **Android → Android**: install the same APK on the receiver, choose “Receiver” on first launch, and enter the same ntfy server and topic — no separate ntfy client needed. The guide reminds you to enable ntfy on the sender too; the receiver skips SMS and phone permissions.
 - **Carrier call forwarding**: activate / check / cancel, supporting unconditional and no-answer forwarding, with scheduled switching.
   “Cancel” attempts to clear all four forwarding types (unconditional / no answer / busy / unreachable).
@@ -53,6 +53,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 - **Hide from recents**: the app disappears from the recent tasks list so a casual “clear all” won't kill it. Reopen from the launcher anytime; the setting persists across restarts.
 - **Full content and links**: received messages and forwarding logs can be opened to read the full text, and links in the body open in the browser. On an Android receiver, tapping a notification jumps straight to the message detail; on iPhone, long notifications open a read-only detail page via Bark (content is decoded locally from the link fragment and never uploaded).
 - **LAN file transfer**: connect both phones to the same Wi‑Fi, open “Transfer” to show a QR code, and scan it from the other phone to send photos, videos and files both ways. iPhone opens a browser page from the camera scan; Android uses “Scan to connect” in AirBridge. You can also enter the address and pairing code manually. Tap a received file to install it with the system installer or open it in the phone's default app. No server is involved; closing transfer invalidates the connection immediately.
+- **AirBridge Desktop**: available for macOS (separate Apple Silicon and Intel builds) and Windows 64-bit. Open the pairing page on your computer to show a QR code, then scan it from the new “Desktop” channel in the Android app; messages arrive on both your main phone and your computer at the same time. The desktop app also has LAN file transfer (scan or enter the address to exchange files with your phone), in-app update check/download/install, a direct link to the open-source repository, and a contact form.
 - **Settings**: in-app update check and download/install with visible progress and signature verification, update history (last three versions), light / dark / follow system, hide from recents, author & license, feature requests.
 - **Multilingual UI**: Simplified Chinese, English, 日本語, 한국어, Español, Français, Deutsch, Русский and Português; switch anytime in Settings → Appearance → Language.
 - **Liquid glass interface**: low-saturation soft background, translucent frosted glass cards and highlight strokes; blue means enabled, white / light gray means disabled; buttons and cards have clear press feedback; works in light and dark themes.
@@ -67,6 +68,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 | **Feishu / WeCom / DingTalk** | People already using them | Group custom bot webhooks |
 | **Telegram** | People who can access Telegram | Requires a Bot Token and chat id |
 | **ntfy** | Self-hosting or avoiding third-party push | Topic name acts as password — pick an unguessable one; Android receivers use AirBridge's built-in receiver |
+| **Desktop** | People who want messages on their computer | Scan to pair AirBridge Desktop; AES-256-GCM encrypted; works alongside your main phone channel |
 | **Custom Webhook** | Connecting your own service | POST JSON, supports HMAC-SHA256 signing |
 
 Every channel has **step-by-step setup instructions and official documentation links** inside the app — not just an empty form.
@@ -114,6 +116,15 @@ Connect both phones to the same Wi‑Fi to send photos, videos and files to each
 3. Pick files on the other phone to upload; they are saved automatically to “Download / AirBridge” on the target phone. After one side shares files with “Choose files” on the Transfer tab, the other side can download them with a tap.
 
 Traffic stays on the LAN and never passes through a server. Stopping “Transfer” on the hosting phone invalidates the address immediately. Keep the browser page in the foreground while transferring.
+
+### 6. Desktop app (optional)
+
+AirBridge Desktop is available for macOS and Windows:
+
+1. Download the matching package from [Releases](https://github.com/mixsad/AirBridge/releases): `mac-arm64` for Apple Silicon, `mac-x64` for Intel Macs, or `win-x64` for Windows. Unzip and open AirBridge Desktop; the Pairing page shows a QR code.
+2. On your phone: AirBridge → Channels → Desktop → Scan to pair. The channel is enabled automatically and can run alongside your main phone channel, so messages go to both at once.
+3. The “Transfer” page on the left works with the phone’s Transfer page: enable LAN transfer to show a QR code and address, then scan it with AirBridge or open it in a phone browser; you can also paste the address and 6-digit pairing code shown on the phone to connect the other way.
+4. In Settings you can choose where transfer files are saved, check for updates and download/install them inside the app, open the GitHub repository, and send feedback to the author.
 
 ## Compatibility testing on two phones
 
@@ -164,6 +175,7 @@ airbridge/
 │       ├── ui/          Interface (settings, theme, language)
 │       ├── data/        Room database, settings repository
 │       └── util/        Permissions and system settings jumps
+├── desktop/             AirBridge Desktop (Electron, macOS / Windows)
 ├── feedback-relay/      Feedback relay: Node.js (reachable in China), direct to Bark
 ├── feedback-worker/     Feedback relay fallback: Cloudflare Worker + Bark
 ├── docs/                Documentation and screenshots

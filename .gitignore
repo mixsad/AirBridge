@@ -3,7 +3,10 @@
 .kotlin/
 .idea/
 .DS_Store
-build/
+/build/
+/app/build/
+/desktop/node_modules/
+/desktop/release/
 captures/
 .externalNativeBuild/
 .cxx/

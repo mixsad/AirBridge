@@ -1,0 +1,72 @@
+{
+  "name": "airbridge-desktop",
+  "productName": "AirBridge",
+  "version": "0.15.0",
+  "description": "AirBridge Desktop — receive messages and transfer files with your Android phone",
+  "main": "main.js",
+  "author": "mixsad",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "start": "electron .",
+    "pack:mac": "electron-builder --mac",
+    "pack:win": "electron-builder --win zip --x64",
+    "pack:all": "electron-builder --mac && electron-builder --win zip --x64"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.airbridge.desktop",
+    "productName": "AirBridge",
+    "artifactName": "AirBridge-Desktop-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "transfer.js",
+      "updater.js",
+      "renderer/**/*",
+      "package.json",
+      "LICENSE"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.icns",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "CFBundleDisplayName": "AirBridge",
+        "LSMinimumSystemVersion": "10.15"
+      }
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signExecutable": false
+    }
+  }
+}
