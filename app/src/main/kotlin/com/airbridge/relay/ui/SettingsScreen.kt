@@ -1085,7 +1085,7 @@ private val RELEASE_RULE = Regex("^[-*_]{3,}$")
 private val RELEASE_LINK = Regex("\\[([^\\]]+)]\\([^)]+\\)")
 
 /** 手机端更新弹层最多展示的要点数，GitHub Release 里保留完整内容。 */
-private const val COMPACT_BULLET_LIMIT = 5
+private const val COMPACT_BULLET_LIMIT = 4
 
 /** 把 GitHub Release 的 Markdown 正文拆成标题、要点和段落，界面按块排版而不是一整段糊在一起。 */
 internal fun parseReleaseNotes(raw: String, compact: Boolean = false): List<ReleaseBlock> {

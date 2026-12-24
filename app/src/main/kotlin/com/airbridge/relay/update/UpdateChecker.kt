@@ -40,11 +40,79 @@ object UpdateChecker {
     /** 藏在发布说明里的不可见红标：渲染后看不见，只有更新检查会读取并把它从展示内容里去掉。 */
     private const val RED_MARKER = "<!--ab-red-ring:7c1e-->"
 
+    /** 发布说明里给手机端精简更新内容用的隐藏区块；没写时自动从正文提炼要点。 */
+    private const val PHONE_START = "<!--ab-phone-notes:start-->"
+    private const val PHONE_END = "<!--ab-phone-notes:end-->"
+    private const val PHONE_MAX_BULLETS = 4
+
     /** 发布说明里带红标时视为强制更新。 */
     internal fun isRedMarked(notes: String): Boolean = notes.contains(RED_MARKER)
 
     internal fun stripRedMarker(notes: String): String =
         notes.replace(RED_MARKER, "").lines().joinToString("\n").trim()
+
+    /**
+     * 手机更新弹层只展示简短要点：GitHub 上的发布说明可以写得很详细，
+     * 这里优先取隐藏区块；没有隐藏区块时过滤掉下载表格、安装说明等无关内容，再压缩成几条要点。
+     */
+    internal fun phoneSummary(notes: String): String {
+        val start = notes.indexOf(PHONE_START)
+        val end = notes.indexOf(PHONE_END)
+        if (start >= 0 && end > start + PHONE_START.length) {
+            val marked = notes.substring(start + PHONE_START.length, end).trim()
+            if (marked.isNotBlank()) return marked
+        }
+        val result = mutableListOf<String>()
+        var skipSection = false
+        var heading: String? = null
+        var lastHeading: String? = null
+        var count = 0
+        for (rawLine in notes.replace("\r\n", "\n").lines()) {
+            val line = rawLine.trim()
+            if (line.startsWith("#")) {
+                val title = line.trimStart('#').trim()
+                skipSection = title.contains("下载") || title.contains("安装") ||
+                    title.equals("其他", ignoreCase = true) || title.equals("Other", ignoreCase = true) ||
+                    title.equals("Downloads", ignoreCase = true)
+                heading = if (skipSection) null else title
+                continue
+            }
+            if (skipSection) {
+                if (line.matches(Regex("^[-*_]{3,}$"))) skipSection = false
+                continue
+            }
+            if (!line.startsWith("- ") && !line.startsWith("* ") && !line.startsWith("• ")) continue
+            if (count >= PHONE_MAX_BULLETS) break
+            val short = condenseBullet(line.drop(2).trim())
+            if (short.isBlank()) continue
+            val current = heading
+            if (!current.isNullOrBlank() && current != lastHeading) {
+                result += "### $current"
+                lastHeading = current
+            }
+            result += "- $short"
+            count++
+        }
+        return result.joinToString("\n").trim().ifBlank { notes.trim() }
+    }
+
+    private fun condenseBullet(text: String): String {
+        val plain = text
+            .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
+            .replace("`", "")
+            .replace(Regex("\\[([^\\]]+)]\\([^)]+\\)"), "$1")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        // 带「小标题：说明」的要点，手机端只留小标题就够短了
+        val colon = plain.indexOf('：').takeIf { it in 2..24 }
+        val sentence = plain.split('。', '；', ';').firstOrNull()?.trim().orEmpty().ifBlank { plain }
+        val candidate = if (colon != null) plain.substring(0, colon).trim() else sentence
+        if (candidate.length <= 36) return candidate
+        val cut = candidate.take(36)
+        val index = cut.indexOfLast { it == '，' || it == ',' }
+        val body = if (index >= 12) cut.substring(0, index).trimEnd() else cut.trimEnd()
+        return "$body…"
+    }
 
     /** 官网下载页；检查失败等兜底场景仍可手动打开。 */
     val sitePage: String = SITE_URL
@@ -85,7 +153,7 @@ object UpdateChecker {
             ReleaseInfo(
                 version = latest,
                 name = release.name.ifBlank { "AirBridge $latest" },
-                notes = stripRedMarker(rawNotes),
+                notes = phoneSummary(stripRedMarker(rawNotes)),
                 critical = isRedMarked(rawNotes)
             )
         )
