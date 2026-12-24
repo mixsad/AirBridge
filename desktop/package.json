@@ -1,7 +1,7 @@
 {
   "name": "airbridge-desktop",
   "productName": "AirBridge",
-  "version": "0.15.2",
+  "version": "0.15.3",
   "description": "AirBridge Desktop — receive messages and transfer files with your Android phone",
   "main": "main.js",
   "author": "mixsad",
