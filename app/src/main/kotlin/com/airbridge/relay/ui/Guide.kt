@@ -756,7 +756,6 @@ private fun WelcomeStep(
                     PlatformCard(
                         icon = Icons.Rounded.PhoneIphone,
                         title = "iPhone",
-                        body = "用 Bark 接收",
                         selected = receiverPlatform == ReceiverPlatform.IPHONE,
                         onClick = { onSelectPlatform(ReceiverPlatform.IPHONE) },
                         modifier = Modifier.weight(1f)
@@ -764,7 +763,6 @@ private fun WelcomeStep(
                     PlatformCard(
                         icon = Icons.Rounded.PhoneAndroid,
                         title = "安卓手机",
-                        body = "用 AirBridge 接收",
                         selected = receiverPlatform == ReceiverPlatform.ANDROID,
                         onClick = { onSelectPlatform(ReceiverPlatform.ANDROID) },
                         modifier = Modifier.weight(1f)
@@ -787,7 +785,6 @@ private fun WelcomeStep(
 private fun PlatformCard(
     icon: ImageVector,
     title: String,
-    body: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -811,6 +808,7 @@ private fun PlatformCard(
     )
     Row(
         modifier = modifier
+            .height(58.dp)
             .shadow(
                 elevation = if (selected) 12.dp else 8.dp,
                 shape = shape,
@@ -822,7 +820,7 @@ private fun PlatformCard(
             .clip(shape)
             .background(bg)
             .border(1.dp, borderColor, shape)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -839,23 +837,20 @@ private fun PlatformCard(
                 modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            Text(
-                body,
-                style = MaterialTheme.typography.labelSmall,
-                color = mutedTextColor(),
-                maxLines = 1
-            )
-        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 1
+        )
         if (selected) {
-            Spacer(Modifier.width(4.dp))
             Icon(
                 Icons.Rounded.Check,
                 contentDescription = null,
                 tint = accent,
-                modifier = Modifier.size(17.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
