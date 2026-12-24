@@ -35,7 +35,7 @@ object DailyHeartbeat {
                 val rawId = runCatching { settings.installId() }.getOrNull().orEmpty()
                 if (rawId.isBlank()) return@runCatching
                 val uid = sha256(rawId).take(32)
-                val role = if (settings.receiver.enabled) "receiver" else "sender"
+                val role = if (settings.receiverRole) "receiver" else "sender"
                 val payload = buildString {
                     append("{\"uid\":\"")
                     append(uid)

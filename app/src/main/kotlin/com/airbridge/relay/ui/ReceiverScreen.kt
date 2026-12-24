@@ -100,6 +100,8 @@ fun ReceiverScreen(
     var copiedId by remember { mutableLongStateOf(0L) }
     var showGuide by remember { mutableStateOf(false) }
     var detail by remember { mutableStateOf<ReceivedEntity?>(null) }
+    var saveNotice by remember { mutableStateOf("") }
+    var saveNoticeOk by remember { mutableStateOf(true) }
 
     // 点通知打开 App 时直达对应消息；列表还没加载出来就直接按 id 查库
     LaunchedEffect(focusReceivedId) {
@@ -139,15 +141,28 @@ fun ReceiverScreen(
 
     fun persist(enabled: Boolean) {
         val next = ReceiverConfig(enabled, server, topic, token).normalized()
+        if (next.enabled && next.topic.isBlank()) {
+            saveNoticeOk = false
+            saveNotice = "请先填写 Topic"
+            return
+        }
+        if (next.enabled) ensureNotificationPermission()
         AppGraph.settings.updateReceiver { next }
         server = next.server
         topic = next.topic
         token = next.token
-        // 打开接收模式意味着要前台服务维持连接；即使之前「关闭监听」过，也一并打开总开关
-        if (next.enabled) AppGraph.settings.setListening(true)
-        // 关闭接收模式后要重新调用服务，让 applyMode 把发送端的来电监听拉起来
-        if (next.enabled || AppGraph.settings.listening) {
+        if (next.enabled) {
+            // 打开接收模式意味着要前台服务维持连接；即使之前「关闭监听」过，也一并打开总开关
+            AppGraph.settings.setListening(true)
             runCatching { RelayService.start(context) }
+            saveNoticeOk = true
+            saveNotice = "已保存，正在连接…"
+        } else {
+            // 只暂停接收，保留接收端界面和配置，方便改完主题再重新打开
+            AppGraph.settings.setListening(false)
+            RelayService.stop(context)
+            saveNoticeOk = true
+            saveNotice = "已关闭接收"
         }
         NtfyReceiver.apply(context)
     }
@@ -216,10 +231,7 @@ fun ReceiverScreen(
                 Spacer(Modifier.width(8.dp))
                 GlassSwitch(
                     checked = config.enabled,
-                    onCheckedChange = { on ->
-                        if (on) ensureNotificationPermission()
-                        persist(enabled = on)
-                    }
+                    onCheckedChange = { on -> persist(enabled = on) }
                 )
             }
 
@@ -278,21 +290,30 @@ fun ReceiverScreen(
 
                 GlassTextField(
                     value = server,
-                    onValueChange = { server = it },
+                    onValueChange = {
+                        server = it
+                        saveNotice = ""
+                    },
                     label = "服务器地址",
                     hint = "留空默认填写 https://ntfy.sh"
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField(
                     value = topic,
-                    onValueChange = { topic = com.airbridge.relay.send.NtfyTopic.filterInput(it) },
+                    onValueChange = {
+                        topic = com.airbridge.relay.send.NtfyTopic.filterInput(it)
+                        saveNotice = ""
+                    },
                     label = "Topic",
                     hint = "和发送端填同一个，只支持字母、数字、- 和 _，比如 my-airbridge-7x9k2"
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField(
                     value = token,
-                    onValueChange = { token = it },
+                    onValueChange = {
+                        token = it
+                        saveNotice = ""
+                    },
                     label = "Access Token（可选）",
                     hint = "私有主题才需要",
                     secret = true
@@ -301,12 +322,17 @@ fun ReceiverScreen(
                 Spacer(Modifier.height(16.dp))
                 GlassButton(
                     text = "保存并连接",
-                    onClick = {
-                        ensureNotificationPermission()
-                        persist(enabled = true)
-                    },
+                    onClick = { persist(enabled = true) },
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (saveNotice.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        saveNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (saveNoticeOk) SystemGreen else SystemRed
+                    )
+                }
             }
         }
 

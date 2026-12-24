@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">受信機・接続中</string>
     <string name="status_text_receive_unconfigured">受信者 · まだトピックが入力されていません</string>
     <string name="status_text_receive_offline">受信者 · 接続が切断され、自動的に再試行されます。</string>
+    <string name="status_text_receive_off">受信者 · 受信はオフです</string>
 </resources>

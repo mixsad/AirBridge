@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">Empfänger · Anschließen</string>
     <string name="status_text_receive_unconfigured">Empfänger · Noch kein Thema ausgefüllt</string>
     <string name="status_text_receive_offline">Empfänger · Die Verbindung wird getrennt und es wird automatisch erneut versucht.</string>
+    <string name="status_text_receive_off">Empfänger · Empfang ist aus</string>
 </resources>

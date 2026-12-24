@@ -13,4 +13,5 @@
     <string name="status_text_receive_connecting">接收端 · 正在连接</string>
     <string name="status_text_receive_unconfigured">接收端 · 还没填主题</string>
     <string name="status_text_receive_offline">接收端 · 连接断开，自动重试中</string>
+    <string name="status_text_receive_off">接收端 · 已关闭接收</string>
 </resources>

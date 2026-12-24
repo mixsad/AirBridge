@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">Receiver · Connecting</string>
     <string name="status_text_receive_unconfigured">Receiver · No topic filled in yet</string>
     <string name="status_text_receive_offline">Receiver · The connection is disconnected and is retrying automatically.</string>
+    <string name="status_text_receive_off">Receiver · Receiving is off</string>
 </resources>

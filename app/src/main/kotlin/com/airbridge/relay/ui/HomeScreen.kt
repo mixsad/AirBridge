@@ -119,7 +119,7 @@ fun HomeScreen(
     val serviceRunning by RelayService.running.collectAsStateWithLifecycle()
     val listening = remember(revision) { AppGraph.settings.listening }
     val rules = remember(revision) { AppGraph.settings.rules }
-    val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
+    val receiverMode = remember(revision) { AppGraph.settings.receiverRole }
     val callForward = remember(revision) { AppGraph.settings.callForward }
     val callForwardActive = remember(revision) { AppGraph.settings.callForwardActive }
     val callOptions = remember(revision) { AppGraph.settings.callDetailOptions }

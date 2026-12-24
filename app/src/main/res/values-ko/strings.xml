@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">수신기 · 연결 중</string>
     <string name="status_text_receive_unconfigured">수신자 · 아직 입력된 주제가 없습니다.</string>
     <string name="status_text_receive_offline">수신기 · 연결이 끊어지고 자동으로 다시 시도됩니다.</string>
+    <string name="status_text_receive_off">수신기 · 수신이 꺼져 있습니다</string>
 </resources>

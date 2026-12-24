@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">Receptor · Conectando</string>
     <string name="status_text_receive_unconfigured">Receptor · Nenhum tópico preenchido ainda</string>
     <string name="status_text_receive_offline">Receptor · A conexão é desconectada e tenta novamente automaticamente.</string>
+    <string name="status_text_receive_off">Receptor · Recebimento desativado</string>
 </resources>

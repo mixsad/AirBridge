@@ -123,9 +123,10 @@ class RelayService : Service() {
 
     /** 发送端跑采集 + 来电监听；接收端只维持 ntfy 连接，不碰本机短信和通话。 */
     private fun applyMode() {
-        if (AppGraph.settings.receiver.enabled) {
+        if (AppGraph.settings.receiverRole) {
+            // 接收端即使暂时关掉「正在接收」，也不能变成发送端去采集本机短信
             CallCollector.stop(this)
-            NtfyReceiver.apply(this)
+            if (AppGraph.settings.receiver.enabled) NtfyReceiver.apply(this) else NtfyReceiver.stop()
         } else {
             NtfyReceiver.stop()
             CallCollector.start(this)
@@ -148,8 +149,10 @@ class RelayService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val text = if (AppGraph.settings.receiver.enabled) {
-            when (NtfyReceiver.state.value) {
+        val text = if (AppGraph.settings.receiverRole) {
+            if (!AppGraph.settings.receiver.enabled) {
+                getString(R.string.status_text_receive_off)
+            } else when (NtfyReceiver.state.value) {
                 is NtfyReceiver.State.Connected -> getString(R.string.status_text_receiving)
                 is NtfyReceiver.State.Unconfigured ->
                     getString(R.string.status_text_receive_unconfigured)

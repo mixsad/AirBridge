@@ -12,7 +12,7 @@ object Relay {
     fun submit(context: Context, event: RelayEvent): Job? {
         val app = context.applicationContext
         // 接收端不转发本机消息，否则两台手机互收会绕成环
-        if (AppGraph.settings.receiver.enabled) return null
+        if (AppGraph.settings.receiverRole) return null
         // 关闭监听后不再处理采集事件；手动测试推送仍放行
         if (!AppGraph.settings.listening && event.type != EventType.TEST) return null
         val rules = AppGraph.settings.rules

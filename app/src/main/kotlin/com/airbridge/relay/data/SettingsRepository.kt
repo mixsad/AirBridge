@@ -136,6 +136,14 @@ class SettingsRepository(context: Context) {
     var receiver: ReceiverConfig = read(KEY_RECEIVER, ReceiverConfig())
         private set
 
+    /**
+     * 设备角色：true 表示这台手机选择了接收端，false 表示发送端。
+     * 与「正在接收」开关分开保存：关掉开关只是暂停接收，仍停留在接收端界面，方便改完配置再打开。
+     * 旧版本没有这个键，默认按 receiver.enabled 推断，保证升级不改变现有角色。
+     */
+    var receiverRole: Boolean = prefs.getBoolean(KEY_RECEIVER_ROLE, receiver.enabled)
+        private set
+
     var themeMode: ThemeMode = read(KEY_THEME_MODE, ThemeMode.SYSTEM)
         private set
 
@@ -206,6 +214,13 @@ class SettingsRepository(context: Context) {
         write(KEY_RECEIVER, receiver)
     }
 
+    fun setReceiverRole(value: Boolean) {
+        if (receiverRole == value) return
+        receiverRole = value
+        prefs.edit().putBoolean(KEY_RECEIVER_ROLE, value).apply()
+        bump()
+    }
+
     fun updateThemeMode(mode: ThemeMode) {
         if (themeMode == mode) return
         themeMode = mode
@@ -268,6 +283,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CALL_FORWARD = "call_forward"
         const val KEY_CALL_DETAIL_OPTIONS = "call_detail_options"
         const val KEY_RECEIVER = "receiver"
+        const val KEY_RECEIVER_ROLE = "receiver_role"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_LANGUAGE = "language"
         const val KEY_INSTALL_ID = "install_id"

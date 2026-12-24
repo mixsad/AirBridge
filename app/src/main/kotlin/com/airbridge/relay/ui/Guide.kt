@@ -222,6 +222,7 @@ fun GuideScreen(onFinish: () -> Unit) {
 
     fun finishAsReceiver() {
         // 接收端：保存角色，跳过发送端步骤，直接进入消息页
+        AppGraph.settings.setReceiverRole(true)
         AppGraph.settings.updateReceiver { it.copy(enabled = true) }
         AppGraph.settings.setListening(true)
         runCatching { RelayService.start(context) }
@@ -248,8 +249,10 @@ fun GuideScreen(onFinish: () -> Unit) {
                 }
                 DeviceRole.SENDER -> {
                     // 从接收端重走引导切回发送端
+                    AppGraph.settings.setReceiverRole(false)
                     AppGraph.settings.updateReceiver { it.copy(enabled = false) }
-                    if (AppGraph.settings.listening) runCatching { RelayService.start(context) }
+                    AppGraph.settings.setListening(true)
+                    runCatching { RelayService.start(context) }
                 }
             }
         }

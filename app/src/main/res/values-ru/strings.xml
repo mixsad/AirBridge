@@ -12,4 +12,5 @@
     <string name="status_text_receive_connecting">Ресивер · Подключение</string>
     <string name="status_text_receive_unconfigured">Получатель · Ни одна тема еще не заполнена</string>
     <string name="status_text_receive_offline">Приемник · Соединение разорвано и автоматически повторяется.</string>
+    <string name="status_text_receive_off">Приемник · Прием отключен</string>
 </resources>

@@ -112,7 +112,7 @@ fun MainScreen(
     }
 
     val context = LocalContext.current
-    val receiverMode = remember(revision) { AppGraph.settings.receiver.enabled }
+    val receiverMode = remember(revision) { AppGraph.settings.receiverRole }
     val tabs = remember(receiverMode) { tabEntries(receiverMode) }
     var pendingRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
 
