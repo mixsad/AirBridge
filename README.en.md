@@ -2,11 +2,12 @@
 
 [简体中文](README.md) | **English**
 
-Forward **SMS / verification codes / app notifications / incoming calls** from an Android spare phone to your iPhone, or to another Android phone.
+Forward **SMS / verification codes / app notifications / incoming calls** from an Android spare phone to your iPhone, another Android phone, or your computer (macOS / Windows).
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
-![version](https://img.shields.io/badge/version-0.14.0-lightgrey)
+![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
+![version](https://img.shields.io/badge/version-0.15.0-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
@@ -24,13 +25,17 @@ Forward **SMS / verification codes / app notifications / incoming calls** from a
   <img src="docs/images/home.jpg" width="30%" alt="Status screen">
   <img src="docs/images/channels.jpg" width="30%" alt="Channels screen">
 </p>
+<p align="center">
+  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop message list">
+  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop LAN transfer">
+</p>
 
 ## Why this exists
 
 Many people carry two phones, or more: a primary phone, a spare, a work phone, or one with an extra SIM.
 You can't always carry two or three heavy phones with you. If your primary phone is an iPhone, the Android spare often sits in a drawer, a car, or at home.
 
-So I built this app: leave the Android spare somewhere with power and a network, and it forwards incoming SMS, verification codes, notifications and calls to your iPhone. You only carry the iPhone and never miss a message.
+So I built this app: leave the Android spare somewhere with power and a network, and it forwards incoming SMS, verification codes, notifications and calls to your iPhone. You only carry the iPhone and never miss a message. The same AirBridge can now mirror messages to your computer (macOS / Windows) at the same time.
 
 - **Calls**: handled by carrier call forwarding on the carrier side — **it works even when the Android phone is powered off**.
 - **SMS / notifications / call alerts**: collected by the app and pushed to your iPhone or another Android phone.
@@ -72,6 +77,26 @@ So I built this app: leave the Android spare somewhere with power and a network,
 | **Custom Webhook** | Connecting your own service | POST JSON, supports HMAC-SHA256 signing |
 
 Every channel has **step-by-step setup instructions and official documentation links** inside the app — not just an empty form.
+
+## AirBridge Desktop
+
+<p align="center">
+  <img src="docs/images/desktop-icon.png" width="96" alt="AirBridge app icon">
+</p>
+
+AirBridge now has a desktop app for macOS (separate Apple silicon and Intel builds) and Windows 64-bit:
+
+- **Scan to pair**: open the Pairing page on your computer to show a QR code, then scan it from Channels → Desktop in AirBridge on your phone — no server, topic, or password to type. Messages are encrypted with AES-256-GCM, so the public ntfy relay only sees ciphertext.
+- **Delivered alongside your main phone**: enable both the main phone channel and Desktop at once; messages go to both in parallel.
+- **LAN file transfer**: the Transfer page on the left can host a LAN transfer session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit code shown on the phone to connect the other way. Choose where received files are saved.
+- **In-app updates**: check the latest GitHub release in Settings, read the notes, then download, verify, and install the package inside the app with an automatic restart.
+- **Author & feedback**: open the GitHub repository and issue tracker directly from Settings, or send feature requests / custom app ideas to the author.
+
+<p align="center">
+  <img src="docs/images/desktop-settings.png" width="80%" alt="AirBridge Desktop settings screen">
+</p>
+
+Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`AirBridge-Desktop-<version>-mac-arm64.zip`, `mac-x64.zip`, or `win-x64.zip`). The builds are unsigned: on macOS right-click → Open the first time; on Windows, if SmartScreen appears, choose "More info → Run anyway".
 
 ## Quick start
 

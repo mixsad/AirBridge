@@ -2,10 +2,11 @@
 
 **简体中文** | [English](README.en.md)
 
-把安卓备用机上的**短信 / 验证码 / App 通知 / 来电**，转发到你的 iPhone，或者另一台安卓。
+把安卓备用机上的**短信 / 验证码 / App 通知 / 来电**，转发到你的 iPhone、另一台安卓，或者电脑端（macOS / Windows）。
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
+![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![version](https://img.shields.io/badge/version-0.15.0-lightgrey)
 
 <p align="center">
@@ -24,6 +25,10 @@
   <img src="docs/images/home.jpg" width="30%" alt="状态页">
   <img src="docs/images/channels.jpg" width="30%" alt="通道页">
 </p>
+<p align="center">
+  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop 消息列表">
+  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop 局域网传输">
+</p>
 
 ## 为什么做这个
 
@@ -32,7 +37,7 @@
 安卓备用机往往被扔在抽屉里、车里或者家里。
 
 所以就做了这个 App：安卓备用机留在有电有网的地方，它收到的短信、验证码、通知和来电，
-由它转发到你的 iPhone 上。人只带 iPhone 出门，也不会漏掉信息。
+由它转发到你的 iPhone 上。人只带 iPhone 出门，也不会漏掉信息；现在同一套 AirBridge 还能同步到电脑端（macOS / Windows），手机和电脑一起收。
 
 - **电话**：使用运营商呼叫转移，在运营商网络侧完成，**安卓机关机也能转**。
 - **短信 / 通知 / 来电提醒**：App 采集后推送到 iPhone，或者另一台安卓。
@@ -79,6 +84,26 @@
 | **自定义 Webhook** | 要接自己的服务 | POST JSON，支持 HMAC-SHA256 签名 |
 
 每个通道在 App 里都有**分步配置说明和官方文档链接**，不是丢给你一个空表单。
+
+## 电脑端 AirBridge Desktop
+
+<p align="center">
+  <img src="docs/images/desktop-icon.png" width="96" alt="AirBridge 图标">
+</p>
+
+同一套 AirBridge 现在也有桌面端，支持 macOS（Apple 芯片 / Intel 分开打包）和 Windows 64 位：
+
+- **扫码配对**：电脑端「配对」页出示二维码，手机 AirBridge → 通道 → 电脑端 扫码即可，不需要手填服务器、主题或密码；消息经 AES-256-GCM 加密，公共 ntfy 只能看到密文。
+- **与主力机同时转发**：手机端同时启用主力机通道和电脑端，消息并行发送到两边。
+- **局域网传文件**：左侧「传输」页可在电脑上开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页的地址和 6 位配对码连接，保存位置可自行选择。
+- **软件内更新**：设置页检查 GitHub 最新版本、查看更新说明，在软件内下载并校验安装包后自动替换并重启。
+- **作者与反馈**：设置里可直接打开 GitHub 开源项目与问题反馈，也能填写期望功能 / 定制 App 反馈发给作者。
+
+<p align="center">
+  <img src="docs/images/desktop-settings.png" width="80%" alt="AirBridge Desktop 设置页">
+</p>
+
+下载安装包：[GitHub Releases](https://github.com/mixsad/AirBridge/releases)（`AirBridge-Desktop-<版本>-mac-arm64.zip` / `mac-x64.zip` / `win-x64.zip`）。未签名安装包首次打开：macOS 右键 → 打开；Windows 若遇 SmartScreen 选择「更多信息 → 仍要运行」。
 
 ## 快速开始
 
