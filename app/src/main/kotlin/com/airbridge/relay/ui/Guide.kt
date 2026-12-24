@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
@@ -85,9 +86,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.CallForwardConfig
@@ -203,6 +206,8 @@ fun GuideScreen(onFinish: () -> Unit) {
     }
     // 接收端在进入主界面之前先看一页发送端 ntfy 的简短说明
     var receiverIntro by rememberSaveable { mutableStateOf(false) }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
+    val language = AppLanguage.current
     val index = steps.indexOf(step)
 
     // 通道测试失败时不让"下一步"变成主按钮，避免测试没通过就糊里糊涂往下走
@@ -296,6 +301,8 @@ fun GuideScreen(onFinish: () -> Unit) {
                 index = if (receiverIntro) 1 else index,
                 total = if (receiverIntro) 2 else steps.size,
                 title = if (receiverIntro) "接收端准备" else step.title,
+                language = language,
+                onLanguage = { showLanguage = true },
                 onBack = {
                     if (receiverIntro) {
                         receiverIntro = false
@@ -386,6 +393,18 @@ fun GuideScreen(onFinish: () -> Unit) {
             }
         }
     }
+
+    if (showLanguage) {
+        LanguageSheet(
+            current = language,
+            onSelect = { code ->
+                AppGraph.settings.updateLanguage(code)
+                AppLanguage.set(context, code)
+                showLanguage = false
+            },
+            onDismiss = { showLanguage = false }
+        )
+    }
 }
 
 /** 选了接收端后的简短引导：提醒发送端安卓也要选 ntfy 并填同一套服务器和主题。 */
@@ -470,7 +489,14 @@ private fun ReceiverIntroStep() {
 }
 
 @Composable
-private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Unit) {
+private fun GuideHeader(
+    index: Int,
+    total: Int,
+    title: String,
+    language: String,
+    onLanguage: () -> Unit,
+    onBack: () -> Unit
+) {
     Column(Modifier.padding(top = 8.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (index > 0) {
@@ -491,13 +517,43 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
                 }
                 Spacer(Modifier.width(12.dp))
             }
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     "第 ${index + 1} 步 / 共 $total 步",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            // 首次打开就能换语言，不用先走完引导进设置
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(fillColor())
+                    .bounceClick(onClick = onLanguage)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Rounded.Language,
+                    contentDescription = "切换语言",
+                    tint = accentColor(),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    AppLanguage.displayName(language),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    localize = false
+                )
             }
         }
 

@@ -824,7 +824,7 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
     val canInstall = remember(resumeTick) { UpdateDownloader.canInstall(context) }
     var installError by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val notes = remember(release.notes) { parseReleaseNotes(release.notes.take(3_000)) }
+    val notes = remember(release.notes) { parseReleaseNotes(release.notes.take(4_000), compact = true) }
     val subtitle = if (release.name.contains(release.version)) {
         "更新日志"
     } else {
@@ -1084,8 +1084,11 @@ private val RELEASE_BULLET = Regex("^[-*•]\\s+(.+)$")
 private val RELEASE_RULE = Regex("^[-*_]{3,}$")
 private val RELEASE_LINK = Regex("\\[([^\\]]+)]\\([^)]+\\)")
 
+/** 手机端更新弹层最多展示的要点数，GitHub Release 里保留完整内容。 */
+private const val COMPACT_BULLET_LIMIT = 5
+
 /** 把 GitHub Release 的 Markdown 正文拆成标题、要点和段落，界面按块排版而不是一整段糊在一起。 */
-internal fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
+internal fun parseReleaseNotes(raw: String, compact: Boolean = false): List<ReleaseBlock> {
     val blocks = mutableListOf<ReleaseBlock>()
     val paragraph = StringBuilder()
 
@@ -1096,9 +1099,26 @@ internal fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
     }
 
     var inCode = false
-    raw.replace("\r\n", "\n").lines().forEach { original ->
+    var skipSection = false
+    for (original in raw.replace("\r\n", "\n").lines()) {
         val line = original.trim()
         val indented = original.startsWith(" ") || original.startsWith("\t")
+        if (compact) {
+            if (line.startsWith("#")) {
+                val heading = line.trimStart('#').trim()
+                skipSection = heading == "下载哪个文件" || heading == "其他" ||
+                    heading.equals("Downloads", ignoreCase = true) || heading.equals("Other", ignoreCase = true)
+                if (skipSection) {
+                    flushParagraph()
+                    continue
+                }
+            } else if (skipSection) {
+                if (RELEASE_RULE.matches(line)) skipSection = false
+                continue
+            }
+            // Markdown 表格在手机弹层里会挤成一团，直接跳过
+            if (line.startsWith("|")) continue
+        }
         when {
             line.startsWith("```") -> inCode = !inCode
             inCode -> {
@@ -1131,7 +1151,54 @@ internal fun parseReleaseNotes(raw: String): List<ReleaseBlock> {
         }
     }
     flushParagraph()
-    return blocks
+    if (!compact) return blocks
+
+    // 去掉没有要点的标题、限制要点总数，避免手机更新弹层太长
+    val cleaned = mutableListOf<ReleaseBlock>()
+    var used = 0
+    var i = 0
+    while (i < blocks.size) {
+        val block = blocks[i]
+        if (block is ReleaseBlock.Heading) {
+            var j = i + 1
+            val section = mutableListOf<ReleaseBlock>()
+            while (j < blocks.size && blocks[j] !is ReleaseBlock.Heading) {
+                section += blocks[j]
+                j++
+            }
+            val kept = mutableListOf<ReleaseBlock>()
+            var paragraphKept = false
+            for (item in section) {
+                when (item) {
+                    is ReleaseBlock.Bullet -> if (used < COMPACT_BULLET_LIMIT) {
+                        kept += item
+                        used++
+                    }
+                    is ReleaseBlock.Paragraph -> if (!paragraphKept && kept.isEmpty() && section.none { it is ReleaseBlock.Bullet }) {
+                        kept += item
+                        paragraphKept = true
+                    }
+                    is ReleaseBlock.Heading -> Unit
+                }
+            }
+            if (kept.isNotEmpty()) {
+                cleaned += block
+                cleaned += kept
+            }
+            i = j
+        } else {
+            if (block is ReleaseBlock.Bullet) {
+                if (used < COMPACT_BULLET_LIMIT) {
+                    cleaned += block
+                    used++
+                }
+            } else if (block is ReleaseBlock.Paragraph && cleaned.isEmpty()) {
+                cleaned += block
+            }
+            i++
+        }
+    }
+    return cleaned
 }
 
 /** 处理 **加粗**、`代码` 和 [文字](链接)，其余按普通文本显示。 */
