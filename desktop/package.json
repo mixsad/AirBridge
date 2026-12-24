@@ -8,9 +8,9 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "start": "electron .",
-    "pack:mac": "electron-builder --mac",
+    "pack:mac": "electron-builder --mac && python3 scripts/package-mac.py",
     "pack:win": "electron-builder --win zip --x64",
-    "pack:all": "electron-builder --mac && electron-builder --win zip --x64"
+    "pack:all": "electron-builder --mac && python3 scripts/package-mac.py && electron-builder --win zip --x64"
   },
   "dependencies": {
     "qrcode": "^1.5.4"
@@ -27,6 +27,7 @@
       "output": "release",
       "buildResources": "build"
     },
+    "afterPack": "scripts/after-pack.js",
     "files": [
       "main.js",
       "preload.js",

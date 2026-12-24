@@ -96,7 +96,7 @@ AirBridge now has a desktop app for macOS (separate Apple silicon and Intel buil
   <img src="docs/images/desktop-settings.png" width="80%" alt="AirBridge Desktop settings screen">
 </p>
 
-Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`AirBridge-Desktop-<version>-mac-arm64.zip`, `mac-x64.zip`, or `win-x64.zip`). The builds are unsigned: on macOS right-click → Open the first time; on Windows, if SmartScreen appears, choose "More info → Run anyway".
+Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`AirBridge-Desktop-<version>-mac-arm64.zip`, `mac-x64.zip`, or `win-x64.zip`). The macOS archive includes `AirBridge.app` plus an illustrated `安装教程.html` and a text `安装教程.txt`: drag the app into Applications, then allow it once in System Settings → Privacy & Security → Security → Open Anyway. On Windows, if SmartScreen appears, choose "More info → Run anyway".
 
 ## Quick start
 

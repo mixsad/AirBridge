@@ -103,7 +103,7 @@
   <img src="docs/images/desktop-settings.png" width="80%" alt="AirBridge Desktop 设置页">
 </p>
 
-下载安装包：[GitHub Releases](https://github.com/mixsad/AirBridge/releases)（`AirBridge-Desktop-<版本>-mac-arm64.zip` / `mac-x64.zip` / `win-x64.zip`）。未签名安装包首次打开：macOS 右键 → 打开；Windows 若遇 SmartScreen 选择「更多信息 → 仍要运行」。
+下载安装包：[GitHub Releases](https://github.com/mixsad/AirBridge/releases)（`AirBridge-Desktop-<版本>-mac-arm64.zip` / `mac-x64.zip` / `win-x64.zip`）。macOS 压缩包内除 `AirBridge.app` 外还附带图文版《安装教程.html》和《安装教程.txt》，按教程把应用拖进「应用程序」，首次在「系统设置 → 隐私与安全性 → 安全性」点「仍要打开」即可；Windows 若遇 SmartScreen 选择「更多信息 → 仍要运行」。
 
 ## 快速开始
 

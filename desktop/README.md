@@ -23,12 +23,12 @@ npm start
 ## 构建安装包
 
 ```bash
-npm run pack:mac   # 生成 mac-arm64（Apple 芯片）与 mac-x64（Intel）两个 zip
+npm run pack:mac   # 生成 mac-arm64（Apple 芯片）与 mac-x64（Intel）两个 zip（自动 ad-hoc 签名并打入 installer/ 安装教程）
 npm run pack:win   # 生成 win-x64 zip
 npm run pack:all   # 一次构建三端
 ```
 
-产物输出到 `release/`。macOS 包未签名公证，首次打开需右键 → 打开；Windows 包未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
+产物输出到 `release/`。macOS 压缩包内含 `AirBridge.app`、图文版 `安装教程.html` 和 `安装教程.txt`：首次在「系统设置 → 隐私与安全性 → 安全性」里点「仍要打开」即可；Windows 包未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
 
 ## 目录
 

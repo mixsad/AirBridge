@@ -1,0 +1,38 @@
+AirBridge Desktop {{VERSION}} · macOS 安装教程
+================================================
+
+你下载的压缩包里包含：
+  - AirBridge.app    程序本体
+  - 安装教程.html    图文版安装教程（推荐双击用浏览器打开查看）
+  - 安装教程.txt     本纯文本说明
+
+安装步骤（约 1 分钟）：
+  1. 双击下载好的 .zip 自动解压，把 AirBridge.app 拖到「应用程序」文件夹。
+     不要直接在下载文件夹或压缩包里运行。
+  2. 打开「应用程序」，双击 AirBridge。如果 macOS 提示无法验证开发者，
+     点「完成」或「取消」，不要点「移到废纸篓」。
+  3. 点左上角苹果菜单 →「系统设置…」→ 隐私与安全性，向下滚动到「安全性」，
+     找到被阻止的 AirBridge，点「仍要打开」，输入开机密码或按 Touch ID。
+  4. 再次弹出确认框时点「仍要打开」。之后 AirBridge 就能正常启动，以后不会再拦截。
+
+备用方法（系统设置里看不到「仍要打开」时）：
+  打开「终端」（应用程序 → 实用工具 → 终端），执行：
+      xattr -cr /Applications/AirBridge.app
+  然后回来双击 AirBridge 即可打开。这条命令只移除下载隔离标记，不会改动应用内容。
+
+英文步骤 / English steps:
+  1. Unzip the archive and drag AirBridge.app into Applications.
+  2. Open AirBridge. If macOS cannot verify the developer, click Done or Cancel
+     (do not move it to the Trash).
+  3. System Settings → Privacy & Security → Security → click Open Anyway next to
+     AirBridge, then confirm with Open Anyway.
+  4. Alternative: run "xattr -cr /Applications/AirBridge.app" in Terminal, then open
+     AirBridge normally.
+
+常见问题：
+  - 提示「已损坏，无法打开」：重新解压并把 app 拖进「应用程序」；仍不行就执行上面的
+    xattr 命令后再打开。
+  - 提示需要 Rosetta 或无法打开：确认下载版本与芯片匹配。Apple 芯片（M1/M2/M3/M4）
+    选 mac-arm64，Intel Mac 选 mac-x64（苹果菜单 → 关于本机 可查看芯片）。
+  - 以后更新：打开 AirBridge → 设置 → 版本与更新 → 检查更新，软件内下载校验后自动替换重启。
+  - 手机配对：电脑端「配对」页出示二维码，手机 AirBridge → 通道 → 电脑端 → 扫码配对。
