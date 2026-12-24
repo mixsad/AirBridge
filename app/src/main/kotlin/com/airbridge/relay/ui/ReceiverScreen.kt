@@ -280,14 +280,14 @@ fun ReceiverScreen(
                     value = server,
                     onValueChange = { server = it },
                     label = "服务器地址",
-                    hint = "默认 https://ntfy.sh"
+                    hint = "留空默认填写 https://ntfy.sh"
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField(
                     value = topic,
-                    onValueChange = { topic = it },
+                    onValueChange = { topic = com.airbridge.relay.send.NtfyTopic.filterInput(it) },
                     label = "Topic",
-                    hint = "和发送端填同一个，比如 my-airbridge-7x9k2"
+                    hint = "和发送端填同一个，只支持字母、数字、- 和 _，比如 my-airbridge-7x9k2"
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField(

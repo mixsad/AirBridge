@@ -44,6 +44,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.send.NtfyTopic
+import com.airbridge.relay.send.ParamInput
 import com.airbridge.relay.send.SendResult
 import com.airbridge.relay.send.Sender
 import com.airbridge.relay.send.SenderRegistry
@@ -240,9 +242,12 @@ private fun ChannelSheet(
                     GlassTextField(
                         value = values[spec.key].orEmpty(),
                         onValueChange = { raw ->
-                            // 输入过程中不动，保存或测试时才清洗
+                            // 输入过程中不动，保存或测试时才清洗；Topic 这类参数在输入时就挡住非法字符
                             extractedNote = null
-                            values[spec.key] = raw
+                            values[spec.key] = when (spec.input) {
+                                ParamInput.TOPIC -> NtfyTopic.filterInput(raw)
+                                null -> raw
+                            }
                         },
                         label = if (spec.required) spec.label else "${spec.label}（可选）",
                         hint = spec.hint,

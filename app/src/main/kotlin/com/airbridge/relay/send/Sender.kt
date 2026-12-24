@@ -4,13 +4,20 @@ import android.content.Context
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
 
+/** 参数输入时的额外防呆过滤。 */
+enum class ParamInput {
+    /** ntfy 主题名：只允许字母、数字、下划线和连字符。 */
+    TOPIC
+}
+
 /** 通道配置的一个参数项，界面据此自动生成表单。 */
 data class ParamSpec(
     val key: String,
     val label: String,
     val hint: String = "",
     val required: Boolean = true,
-    val secret: Boolean = false
+    val secret: Boolean = false,
+    val input: ParamInput? = null
 )
 
 /** 配置教学里的一步：一步一句话，可以带一个可点的链接。 */
