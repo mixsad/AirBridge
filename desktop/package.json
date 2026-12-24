@@ -54,7 +54,8 @@
       "gatekeeperAssess": false,
       "extendInfo": {
         "CFBundleDisplayName": "AirBridge",
-        "LSMinimumSystemVersion": "10.15"
+        "LSMinimumSystemVersion": "10.15",
+        "NSLocalNetworkUsageDescription": "AirBridge 使用局域网在电脑与手机之间传输文件，不会上传到互联网。"
       }
     },
     "win": {

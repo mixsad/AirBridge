@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.transfer.LanNetwork
 import com.airbridge.relay.work.FlushScheduler
 
 class AirBridgeApp : Application() {
@@ -17,6 +18,7 @@ class AirBridgeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppGraph.init(this)
+        LanNetwork.init(this)
         AppLanguage.init(this, AppGraph.settings.language)
 
         getSystemService(NotificationManager::class.java).createNotificationChannel(

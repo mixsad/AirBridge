@@ -15,6 +15,7 @@ import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.transfer.TransferLink
 import com.airbridge.relay.ui.AirBridgeTheme
 import com.airbridge.relay.ui.MainScreen
+import com.airbridge.relay.ui.ProvideSmoothBringIntoView
 import com.airbridge.relay.util.Notify
 import com.airbridge.relay.util.Recents
 
@@ -42,12 +43,14 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AirBridgeTheme {
-                MainScreen(
-                    focusReceivedId = focusReceivedId.value,
-                    onFocusConsumed = { focusReceivedId.value = null },
-                    transferLink = focusTransferLink.value,
-                    onTransferLinkConsumed = { focusTransferLink.value = null }
-                )
+                ProvideSmoothBringIntoView {
+                    MainScreen(
+                        focusReceivedId = focusReceivedId.value,
+                        onFocusConsumed = { focusReceivedId.value = null },
+                        transferLink = focusTransferLink.value,
+                        onTransferLinkConsumed = { focusTransferLink.value = null }
+                    )
+                }
             }
         }
     }

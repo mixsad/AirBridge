@@ -100,6 +100,8 @@ internal object LanHttp {
     ): T {
         val socket = Socket()
         try {
+            // 有 Wi-Fi / 以太网时强制走局域网，避免移动数据、VPN 或代理把连接带偏
+            LanNetwork.bind(socket)
             socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
             socket.soTimeout = IO_TIMEOUT_MS
             val input = BufferedInputStream(socket.getInputStream())

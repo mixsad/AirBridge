@@ -3,6 +3,7 @@ package com.airbridge.relay.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +92,8 @@ fun ReceiverScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val config = remember(revision) { AppGraph.settings.receiver }
     val state by NtfyReceiver.state.collectAsStateWithLifecycle()
     val lastReceivedAt by NtfyReceiver.lastReceivedAt.collectAsStateWithLifecycle()
@@ -140,10 +146,14 @@ fun ReceiverScreen(
     }
 
     fun persist(enabled: Boolean) {
+        // 点按钮/开关时先收起键盘并清掉焦点，避免按钮下方的结果提示被键盘挡住
+        focusManager.clearFocus()
+        keyboard?.hide()
         val next = ReceiverConfig(enabled, server, topic, token).normalized()
         if (next.enabled && next.topic.isBlank()) {
             saveNoticeOk = false
             saveNotice = "请先填写 Topic"
+            Toast.makeText(context.applicationContext, saveNotice, Toast.LENGTH_SHORT).show()
             return
         }
         if (next.enabled) ensureNotificationPermission()
@@ -164,6 +174,7 @@ fun ReceiverScreen(
             saveNoticeOk = true
             saveNotice = "已关闭接收"
         }
+        Toast.makeText(context.applicationContext, saveNotice, Toast.LENGTH_SHORT).show()
         NtfyReceiver.apply(context)
     }
 
@@ -178,7 +189,9 @@ fun ReceiverScreen(
     val failure = (state as? NtfyReceiver.State.Failed)?.message
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
         item {

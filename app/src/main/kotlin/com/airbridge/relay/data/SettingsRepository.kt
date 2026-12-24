@@ -139,9 +139,14 @@ class SettingsRepository(context: Context) {
     /**
      * 设备角色：true 表示这台手机选择了接收端，false 表示发送端。
      * 与「正在接收」开关分开保存：关掉开关只是暂停接收，仍停留在接收端界面，方便改完配置再打开。
-     * 旧版本没有这个键，默认按 receiver.enabled 推断，保证升级不改变现有角色。
+     * 旧版本没有这个键，按 receiver.enabled 推断；已经填过接收主题的也按接收端处理，
+     * 避免从旧版升级时把暂停接收的用户误当成发送端。
      */
-    var receiverRole: Boolean = prefs.getBoolean(KEY_RECEIVER_ROLE, receiver.enabled)
+    var receiverRole: Boolean = if (prefs.contains(KEY_RECEIVER_ROLE)) {
+        prefs.getBoolean(KEY_RECEIVER_ROLE, false)
+    } else {
+        receiver.enabled || receiver.topic.isNotBlank()
+    }
         private set
 
     var themeMode: ThemeMode = read(KEY_THEME_MODE, ThemeMode.SYSTEM)

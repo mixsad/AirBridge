@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
@@ -34,6 +35,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -47,6 +52,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,11 +70,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -445,6 +453,7 @@ fun GlassButton(
 }
 
 /** 输入框：上方灰色小标签，下方填色圆角框，聚焦描一圈强调色。 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GlassTextField(
     value: String,
@@ -460,8 +469,17 @@ fun GlassTextField(
     val dark = isAppDark()
     val shape = RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
+    val requester = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+    // 键盘高度变化期间先别滚，等 insets 停稳再滚，避免和弹出动画抢着动
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(focused, imeBottom) {
+        if (!focused) return@LaunchedEffect
+        delay(70)
+        runCatching { requester.bringIntoView() }
+    }
 
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
         Text(
             label,
             style = MaterialTheme.typography.bodySmall,

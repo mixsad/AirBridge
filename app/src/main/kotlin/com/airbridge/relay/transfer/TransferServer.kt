@@ -128,7 +128,12 @@ object TransferServer {
                 val socket = try {
                     ServerSocket(DEFAULT_PORT, 50, address)
                 } catch (_: Exception) {
-                    ServerSocket(0, 50, address)
+                    try {
+                        ServerSocket(0, 50, address)
+                    } catch (_: Exception) {
+                        // 个别 ROM 不允许绑到具体地址时退回监听全部网卡，仍只广播上面选到的局域网地址
+                        ServerSocket(0, 50)
+                    }
                 }
                 val token = randomToken()
                 val pairCode = randomCode()
@@ -623,14 +628,17 @@ object TransferServer {
 
     /** 找当前 Wi-Fi / 以太网的局域网 IPv4；跳过移动数据、VPN 等接口。 */
     private fun findLanAddress(): Inet4Address? {
+        // 优先用系统网络信息：运营商移动数据常分配 10.x 的 CGNAT 地址，也会被当成本地地址
+        LanNetwork.findAddress()?.let { return it }
         val candidates = ArrayList<Pair<String, Inet4Address>>()
         val interfaces = runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull() ?: return null
         for (network in Collections.list(interfaces)) {
             val name = network.name.lowercase()
             if (!network.isUp || network.isLoopback) continue
             if (name.startsWith("lo") || name.startsWith("tun") || name.startsWith("tap") ||
-                name.startsWith("ppp") || name.startsWith("rmnet") || name.startsWith("dummy") ||
-                name.contains("vpn")
+                name.startsWith("ppp") || name.startsWith("rmnet") || name.startsWith("ccmni") ||
+                name.startsWith("clat") || name.startsWith("pdp") || name.startsWith("v4-") ||
+                name.startsWith("p2p") || name.startsWith("dummy") || name.contains("vpn")
             ) continue
             for (address in Collections.list(network.inetAddresses)) {
                 if (address is Inet4Address && !address.isLoopbackAddress && address.isSiteLocalAddress) {
@@ -640,8 +648,12 @@ object TransferServer {
         }
         val preferred = candidates.firstOrNull { (name, _) ->
             name.startsWith("wlan") || name.startsWith("wifi") || name.contains("wi-fi") ||
-                name.startsWith("eth") || name.startsWith("en")
+                name.startsWith("swlan") || name.startsWith("softap") || name.startsWith("ap") ||
+                name.startsWith("eth") || name.startsWith("en") || name.startsWith("rndis")
         }
-        return preferred?.second ?: candidates.firstOrNull()?.second
+        // 没识别出接口名时，把 10.x 移动数据地址放到最后再考虑
+        return preferred?.second
+            ?: candidates.firstOrNull { (_, addr) -> !addr.hostAddress.orEmpty().startsWith("10.") }?.second
+            ?: candidates.firstOrNull()?.second
     }
 }
