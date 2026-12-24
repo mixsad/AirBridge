@@ -17,7 +17,7 @@ class NtfySender : Sender {
     override val description = "ntfy.sh 或自建服务；安卓接收端用 AirBridge 自带的接收模式"
 
     override fun params() = listOf(
-        ParamSpec("server", "服务器地址", "留空默认填写 https://ntfy.sh"),
+        ParamSpec("server", "服务器地址", "留空默认填写 https://ntfy.sh", required = false),
         ParamSpec("topic", "Topic", "只支持字母、数字、- 和 _，比如 my-airbridge-7x9k2", input = ParamInput.TOPIC),
         ParamSpec("token", "Access Token", "私有主题才需要，可留空", required = false, secret = true)
     )
@@ -26,12 +26,12 @@ class NtfySender : Sender {
         if (paramKey == "topic") NtfyTopic.normalize(value) else value.trim()
 
     override fun guide() = listOf(
+        GuideStep("接收端是安卓：在 AirBridge 的「接收」页填同一台服务器和同一个主题，打开接收模式，不用另装 ntfy。"),
         GuideStep(
             "接收端是 iPhone：在 App Store 装 ntfy，或在 F-Droid 装。",
             "官方文档",
             "https://docs.ntfy.sh/"
         ),
-        GuideStep("接收端是安卓：在 AirBridge 的「接收」页填同一台服务器和同一个主题，打开接收模式，不用另装 ntfy。"),
         GuideStep("想一个别人猜不到的主题名，填到「Topic」，比如 my-airbridge-7x9k2。"),
         GuideStep("服务器地址留空会自动使用官方 https://ntfy.sh；自己搭的话在「服务器地址」填你的地址。")
     )

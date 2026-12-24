@@ -530,7 +530,11 @@ private fun NextStepCard(
 
         else -> NextAction(
             "电话还没转接",
-            "填上 iPhone 号码，开通呼叫转移。",
+            if (AppGraph.settings.receiverIsAndroid) {
+                "填上另一台手机的号码，开通呼叫转移。"
+            } else {
+                "填上 iPhone 号码，开通呼叫转移。"
+            },
             "去设置"
         ) { onOpenCallForward() }
     }

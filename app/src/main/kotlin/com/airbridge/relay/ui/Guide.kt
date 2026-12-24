@@ -54,6 +54,8 @@ import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -92,6 +94,8 @@ import com.airbridge.relay.data.CallForwardConfig
 import com.airbridge.relay.data.ChannelConfig
 import com.airbridge.relay.send.BarkSender
 import com.airbridge.relay.send.GuideStep
+import com.airbridge.relay.send.NtfySender
+import com.airbridge.relay.send.NtfyTopic
 import com.airbridge.relay.send.SendResult
 import com.airbridge.relay.send.SenderRegistry
 import com.airbridge.relay.telephony.CallForwardingManager
@@ -104,6 +108,9 @@ import kotlinx.coroutines.launch
 
 /** 这台手机在首次引导里选定的角色；之后只能从设置「重走引导」重新选择。 */
 private enum class DeviceRole { SENDER, RECEIVER }
+
+/** 发送端在引导里选择的接收端平台：决定推送通道和呼叫转移展示哪一套步骤，步骤数不变。 */
+private enum class ReceiverPlatform { IPHONE, ANDROID }
 
 enum class SetupStep(val title: String) {
     WELCOME("欢迎"),
@@ -185,6 +192,15 @@ fun GuideScreen(onFinish: () -> Unit) {
     val steps = SetupStep.entries
     var step by rememberSaveable { mutableStateOf(SetupStep.WELCOME) }
     var role by rememberSaveable { mutableStateOf<DeviceRole?>(null) }
+    var receiverPlatform by rememberSaveable {
+        mutableStateOf(
+            when (AppGraph.settings.receiverPlatform) {
+                "android" -> ReceiverPlatform.ANDROID
+                "iphone" -> ReceiverPlatform.IPHONE
+                else -> null
+            }
+        )
+    }
     // 接收端在进入主界面之前先看一页发送端 ntfy 的简短说明
     var receiverIntro by rememberSaveable { mutableStateOf(false) }
     val index = steps.indexOf(step)
@@ -249,9 +265,13 @@ fun GuideScreen(onFinish: () -> Unit) {
                     return
                 }
                 DeviceRole.SENDER -> {
+                    val platform = receiverPlatform ?: return
                     // 从接收端重走引导切回发送端
                     AppGraph.settings.setReceiverRole(false)
                     AppGraph.settings.updateReceiver { it.copy(enabled = false) }
+                    AppGraph.settings.setReceiverPlatform(
+                        if (platform == ReceiverPlatform.ANDROID) "android" else "iphone"
+                    )
                     AppGraph.settings.setListening(true)
                     runCatching { RelayService.start(context) }
                 }
@@ -316,7 +336,9 @@ fun GuideScreen(onFinish: () -> Unit) {
                         when (current) {
                             SetupStep.WELCOME -> WelcomeStep(
                                 role = role,
-                                onSelect = { role = it }
+                                onSelect = { role = it },
+                                receiverPlatform = receiverPlatform,
+                                onSelectPlatform = { receiverPlatform = it }
                             )
                             SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
                             SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
@@ -328,8 +350,11 @@ fun GuideScreen(onFinish: () -> Unit) {
                                     Recents.apply(context, on)
                                 }
                             )
-                            SetupStep.CHANNEL -> ChannelStep(onTestResult = { channelTestOk = it })
-                            SetupStep.CALL_FORWARD -> CallForwardStep()
+                            SetupStep.CHANNEL -> ChannelStep(
+                                receiverPlatform = receiverPlatform,
+                                onTestResult = { channelTestOk = it }
+                            )
+                            SetupStep.CALL_FORWARD -> CallForwardStep(receiverPlatform)
                             SetupStep.DONE -> DoneStep(state)
                         }
                         Spacer(Modifier.height(8.dp))
@@ -343,7 +368,6 @@ fun GuideScreen(onFinish: () -> Unit) {
                         text = "知道了，进入接收端",
                         onClick = ::advance,
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !cooling,
                         scaleOnPress = false,
                         triggerOnPress = true,
                         icon = Icons.Rounded.Check
@@ -353,8 +377,10 @@ fun GuideScreen(onFinish: () -> Unit) {
                 GuideFooter(
                     step = step,
                     role = role,
+                    receiverPlatform = receiverPlatform,
                     done = state.done(step) && !(step == SetupStep.CHANNEL && channelTestOk == false),
-                    enabled = !permissionInFlight && !cooling,
+                    // 冷却交给 advance() 内部拦截，按钮样式不要跟着变灰，否则每一步刚进来都像不可点
+                    enabled = !permissionInFlight,
                     onNext = ::advance
                 )
             }
@@ -507,21 +533,24 @@ private fun GuideHeader(index: Int, total: Int, title: String, onBack: () -> Uni
 private fun GuideFooter(
     step: SetupStep,
     role: DeviceRole?,
+    receiverPlatform: ReceiverPlatform?,
     done: Boolean,
     enabled: Boolean,
     onNext: () -> Unit
 ) {
+    val ready = role != null && (role != DeviceRole.SENDER || receiverPlatform != null)
     Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         when {
             step == SetupStep.WELCOME -> GlassButton(
-                text = when (role) {
-                    null -> "请先选择角色"
-                    DeviceRole.SENDER -> "开始设置"
-                    DeviceRole.RECEIVER -> "以接收端进入"
+                text = when {
+                    role == null -> "请先选择角色"
+                    role == DeviceRole.RECEIVER -> "以接收端进入"
+                    receiverPlatform == null -> "请先选择接收端"
+                    else -> "开始设置"
                 },
                 onClick = onNext,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = enabled && role != null,
+                enabled = enabled && ready,
                 scaleOnPress = false,
                 triggerOnPress = true,
                 icon = if (role == DeviceRole.RECEIVER) Icons.Rounded.Inbox else Icons.Rounded.AutoAwesome
@@ -536,6 +565,29 @@ private fun GuideFooter(
                 triggerOnPress = true,
                 icon = Icons.Rounded.Check
             )
+
+            // 呼叫转移是可选项：不管开没开通，底部都保持蓝色「下一步」，避免看起来像不可点的灰按钮
+            step == SetupStep.CALL_FORWARD -> {
+                GlassButton(
+                    text = "下一步",
+                    onClick = onNext,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                    scaleOnPress = false,
+                    triggerOnPress = true,
+                    icon = Icons.AutoMirrored.Rounded.ArrowForward
+                )
+                if (!done) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "呼叫转移可以之后再开，不设置也能直接进入下一步。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
 
             done -> GlassButton(
                 text = "下一步",
@@ -573,7 +625,12 @@ private fun GuideFooter(
 /* ---------- 各步内容 ---------- */
 
 @Composable
-private fun WelcomeStep(role: DeviceRole?, onSelect: (DeviceRole) -> Unit) {
+private fun WelcomeStep(
+    role: DeviceRole?,
+    onSelect: (DeviceRole) -> Unit,
+    receiverPlatform: ReceiverPlatform?,
+    onSelectPlatform: (ReceiverPlatform) -> Unit
+) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
             Box(
@@ -621,6 +678,44 @@ private fun WelcomeStep(role: DeviceRole?, onSelect: (DeviceRole) -> Unit) {
             selected = role == DeviceRole.RECEIVER,
             onClick = { onSelect(DeviceRole.RECEIVER) }
         )
+        AnimatedVisibility(visible = role == DeviceRole.SENDER) {
+            Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+                Text(
+                    "接收端是什么手机？",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "选好后，后面的推送通道和呼叫转移会按这种手机给对应的步骤。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PlatformCard(
+                        icon = Icons.Rounded.PhoneIphone,
+                        title = "iPhone",
+                        body = "用 Bark 接收",
+                        selected = receiverPlatform == ReceiverPlatform.IPHONE,
+                        onClick = { onSelectPlatform(ReceiverPlatform.IPHONE) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    PlatformCard(
+                        icon = Icons.Rounded.PhoneAndroid,
+                        title = "安卓手机",
+                        body = "用 AirBridge 接收",
+                        selected = receiverPlatform == ReceiverPlatform.ANDROID,
+                        onClick = { onSelectPlatform(ReceiverPlatform.ANDROID) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(22.dp))
         GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             FeatureRow(Icons.Rounded.Sms, "短信与验证码", "收到后立刻转发，验证码自动识别")
@@ -628,6 +723,84 @@ private fun WelcomeStep(role: DeviceRole?, onSelect: (DeviceRole) -> Unit) {
             FeatureRow(Icons.Rounded.Notifications, "App 通知", "只挑你关心的 App，噪音不进手机")
             Hairline(start = 33.dp)
             FeatureRow(Icons.Rounded.Call, "来电", "用运营商呼叫转移接听，关机也能转")
+        }
+    }
+}
+
+@Composable
+private fun PlatformCard(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = accentColor()
+    val dark = isAppDark()
+    val shape = RoundedCornerShape(18.dp)
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = if (dark) 0.24f else 0.85f),
+        animationSpec = tween(120),
+        label = "platformBorder"
+    )
+    val bg by animateColorAsState(
+        targetValue = if (selected) {
+            if (dark) Color(0xFF1E2638).copy(alpha = 0.72f) else Color(0xFFF1F5FD).copy(alpha = 0.82f)
+        } else {
+            if (dark) Color(0xFF1B1B1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.66f)
+        },
+        animationSpec = tween(120),
+        label = "platformBg"
+    )
+    Row(
+        modifier = modifier
+            .shadow(
+                elevation = if (selected) 12.dp else 8.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.04f),
+                spotColor = Color.Black.copy(alpha = if (dark) 0.36f else 0.08f)
+            )
+            .bounceClick(onClick = onClick)
+            .clip(shape)
+            .background(bg)
+            .border(1.dp, borderColor, shape)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else fillColor()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) accent else mutedTextColor(),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(
+                body,
+                style = MaterialTheme.typography.labelSmall,
+                color = mutedTextColor(),
+                maxLines = 1
+            )
+        }
+        if (selected) {
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(17.dp)
+            )
         }
     }
 }
@@ -1009,7 +1182,17 @@ private fun ActionRow(
 }
 
 @Composable
-private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
+private fun ChannelStep(receiverPlatform: ReceiverPlatform?, onTestResult: (Boolean?) -> Unit) {
+    // 接收端是安卓时直接用 AirBridge 自带的 ntfy 接收，不再引导去 App Store 装 Bark
+    if (receiverPlatform == ReceiverPlatform.ANDROID) {
+        NtfyChannelStep(onTestResult)
+    } else {
+        BarkChannelStep(onTestResult)
+    }
+}
+
+@Composable
+private fun BarkChannelStep(onTestResult: (Boolean?) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val initial = remember { AppGraph.settings.channel("bark") }
@@ -1153,9 +1336,131 @@ private fun ChannelStep(onTestResult: (Boolean?) -> Unit) {
 }
 
 @Composable
-private fun CallForwardStep() {
+private fun NtfyChannelStep(onTestResult: (Boolean?) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val initial = remember { AppGraph.settings.channel("ntfy") }
+
+    var topic by rememberSaveable { mutableStateOf(initial.params["topic"].orEmpty()) }
+    var server by rememberSaveable { mutableStateOf(initial.params["server"].orEmpty()) }
+    var token by rememberSaveable { mutableStateOf(initial.params["token"].orEmpty()) }
+    var busy by remember { mutableStateOf(false) }
+    var resultOk by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val guide = remember {
+        listOf(
+            GuideStep("在另一台安卓上打开 AirBridge，首次引导里选择「接收端」，不用去 App Store 装别的 App。"),
+            GuideStep("接收端在「接收」页填同一个服务器和主题，打开接收模式；发送端就在这里填同一套。"),
+            GuideStep("主题名相当于密码，起一个别人猜不到的，比如 my-airbridge-7x9k2。")
+        )
+    }
+
+    GlassCard {
+        Text("先配一个 ntfy 推送通道", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "接收端是安卓，推荐直接用 AirBridge 自带的接收模式，三步就能配好：",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        guide.forEachIndexed { index, step -> GuideStepRow(index + 1, step) }
+        Spacer(Modifier.height(12.dp))
+        GlassTextField(
+            value = topic,
+            onValueChange = {
+                topic = NtfyTopic.filterInput(it)
+                message = null
+                onTestResult(null)
+            },
+            label = "Topic",
+            hint = "只支持字母、数字、- 和 _，比如 my-airbridge-7x9k2"
+        )
+        Spacer(Modifier.height(10.dp))
+        GlassTextField(
+            value = server,
+            onValueChange = {
+                server = it
+                message = null
+                onTestResult(null)
+            },
+            label = "服务器地址（可选）",
+            hint = "留空默认填写 https://ntfy.sh"
+        )
+        Spacer(Modifier.height(10.dp))
+        GlassTextField(
+            value = token,
+            onValueChange = {
+                token = it
+                message = null
+                onTestResult(null)
+            },
+            label = "Access Token（可选）",
+            hint = "私有主题才需要，可留空",
+            secret = true
+        )
+        Spacer(Modifier.height(14.dp))
+        GlassButton(
+            text = if (busy) "发送中…" else "保存并测试",
+            onClick = {
+                val cleanTopic = NtfyTopic.normalize(topic)
+                if (cleanTopic.isBlank()) {
+                    resultOk = false
+                    message = "请先填写 Topic"
+                    return@GlassButton
+                }
+                topic = cleanTopic
+                val params = buildMap {
+                    put("topic", cleanTopic)
+                    if (server.isNotBlank()) put("server", server.trim())
+                    if (token.isNotBlank()) put("token", token.trim())
+                }
+                val config = ChannelConfig("ntfy", enabled = true, params = params)
+                AppGraph.settings.updateChannel(config)
+                busy = true
+                message = null
+                scope.launch {
+                    val result = runCatching { NtfySender().send(context, testEvent(), config) }
+                        .getOrElse { SendResult.Err(it.message ?: "发送失败") }
+                    busy = false
+                    resultOk = result is SendResult.Ok
+                    onTestResult(resultOk)
+                    message = when (result) {
+                        is SendResult.Ok -> "发送成功，去接收端手机上看看。"
+                        is SendResult.Err -> "发送失败：${result.message}"
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy,
+            icon = Icons.AutoMirrored.Rounded.Send
+        )
+        message?.let {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (resultOk) SystemGreen else MaterialTheme.colorScheme.error
+            )
+        }
+    }
+
+    GlassCard {
+        Text("其他通道", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "也可以改用 Bark、飞书、企业微信、钉钉、Telegram、邮箱或自定义 Webhook，进应用后在「通道」页配置。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CallForwardStep(receiverPlatform: ReceiverPlatform?) {
     val context = LocalContext.current
     val initial = remember { AppGraph.settings.callForward }
+    val androidReceiver = receiverPlatform == ReceiverPlatform.ANDROID
 
     var number by remember { mutableStateOf(initial.targetNumber) }
     var mode by remember { mutableStateOf(initial.mode) }
@@ -1163,7 +1468,10 @@ private fun CallForwardStep() {
     var busy by remember { mutableStateOf(false) }
 
     GlassCard {
-        Text("把电话转给 iPhone", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (androidReceiver) "把电话转给另一台手机" else "把电话转给 iPhone",
+            style = MaterialTheme.typography.titleMedium
+        )
         Spacer(Modifier.height(6.dp))
         Text(
             "用的是运营商呼叫转移，网络侧完成，这台安卓机关机也能转。转移产生的通话按运营商规则计费。",
@@ -1174,7 +1482,7 @@ private fun CallForwardStep() {
         GlassTextField(
             value = number,
             onValueChange = { number = it },
-            label = "iPhone 的号码",
+            label = if (androidReceiver) "另一台手机的号码" else "iPhone 的号码",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
         )
         Spacer(Modifier.height(14.dp))
@@ -1195,9 +1503,17 @@ private fun CallForwardStep() {
         Spacer(Modifier.height(6.dp))
         Text(
             if (mode == CallForwardConfig.MODE_NO_ANSWER) {
-                "这台手机先响铃并推送来电，没人接再转给 iPhone。"
+                if (androidReceiver) {
+                    "这台手机先响铃并推送来电，没人接再转给另一台手机。"
+                } else {
+                    "这台手机先响铃并推送来电，没人接再转给 iPhone。"
+                }
             } else {
-                "iPhone 立即响铃，这台手机不响，也拿不到来电号码。"
+                if (androidReceiver) {
+                    "另一台手机立即响铃，这台手机不响，也拿不到来电号码。"
+                } else {
+                    "iPhone 立即响铃，这台手机不响，也拿不到来电号码。"
+                }
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1208,7 +1524,7 @@ private fun CallForwardStep() {
             onClick = {
                 val target = number.trim()
                 if (target.isBlank()) {
-                    message = "先填 iPhone 的号码"
+                    message = if (androidReceiver) "先填另一台手机的号码" else "先填 iPhone 的号码"
                     return@GlassButton
                 }
                 AppGraph.settings.updateCallForward { it.copy(targetNumber = target, mode = mode) }
@@ -1223,7 +1539,8 @@ private fun CallForwardStep() {
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = number.isNotBlank() && !busy,
+            // 号码没填时也保持可点，点击后明确提示先填号码，不再默认灰掉
+            enabled = !busy,
             icon = Icons.Rounded.Call
         )
         Spacer(Modifier.height(10.dp))

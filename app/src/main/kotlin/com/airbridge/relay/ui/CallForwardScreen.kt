@@ -43,6 +43,7 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val config = remember(revision) { AppGraph.settings.callForward }
     val active = remember(revision) { AppGraph.settings.callForwardActive }
+    val androidReceiver = remember(revision) { AppGraph.settings.receiverIsAndroid }
     val slots = remember { CallForwardingManager.simSlots(context) }
 
     // 只跟随已保存的号码，切换转移方式或定时开关时不冲掉正在输入的号码
@@ -54,7 +55,7 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
         if (busy) return
         val target = number.trim()
         if (action == CallForwardingManager.Action.ACTIVATE && target.isBlank()) {
-            message = "请先填写 iPhone 的号码"
+            message = if (androidReceiver) "请先填写另一台手机的号码" else "请先填写 iPhone 的号码"
             return
         }
         val mmi = CallForwardingManager.mmi(action, config.mode, target)
@@ -130,7 +131,7 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
                 GlassTextField(
                     value = number,
                     onValueChange = { number = it },
-                    label = "iPhone 的号码",
+                    label = if (androidReceiver) "另一台手机的号码" else "iPhone 的号码",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
 
@@ -164,9 +165,17 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     if (config.mode == CallForwardConfig.MODE_NO_ANSWER) {
-                        "这台手机先响铃并推送来电，没人接再转给 iPhone。"
+                        if (androidReceiver) {
+                            "这台手机先响铃并推送来电，没人接再转给另一台手机。"
+                        } else {
+                            "这台手机先响铃并推送来电，没人接再转给 iPhone。"
+                        }
                     } else {
-                        "iPhone 立即响铃，这台手机不响，也拿不到来电号码。"
+                        if (androidReceiver) {
+                            "另一台手机立即响铃，这台手机不响，也拿不到来电号码。"
+                        } else {
+                            "iPhone 立即响铃，这台手机不响，也拿不到来电号码。"
+                        }
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

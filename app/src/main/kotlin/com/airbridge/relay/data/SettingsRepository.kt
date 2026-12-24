@@ -149,6 +149,16 @@ class SettingsRepository(context: Context) {
     }
         private set
 
+    /**
+     * 引导里选择的接收端平台："iphone" 或 "android"。
+     * 空串表示还没选过（旧版本升级），按 iPhone 处理，保持原来的文案和行为。
+     */
+    var receiverPlatform: String = prefs.getString(KEY_RECEIVER_PLATFORM, "").orEmpty()
+        private set
+
+    /** 接收端是不是安卓手机：呼叫转移等页面据此把「iPhone」换成「另一台手机」。 */
+    val receiverIsAndroid: Boolean get() = receiverPlatform == "android"
+
     var themeMode: ThemeMode = read(KEY_THEME_MODE, ThemeMode.SYSTEM)
         private set
 
@@ -226,6 +236,14 @@ class SettingsRepository(context: Context) {
         bump()
     }
 
+    fun setReceiverPlatform(value: String) {
+        val clean = value.trim().lowercase().take(16)
+        if (receiverPlatform == clean) return
+        receiverPlatform = clean
+        prefs.edit().putString(KEY_RECEIVER_PLATFORM, clean).apply()
+        bump()
+    }
+
     fun updateThemeMode(mode: ThemeMode) {
         if (themeMode == mode) return
         themeMode = mode
@@ -289,6 +307,7 @@ class SettingsRepository(context: Context) {
         const val KEY_CALL_DETAIL_OPTIONS = "call_detail_options"
         const val KEY_RECEIVER = "receiver"
         const val KEY_RECEIVER_ROLE = "receiver_role"
+        const val KEY_RECEIVER_PLATFORM = "receiver_platform"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_LANGUAGE = "language"
         const val KEY_INSTALL_ID = "install_id"
