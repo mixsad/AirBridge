@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.data.ChannelConfig
 import com.airbridge.relay.send.NtfyTopic
 import com.airbridge.relay.send.ParamInput
@@ -287,6 +288,7 @@ private fun ChannelSheet(
                     text = "保存",
                     onClick = {
                         AppGraph.settings.updateChannel(currentConfig())
+                        AppGraph.scope.launch { MessageQueue.flush(context.applicationContext) }
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
@@ -307,6 +309,7 @@ private fun ChannelSheet(
                                 // 测试成功后直接保存并启用，避免用户以为已生效却忘了点保存
                                 enabled = true
                                 AppGraph.settings.updateChannel(config.copy(enabled = true))
+                                AppGraph.scope.launch { MessageQueue.flush(context.applicationContext) }
                                 message = "测试发送成功，已保存并启用这个通道"
                             } else {
                                 message = "测试失败：${(result as SendResult.Err).message}"
