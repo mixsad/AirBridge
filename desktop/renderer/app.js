@@ -915,8 +915,8 @@
     els.switchAutoLaunch.setAttribute('aria-checked', state.settings.autoLaunch ? 'true' : 'false');
     els.switchNotifications.setAttribute('aria-checked', state.settings.notifications ? 'true' : 'false');
     els.historyCount.textContent = `${state.history.length} 条`;
-    els.aboutVersion.textContent = `版本 ${state.version || '0.15.9'}`;
-    els.versionCurrent.textContent = state.version || '0.15.9';
+    els.aboutVersion.textContent = `版本 ${state.version || '0.15.10'}`;
+    els.versionCurrent.textContent = state.version || '0.15.10';
     const platformLabel = state.platform === 'darwin' ? 'macOS' : (state.platform === 'win32' ? 'Windows' : (state.platform || '—'));
     els.versionPlatform.textContent = state.arch ? `${platformLabel} · ${state.arch}` : platformLabel;
 

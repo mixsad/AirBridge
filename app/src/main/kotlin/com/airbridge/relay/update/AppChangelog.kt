@@ -12,6 +12,20 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.10",
+            date = "2026-12-26",
+            notes = """
+                ### 新增
+
+                - 设置页新增「一键恢复初始状态」：清除全部数据与权限并重新进入引导。
+                - 接收端新增应用内新消息横幅，并修复系统通知只闪小图标不弹横幅的问题。
+
+                ### 改进
+
+                - 首页合并后台保活与放行卡片，完成后不再显示「去设置」；全局点击加入震动与按压反馈。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.9",
             date = "2026-12-26",
             notes = """
@@ -28,15 +42,6 @@ object AppChangelog {
 
                 - 呼叫转移适配 OPPO / 一加等机型：识别 MMI 无效失败原因，自动改为拨号盘确认，并清理号码格式、优先使用通话卡。
                 - 补全各品牌后台保活引导：按本机品牌显示自启动、后台耗电、关闭省电与睡眠待机、锁屏保持网络和最近任务锁定步骤。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.7",
-            date = "2026-12-25",
-            notes = """
-                ### 新增
-
-                - 华为 / 荣耀设备新增「鸿蒙后台保活」引导，3 步设置直达启动管理、电池设置，避免锁屏后掉服务。
             """.trimIndent()
         )
     )
