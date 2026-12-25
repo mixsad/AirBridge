@@ -2,6 +2,7 @@ package com.airbridge.relay.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.BottomSheetDefaults
@@ -94,6 +96,8 @@ import com.airbridge.relay.update.UpdateChecker
 import com.airbridge.relay.update.UpdateDownloadState
 import com.airbridge.relay.update.UpdateDownloader
 import com.airbridge.relay.update.UpdateResult
+import com.airbridge.relay.util.AppReset
+import com.airbridge.relay.util.Perms
 import com.airbridge.relay.util.Recents
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -119,6 +123,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
     var releaseSheet by remember { mutableStateOf<ReleaseInfo?>(initialRelease) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var showLanguage by rememberSaveable { mutableStateOf(false) }
+    var showReset by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -238,6 +243,47 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 "重新选择发送端或接收端，并重新检查各项配置。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = mutedTextColor().copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("重置")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    SurfaceRow(onClick = { showReset = true }) {
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(SystemRed.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.RestartAlt,
+                                contentDescription = null,
+                                tint = SystemRed,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("一键恢复初始状态", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "清除所有设置、记录与权限，并重新进入首次引导",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -606,6 +652,122 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                 showLanguage = false
             },
             onDismiss = { showLanguage = false }
+        )
+    }
+
+    if (showReset) {
+        ResetSheet(
+            onConfirm = {
+                showReset = false
+                val cleared = AppReset.clearAll(context)
+                if (!cleared) {
+                    Toast.makeText(
+                        context,
+                        AppLanguage.translate("自动清除失败，请在系统设置里清除 AirBridge 的数据。"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    Perms.openAppDetails(context)
+                }
+            },
+            onDismiss = { showReset = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ResetSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = sheetColor(),
+        shape = SheetShape,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Row(
+                Modifier.revealOnEnter(0),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SystemRed.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.RestartAlt,
+                        contentDescription = null,
+                        tint = SystemRed,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("一键恢复初始状态", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(fillColor().copy(alpha = 0.7f))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ResetPoint("会清除所有设置、通道、规则、呼叫转移、发送/接收记录和后台引导确认，并停止服务、断开 ntfy。")
+                ResetPoint("会撤销已授予的运行时权限并清除通知；应用退出后重新打开，可直接重走首次引导。")
+                ResetPoint("通知使用权、电池优化等系统特殊权限如果仍然保留，请到系统设置 → 应用 → AirBridge 中手动关闭。")
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassButton(
+                    text = "取消",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                    primary = false
+                )
+                GlassButton(
+                    text = "清除并退出",
+                    onClick = onConfirm,
+                    modifier = Modifier.weight(1f),
+                    danger = true,
+                    icon = Icons.Rounded.RestartAlt
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResetPoint(text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .padding(top = 6.dp)
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(SystemRed.copy(alpha = 0.7f))
+        )
+        Spacer(Modifier.width(9.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
