@@ -12,6 +12,15 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.9",
+            date = "2026-12-26",
+            notes = """
+                ### 改进
+
+                - 首次引导「后台放行」自动识别手机品牌与系统版本，按品牌给出对应权限步骤；电池优化、通知权限自动检查，其余步骤可一键跳到系统设置逐项确认。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.8",
             date = "2026-12-25",
             notes = """
@@ -28,16 +37,6 @@ object AppChangelog {
                 ### 新增
 
                 - 华为 / 荣耀设备新增「鸿蒙后台保活」引导，3 步设置直达启动管理、电池设置，避免锁屏后掉服务。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.6",
-            date = "2026-12-25",
-            notes = """
-                ### 修复
-
-                - 锁屏收到短信时保持短时唤醒，减少深睡或后台网络受限时转发卡住。
-                - 补充华为 / 荣耀省电与启动管理的设置路径提示。
             """.trimIndent()
         )
     )
