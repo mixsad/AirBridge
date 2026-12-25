@@ -20,6 +20,12 @@ class CallForwardWorker(appContext: Context, params: WorkerParameters) : Corouti
         val config = settings.callForward
         if (!config.scheduleEnabled || config.targetNumber.isBlank()) return Result.success()
 
+        val target = CallForwardingManager.normalizeNumber(config.targetNumber)
+        if (target.isEmpty()) {
+            settings.updateCallForward { it.copy(lastMessage = "呼叫转移号码格式不正确，请重新填写") }
+            return Result.success()
+        }
+
         val desired = shouldForwardNow(config.scheduleOnMinute, config.scheduleOffMinute)
         if (desired == settings.callForwardActive) return Result.success()
 
@@ -28,7 +34,7 @@ class CallForwardWorker(appContext: Context, params: WorkerParameters) : Corouti
             val mmi = CallForwardingManager.mmi(
                 CallForwardingManager.Action.ACTIVATE,
                 config.mode,
-                config.targetNumber
+                target
             )
             withTimeoutOrNull(USSD_TIMEOUT_MILLIS) { execute(config.simSlot, mmi) }
         } else {

@@ -1582,9 +1582,14 @@ private fun CallForwardStep(receiverPlatform: ReceiverPlatform?) {
         GlassButton(
             text = if (busy) "执行中…" else "开通呼叫转移",
             onClick = {
-                val target = number.trim()
-                if (target.isBlank()) {
+                val raw = number.trim()
+                if (raw.isBlank()) {
                     message = if (androidReceiver) "先填另一台手机的号码" else "先填 iPhone 的号码"
+                    return@GlassButton
+                }
+                val target = CallForwardingManager.normalizeNumber(raw)
+                if (target.isEmpty()) {
+                    message = "号码格式不正确，只填数字（国际号码可以 + 开头）"
                     return@GlassButton
                 }
                 AppGraph.settings.updateCallForward { it.copy(targetNumber = target, mode = mode) }
@@ -1624,6 +1629,14 @@ private fun CallForwardStep(receiverPlatform: ReceiverPlatform?) {
         message?.let {
             Spacer(Modifier.height(10.dp))
             Text(it, style = MaterialTheme.typography.bodySmall)
+        }
+        if (DeviceOem.isColorOs) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "ColorOS 若提示「连接问题或 MMI 码无效」：可打开拨号 → 右上角「⋮」→ 设置 → 运营商相关设置 → 来电转接 手动设置，并确认已用通话卡、已开通呼叫转移服务。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

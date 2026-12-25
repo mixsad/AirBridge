@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.data.CallForwardConfig
 import com.airbridge.relay.telephony.CallForwardingManager
+import com.airbridge.relay.util.DeviceOem
 
 @Composable
 fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
@@ -45,6 +46,9 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
     val active = remember(revision) { AppGraph.settings.callForwardActive }
     val androidReceiver = remember(revision) { AppGraph.settings.receiverIsAndroid }
     val slots = remember { CallForwardingManager.simSlots(context) }
+    val effectiveSlot = remember(config.simSlot) {
+        CallForwardingManager.effectiveSubId(context, config.simSlot)
+    }
 
     // 只跟随已保存的号码，切换转移方式或定时开关时不冲掉正在输入的号码
     var number by remember(config.targetNumber) { mutableStateOf(config.targetNumber) }
@@ -53,15 +57,30 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
 
     fun run(action: CallForwardingManager.Action) {
         if (busy) return
-        val target = number.trim()
-        if (action == CallForwardingManager.Action.ACTIVATE && target.isBlank()) {
-            message = if (androidReceiver) "请先填写另一台手机的号码" else "请先填写 iPhone 的号码"
-            return
+        val raw = number.trim()
+        val target = if (action == CallForwardingManager.Action.ACTIVATE) {
+            if (raw.isBlank()) {
+                message = if (androidReceiver) "请先填写另一台手机的号码" else "请先填写 iPhone 的号码"
+                return
+            }
+            val normalized = CallForwardingManager.normalizeNumber(raw)
+            if (normalized.isEmpty()) {
+                message = "号码格式不正确，只填数字（国际号码可以 + 开头）"
+                return
+            }
+            normalized
+        } else {
+            ""
         }
         val mmi = CallForwardingManager.mmi(action, config.mode, target)
         busy = true
         message = "正在执行 $mmi …"
-        CallForwardingManager.execute(context, config.simSlot, mmi) { outcome ->
+        CallForwardingManager.execute(
+            context,
+            config.simSlot,
+            mmi,
+            checkFailureText = action != CallForwardingManager.Action.QUERY
+        ) { outcome ->
             busy = false
             message = outcome.message
             when {
@@ -70,7 +89,12 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
                 action == CallForwardingManager.Action.CANCEL -> AppGraph.settings.setCallForwardActive(false)
                 else -> Unit
             }
-            AppGraph.settings.updateCallForward { it.copy(targetNumber = target, lastMessage = outcome.message) }
+            AppGraph.settings.updateCallForward {
+                it.copy(
+                    targetNumber = if (action == CallForwardingManager.Action.ACTIVATE) target else it.targetNumber,
+                    lastMessage = outcome.message
+                )
+            }
         }
     }
 
@@ -193,7 +217,7 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
                         slots.forEach { (subId, label) ->
                             GlassChip(
                                 text = label,
-                                selected = config.simSlot == subId,
+                                selected = effectiveSlot == subId,
                                 onClick = {
                                     AppGraph.settings.updateCallForward { it.copy(simSlot = subId) }
                                 }
@@ -235,6 +259,15 @@ fun CallForwardScreen(revision: Long, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                if (DeviceOem.isColorOs) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "ColorOS 若提示「连接问题或 MMI 码无效」：可打开拨号 → 右上角「⋮」→ 设置 → 运营商相关设置 → 来电转接 手动设置，并确认已用通话卡、已开通呼叫转移服务。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
