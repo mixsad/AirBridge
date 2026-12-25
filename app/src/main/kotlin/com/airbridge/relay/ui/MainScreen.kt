@@ -214,7 +214,10 @@ fun MainScreen(
                         )
                         Tab.CHANNELS -> ChannelsScreen(revision)
                         Tab.RULES -> RulesScreen(revision)
-                        Tab.LOGS -> LogsScreen()
+                        Tab.LOGS -> LogsScreen(
+                            revision = revision,
+                            onOpenChannels = { tab = Tab.CHANNELS }
+                        )
                     }
                 }
             }

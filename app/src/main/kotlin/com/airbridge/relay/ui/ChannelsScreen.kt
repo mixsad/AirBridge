@@ -303,9 +303,13 @@ private fun ChannelSheet(
                                 .getOrElse { SendResult.Err(it.message ?: "发送失败") }
                             testing = false
                             resultOk = result is SendResult.Ok
-                            message = when (result) {
-                                is SendResult.Ok -> "测试发送成功"
-                                is SendResult.Err -> "测试失败：${result.message}"
+                            if (result is SendResult.Ok) {
+                                // 测试成功后直接保存并启用，避免用户以为已生效却忘了点保存
+                                enabled = true
+                                AppGraph.settings.updateChannel(config.copy(enabled = true))
+                                message = "测试发送成功，已保存并启用这个通道"
+                            } else {
+                                message = "测试失败：${(result as SendResult.Err).message}"
                             }
                         }
                     },

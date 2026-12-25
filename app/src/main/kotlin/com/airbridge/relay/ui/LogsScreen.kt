@@ -41,17 +41,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.MessageEntity
+import com.airbridge.relay.send.SenderRegistry
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun LogsScreen() {
+fun LogsScreen(revision: Long = 0L, onOpenChannels: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val messages by remember { AppDatabase.get(context).messageDao().recent(200) }
@@ -60,6 +62,9 @@ fun LogsScreen() {
     var detail by remember { mutableStateOf<MessageEntity?>(null) }
     var showClear by remember { mutableStateOf(false) }
     val hasFinished = messages.any { it.status != MessageEntity.STATUS_PENDING }
+    val enabledChannels = remember(revision) { SenderRegistry.enabled(AppGraph.settings) }
+    val paused = remember(revision) { AppGraph.settings.rules.paused }
+    val pendingCount = messages.count { it.status == MessageEntity.STATUS_PENDING }
 
     val shown = when (filter) {
         1 -> messages.filter { it.status == MessageEntity.STATUS_SENT }
@@ -107,6 +112,20 @@ fun LogsScreen() {
                 GlassChip("已发送", selected = filter == 1, onClick = { filter = 1 })
                 GlassChip("失败", selected = filter == 2, onClick = { filter = 2 })
                 GlassChip("待发送", selected = filter == 3, onClick = { filter = 3 })
+            }
+        }
+
+        if (pendingCount > 0 && paused) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                TipRow("转发已暂停，恢复后才会继续发送待发送消息")
+            }
+        } else if (pendingCount > 0 && enabledChannels.isEmpty()) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                TipRow("没有启用推送通道，待发送消息会一直停着")
+                Spacer(Modifier.height(8.dp))
+                SmallButton(text = "去通道页", onClick = onOpenChannels)
             }
         }
 
@@ -272,14 +291,17 @@ private fun logDetailNote(message: MessageEntity): String = buildString {
 
 @Composable
 private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
-    val dotColor = when (message.status) {
-        MessageEntity.STATUS_SENT -> SystemGreen
-        MessageEntity.STATUS_FAILED -> SystemRed
+    val partial = message.sentChannels.isNotBlank() && message.status != MessageEntity.STATUS_SENT
+    val dotColor = when {
+        message.status == MessageEntity.STATUS_SENT -> SystemGreen
+        message.status == MessageEntity.STATUS_FAILED && !partial -> SystemRed
         else -> SystemOrange
     }
-    val statusText = when (message.status) {
-        MessageEntity.STATUS_SENT -> "已发送"
-        MessageEntity.STATUS_FAILED -> "失败"
+    val statusText = when {
+        message.status == MessageEntity.STATUS_SENT -> "已发送"
+        message.status == MessageEntity.STATUS_FAILED && partial -> "部分失败"
+        message.status == MessageEntity.STATUS_FAILED -> "失败"
+        partial -> "部分已送达"
         else -> "待发送"
     }
     val type = EventType.fromWire(message.type)
@@ -349,6 +371,15 @@ private fun LogTile(message: MessageEntity, onClick: () -> Unit) {
                 color = dotColor,
                 localize = false
             )
+            if (partial) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    com.airbridge.relay.i18n.AppLanguage.translate("已送达") + "：" + message.sentChannels,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SystemGreen,
+                    localize = false
+                )
+            }
             message.lastError?.let { error ->
                 Spacer(Modifier.height(3.dp))
                 Text(
