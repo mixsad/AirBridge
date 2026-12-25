@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,10 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -157,14 +162,165 @@ val VENDOR_GUIDES: List<VendorGuide> = listOf(
 fun currentVendorGuide(): VendorGuide =
     VENDOR_GUIDES.firstOrNull { it.vendor == DeviceOem.vendor } ?: VENDOR_GUIDES.last()
 
-/** 当前品牌的后台引导是否全部完成：电池优化、通知权限、品牌步骤逐项确认。 */
-fun backgroundGuideComplete(snapshot: Perms.Snapshot, confirmed: Set<String>): Boolean {
+/** 后台引导完成进度：已完成项数与总数（电池优化 + 通知权限 + 当前品牌步骤）。 */
+fun backgroundGuideProgress(snapshot: Perms.Snapshot, confirmed: Set<String>): Pair<Int, Int> {
     val guide = currentVendorGuide()
-    val allBrandSteps = guide.actions.indices.all { "${guide.vendor.name}:$it" in confirmed }
-    return snapshot.ignoreBatteryOptimizations &&
-        snapshot.notificationsEnabled &&
-        snapshot.inboxChannelEnabled &&
-        allBrandSteps
+    val brandDone = guide.actions.indices.count { "${guide.vendor.name}:$it" in confirmed }
+    val batteryDone = if (snapshot.ignoreBatteryOptimizations) 1 else 0
+    val notificationDone =
+        if (snapshot.notificationsEnabled && snapshot.inboxChannelEnabled) 1 else 0
+    return (batteryDone + notificationDone + brandDone) to (2 + guide.actions.size)
+}
+
+/** 当前品牌的后台引导是否全部完成。 */
+fun backgroundGuideComplete(snapshot: Perms.Snapshot, confirmed: Set<String>): Boolean {
+    val (done, total) = backgroundGuideProgress(snapshot, confirmed)
+    return done >= total
+}
+
+/** 首页的后台保活 / 放行卡片：保活状态与放行进度合在同一张卡片里，完成后不再显示「去设置」。 */
+@Composable
+fun BackgroundKeepAliveCard(
+    done: Int,
+    total: Int,
+    serviceWarning: Boolean,
+    huaweiLike: Boolean,
+    onClick: () -> Unit
+) {
+    val ready = done >= total && !serviceWarning
+    val tint = when {
+        serviceWarning -> SystemOrange
+        ready -> SystemGreen
+        else -> accentColor()
+    }
+    val title = when {
+        serviceWarning && huaweiLike -> "鸿蒙服务可能被回收"
+        serviceWarning -> "后台服务未运行"
+        ready -> "后台保活已放行"
+        else -> "后台保活与放行"
+    }
+    val subtitle = when {
+        serviceWarning -> "按步骤检查后台权限，避免锁屏后掉服务"
+        ready -> "自启动、后台运行和锁屏联网已设置好，点开可查看步骤"
+        else -> "还有后台项未放行，熄屏后可能不转发、亮屏才补发"
+    }
+    GlassCard(
+        onClick = onClick,
+        padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(tint.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Shield,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            if (ready) {
+                Icon(
+                    Icons.Rounded.CheckCircle,
+                    contentDescription = "已完成",
+                    tint = SystemGreen,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Text(
+                    "$done / $total",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tint,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(tint.copy(alpha = 0.12f))
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = mutedTextColor().copy(alpha = 0.6f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/** 首页点开后台保活卡片后的底部弹层，直接复用自动识别的逐项权限清单。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackgroundGuideSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = sheetColor(),
+        shape = SheetShape,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Row(
+                Modifier.revealOnEnter(0),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(accentColor().copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = accentColor(),
+                        modifier = Modifier.size(23.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("后台保活与放行", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "按识别到的手机品牌和系统版本逐项开启",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.revealOnEnter(1)) {
+                DevicePermissionGuide()
+            }
+            Spacer(Modifier.height(16.dp))
+            GlassButton(
+                text = "知道了",
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Check
+            )
+        }
+    }
 }
 
 /** 引导「后台放行」步骤里的本机品牌完整设置步骤。 */

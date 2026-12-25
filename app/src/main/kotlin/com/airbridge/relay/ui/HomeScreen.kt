@@ -1,6 +1,7 @@
 package com.airbridge.relay.ui
 
 import android.Manifest
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -27,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -69,6 +69,7 @@ import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.CallDetailOptions
 import com.airbridge.relay.data.Rules
+import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.service.RelayService
 import com.airbridge.relay.util.DeviceOem
@@ -95,10 +96,6 @@ enum class InfoTopic(val title: String, val body: String) {
     PHONE(
         "电话权限",
         "电话状态用来知道有电话打进来；通话记录用来读来电号码；拨打电话用来发指令设置呼叫转移。"
-    ),
-    BATTERY(
-        "电池优化",
-        "国产系统会在锁屏后清理后台或断开网络。允许忽略电池优化，再按引导里的本机品牌步骤放行自启动、后台运行和锁屏联网。"
     )
 }
 
@@ -114,7 +111,7 @@ fun HomeScreen(
     var permissionTick by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<InfoTopic?>(null) }
     var showCallOptions by rememberSaveable { mutableStateOf(false) }
-    var showHarmonyGuide by remember { mutableStateOf(false) }
+    var showBackgroundGuide by remember { mutableStateOf(false) }
 
     val status = remember(resumeTick, revision + permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(status, revision)
@@ -143,7 +140,14 @@ fun HomeScreen(
     }
 
     fun requestPermissions(permissions: Array<String>) {
-        if (permissionInFlight || System.currentTimeMillis() < guardUntil) return
+        if (permissionInFlight || System.currentTimeMillis() < guardUntil) {
+            Toast.makeText(
+                context,
+                AppLanguage.translate("权限弹窗正在处理中，请稍候"),
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         permissionInFlight = true
         launcher.launch(permissions)
     }
@@ -196,22 +200,32 @@ fun HomeScreen(
             )
         }
 
-        if (DeviceOem.isHuaweiLike) {
-            item {
-                Spacer(Modifier.height(14.dp))
-                HarmonyKeepAliveCard(
-                    listening = listening,
-                    serviceRunning = serviceRunning,
-                    onClick = { showHarmonyGuide = true }
-                )
+        item {
+            Spacer(Modifier.height(14.dp))
+            val (bgDone, bgTotal) = remember(status, revision) {
+                backgroundGuideProgress(status, AppGraph.settings.backgroundConfirmed)
             }
+            BackgroundKeepAliveCard(
+                done = bgDone,
+                total = bgTotal,
+                serviceWarning = listening && !serviceRunning,
+                huaweiLike = DeviceOem.isHuaweiLike,
+                onClick = { showBackgroundGuide = true }
+            )
         }
 
         val next = state.nextPending()
-        if (next != null && !receiverMode) {
+        if (next != null && next != SetupStep.BACKGROUND && !receiverMode) {
             item {
                 Spacer(Modifier.height(20.dp))
-                NextStepCard(next, onNavigate, onOpenCallForward, permissionInFlight, ::requestPermissions)
+                NextStepCard(
+                    step = next,
+                    onNavigate = onNavigate,
+                    onOpenCallForward = onOpenCallForward,
+                    onOpenBackgroundGuide = { showBackgroundGuide = true },
+                    permissionBusy = permissionInFlight,
+                    onRequestPermissions = ::requestPermissions
+                )
             }
         }
 
@@ -265,8 +279,8 @@ fun HomeScreen(
         CallDetailOptionsSheet(revision) { showCallOptions = false }
     }
 
-    if (showHarmonyGuide) {
-        HarmonyGuideSheet { showHarmonyGuide = false }
+    if (showBackgroundGuide) {
+        BackgroundGuideSheet { showBackgroundGuide = false }
     }
 }
 
@@ -516,6 +530,7 @@ private fun NextStepCard(
     step: SetupStep,
     onNavigate: (Tab) -> Unit,
     onOpenCallForward: () -> Unit,
+    onOpenBackgroundGuide: () -> Unit,
     permissionBusy: Boolean,
     onRequestPermissions: (Array<String>) -> Unit
 ) {
@@ -537,7 +552,7 @@ private fun NextStepCard(
             "放行后台运行",
             "锁屏后系统会清理后台，转发会中断。",
             "去设置"
-        ) { Perms.requestIgnoreBatteryOptimizations(context) }
+        ) { onOpenBackgroundGuide() }
 
         SetupStep.CHANNEL -> NextAction(
             "还没有推送通道",
@@ -570,8 +585,7 @@ private fun NextStepCard(
             Spacer(Modifier.width(12.dp))
             SmallButton(
                 text = action.label,
-                onClick = action.run,
-                enabled = !permissionBusy
+                onClick = action.run
             )
         }
     }
@@ -713,15 +727,6 @@ private fun StatusCard(
             )
         }
 
-        Hairline(start = 32.dp)
-        StatusRow(
-            icon = Icons.Rounded.BatteryChargingFull,
-            title = "电池优化",
-            ok = status.ignoreBatteryOptimizations,
-            actionLabel = "设置",
-            onClick = { onInfo(InfoTopic.BATTERY) },
-            onAction = { Perms.requestIgnoreBatteryOptimizations(context) }
-        )
     }
 }
 

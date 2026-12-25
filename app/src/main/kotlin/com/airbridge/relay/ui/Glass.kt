@@ -69,8 +69,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -541,6 +543,7 @@ fun GlassTextField(
 fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val dark = isAppDark()
     val accent = accentColor()
+    val haptics = LocalHapticFeedback.current
     val bg by animateColorAsState(
         targetValue = if (checked) accent else if (dark) Color(0xFF2C2D32) else Color(0xFFE9EAEE),
         animationSpec = tween(110),
@@ -553,7 +556,10 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     )
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onCheckedChange(it)
+        },
         colors = SwitchDefaults.colors(
             checkedThumbColor = thumb,
             checkedTrackColor = bg,
@@ -648,6 +654,7 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
 @Composable
 fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.955f else 1f,
@@ -669,7 +676,10 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
             interactionSource = interaction,
             indication = null,
             enabled = enabled,
-            onClick = onClick
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         )
 }
 
@@ -677,6 +687,7 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
 @Composable
 fun Modifier.rowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     val pressed by interaction.collectIsPressedAsState()
     val bg by animateColorAsState(
         targetValue = if (pressed && enabled) fillColor() else Color.Transparent,
@@ -698,7 +709,10 @@ fun Modifier.rowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
             interactionSource = interaction,
             indication = null,
             enabled = enabled,
-            onClick = onClick
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         )
 }
 
@@ -706,6 +720,7 @@ fun Modifier.rowPress(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 @Composable
 fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val interaction = remember { MutableInteractionSource() }
+    val haptics = LocalHapticFeedback.current
     val pressed by interaction.collectIsPressedAsState()
     val alpha by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.6f else 1f,
@@ -727,7 +742,10 @@ fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
             interactionSource = interaction,
             indication = null,
             enabled = enabled,
-            onClick = onClick
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
         )
 }
 
@@ -739,6 +757,7 @@ fun Modifier.pressFade(enabled: Boolean = true, onClick: () -> Unit): Modifier {
 @Composable
 fun Modifier.pressAction(enabled: Boolean = true, onPress: () -> Unit): Modifier {
     var pressed by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
     val alpha by animateFloatAsState(
         targetValue = if (pressed && enabled) 0.68f else 1f,
         animationSpec = tween(80),
@@ -755,10 +774,11 @@ fun Modifier.pressAction(enabled: Boolean = true, onPress: () -> Unit): Modifier
             scaleX = scale
             scaleY = scale
         }
-        .pointerInput(enabled) {
+        .pointerInput(enabled, haptics) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)
                 if (!enabled) return@awaitEachGesture
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 pressed = true
                 onPress()
                 // 之后只等抬手，用来恢复按压反馈
