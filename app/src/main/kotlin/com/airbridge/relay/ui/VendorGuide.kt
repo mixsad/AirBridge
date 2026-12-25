@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -162,14 +166,28 @@ val VENDOR_GUIDES: List<VendorGuide> = listOf(
 fun currentVendorGuide(): VendorGuide =
     VENDOR_GUIDES.firstOrNull { it.vendor == DeviceOem.vendor } ?: VENDOR_GUIDES.last()
 
-/** 后台引导完成进度：已完成项数与总数（电池优化 + 通知权限 + 当前品牌步骤）。 */
+/** 自动检测项 1：忽略电池优化、未限制后台活动、未开启省电模式，全部满足才算放行。 */
+fun backgroundBatteryCheckDone(snapshot: Perms.Snapshot): Boolean =
+    snapshot.ignoreBatteryOptimizations && !snapshot.backgroundRestricted && !snapshot.powerSaveMode
+
+/** 自动检测项 2：通知权限、横幅与响铃可用、后台数据未被省流量限制。 */
+fun backgroundNotificationCheckDone(snapshot: Perms.Snapshot): Boolean =
+    snapshot.postNotifications &&
+        snapshot.notificationsEnabled &&
+        snapshot.inboxChannelEnabled &&
+        snapshot.inboxChannelHigh &&
+        snapshot.notificationsAlerting &&
+        !snapshot.backgroundDataRestricted
+
+/** 后台引导完成进度：自动检测 2 项 + 当前品牌需手动确认的步骤。 */
 fun backgroundGuideProgress(snapshot: Perms.Snapshot, confirmed: Set<String>): Pair<Int, Int> {
     val guide = currentVendorGuide()
     val brandDone = guide.actions.indices.count { "${guide.vendor.name}:$it" in confirmed }
-    val batteryDone = if (snapshot.ignoreBatteryOptimizations) 1 else 0
-    val notificationDone =
-        if (snapshot.notificationsEnabled && snapshot.inboxChannelEnabled) 1 else 0
-    return (batteryDone + notificationDone + brandDone) to (2 + guide.actions.size)
+    val autoDone = listOf(
+        backgroundBatteryCheckDone(snapshot),
+        backgroundNotificationCheckDone(snapshot)
+    ).count { it }
+    return (autoDone + brandDone) to (2 + guide.actions.size)
 }
 
 /** 当前品牌的后台引导是否全部完成。 */
@@ -267,8 +285,10 @@ fun BackgroundKeepAliveCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BackgroundGuideSheet(onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = sheetColor(),
         shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
@@ -276,6 +296,7 @@ fun BackgroundGuideSheet(onDismiss: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp)
         ) {
@@ -369,7 +390,11 @@ fun VendorKeepAliveCard() {
     }
 }
 
-/** 引导页「后台放行」的交互步骤：自动识别机型，按顺序逐项跳到对应系统设置并记录状态。 */
+private data class StepStatus(val label: String, val value: String, val ok: Boolean)
+
+private data class StepChip(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+
+/** 引导页「后台放行」的交互步骤：自动检测真实权限状态，品牌特有项需手动确认。 */
 @Composable
 fun DevicePermissionGuide(onPermissionChanged: () -> Unit = {}) {
     val context = LocalContext.current
@@ -393,8 +418,8 @@ fun DevicePermissionGuide(onPermissionChanged: () -> Unit = {}) {
             STEP_PATTERN.matchEntire(trimmed)?.groupValues?.get(2) ?: trimmed
         }
     }
-    val batteryDone = snapshot.ignoreBatteryOptimizations
-    val notificationDone = snapshot.notificationsEnabled && snapshot.inboxChannelEnabled
+    val batteryDone = backgroundBatteryCheckDone(snapshot)
+    val notificationDone = backgroundNotificationCheckDone(snapshot)
     val brandDone = brandDetails.indices.map { index -> stepKey(guide, index) in confirmed }
     val doneStates = listOf(batteryDone, notificationDone) + brandDone
     val total = doneStates.size
@@ -442,53 +467,129 @@ fun DevicePermissionGuide(onPermissionChanged: () -> Unit = {}) {
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "按顺序逐项开启；已完成的会自动打勾，从系统设置返回后点「我已完成」确认。",
+            "前 2 项自动检测真实权限状态；品牌设置项系统无法读取，设置好后请点「我已完成」确认。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val batteryActions = buildList {
+                if (!batteryDone) {
+                    if (!snapshot.ignoreBatteryOptimizations) {
+                        add(StepChip("去开启", Icons.Rounded.OpenInNew) {
+                            Perms.requestIgnoreBatteryOptimizations(context)
+                        })
+                    } else if (snapshot.backgroundRestricted) {
+                        add(StepChip("去设置", Icons.Rounded.OpenInNew) {
+                            Perms.openAppDetails(context)
+                        })
+                    }
+                    add(StepChip("电池设置", Icons.Rounded.OpenInNew) {
+                        Perms.openBatterySettings(context)
+                    })
+                }
+            }
             PermissionStepCard(
                 number = 1,
-                title = "忽略电池优化",
-                detail = "允许后台持续运行",
+                title = "电池与后台限制",
+                badge = "自动检测",
+                statusLines = listOf(
+                    StepStatus(
+                        "忽略电池优化",
+                        if (snapshot.ignoreBatteryOptimizations) "已允许" else "未允许",
+                        snapshot.ignoreBatteryOptimizations
+                    ),
+                    StepStatus(
+                        "后台活动限制",
+                        if (snapshot.backgroundRestricted) "被限制" else "正常",
+                        !snapshot.backgroundRestricted
+                    ),
+                    StepStatus(
+                        "省电模式",
+                        if (snapshot.powerSaveMode) "已开启" else "未开启",
+                        !snapshot.powerSaveMode
+                    )
+                ),
                 done = batteryDone,
                 current = nextIndex == 0,
-                actionLabel = if (batteryDone) null else "去开启",
-                onAction = { Perms.requestIgnoreBatteryOptimizations(context) }
+                actions = batteryActions
             )
+
+            val notificationPermitted = snapshot.postNotifications && snapshot.notificationsEnabled
+            val alerting = snapshot.inboxChannelEnabled && snapshot.inboxChannelHigh && snapshot.notificationsAlerting
+            val dataOk = !snapshot.backgroundDataRestricted
+            val notificationActions = buildList {
+                if (!notificationDone) {
+                    if (!notificationPermitted) {
+                        add(StepChip("去开启", Icons.Rounded.OpenInNew) {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !snapshot.postNotifications) {
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                Perms.openAppNotificationSettings(context)
+                            }
+                        })
+                    }
+                    if (!alerting || !notificationPermitted) {
+                        add(StepChip("通知设置", Icons.Rounded.OpenInNew) {
+                            Perms.openAppNotificationSettings(context)
+                        })
+                    }
+                    if (!dataOk) {
+                        add(StepChip("流量设置", Icons.Rounded.OpenInNew) {
+                            Perms.openAppDetails(context)
+                        })
+                    }
+                }
+            }
             PermissionStepCard(
                 number = 2,
-                title = "通知权限",
-                detail = "确保能弹出通知，并保留锁屏通知、横幅和响铃",
+                title = "通知与后台联网",
+                badge = "自动检测",
+                statusLines = listOf(
+                    StepStatus(
+                        "通知权限",
+                        if (notificationPermitted) "已允许" else "未允许",
+                        notificationPermitted
+                    ),
+                    StepStatus(
+                        "横幅与响铃",
+                        if (alerting) "已开启" else "未开启",
+                        alerting
+                    ),
+                    StepStatus(
+                        "后台数据",
+                        if (dataOk) "已允许" else "被限制",
+                        dataOk
+                    )
+                ),
                 done = notificationDone,
                 current = nextIndex == 1,
-                actionLabel = if (notificationDone) null else "去开启",
-                onAction = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !snapshot.postNotifications) {
-                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        Perms.openAppNotificationSettings(context)
-                    }
-                },
-                secondaryLabel = if (notificationDone) null else "通知设置",
-                onSecondary = { Perms.openAppNotificationSettings(context) }
+                actions = notificationActions
             )
+
             brandDetails.forEachIndexed { index, detail ->
                 val done = brandDone[index]
                 val action = guide.actions.getOrNull(index) ?: BrandAction.NONE
+                val actions = buildList {
+                    if (!done) {
+                        if (action != BrandAction.NONE) {
+                            add(StepChip("去设置", Icons.Rounded.OpenInNew) {
+                                runBrandAction(context, action)
+                            })
+                        }
+                        add(StepChip("我已完成", Icons.Rounded.Check) {
+                            AppGraph.settings.setBackgroundStepConfirmed(stepKey(guide, index), true)
+                        })
+                    }
+                }
                 PermissionStepCard(
                     number = 3 + index,
                     title = null,
+                    badge = "手动确认",
                     detail = detail,
                     done = done,
                     current = nextIndex == 2 + index,
-                    actionLabel = if (!done && action != BrandAction.NONE) "去设置" else null,
-                    onAction = { runBrandAction(context, action) },
-                    secondaryLabel = if (!done) "我已完成" else null,
-                    onSecondary = {
-                        AppGraph.settings.setBackgroundStepConfirmed(stepKey(guide, index), true)
-                    }
+                    actions = actions
                 )
             }
         }
@@ -499,13 +600,12 @@ fun DevicePermissionGuide(onPermissionChanged: () -> Unit = {}) {
 private fun PermissionStepCard(
     number: Int,
     title: String?,
-    detail: String,
+    badge: String? = null,
+    detail: String? = null,
+    statusLines: List<StepStatus> = emptyList(),
     done: Boolean,
     current: Boolean,
-    actionLabel: String?,
-    onAction: () -> Unit,
-    secondaryLabel: String? = null,
-    onSecondary: (() -> Unit)? = null
+    actions: List<StepChip> = emptyList()
 ) {
     val accent = accentColor()
     val shape = RoundedCornerShape(16.dp)
@@ -548,28 +648,57 @@ private fun PermissionStepCard(
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                if (current) {
-                    Text(
-                        "下一步",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accent,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(accent.copy(alpha = 0.12f))
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                    )
-                    Spacer(Modifier.height(5.dp))
+                if (current || badge != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (current) {
+                            StepTag("下一步", accent, accent.copy(alpha = 0.12f))
+                        }
+                        if (badge != null) {
+                            StepTag(badge, mutedTextColor(), fillColor())
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                 }
                 if (title != null) {
                     Text(title, style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(3.dp))
                 }
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 19.sp
-                )
+                if (statusLines.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        statusLines.forEach { line ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                StatusDot(
+                                    if (line.ok) SystemGreen else SystemOrange,
+                                    size = 6.dp
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    line.label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    line.value,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (line.ok) SystemGreen else SystemOrange
+                                )
+                            }
+                        }
+                    }
+                    if (detail != null) Spacer(Modifier.height(5.dp))
+                }
+                if (detail != null) {
+                    Text(
+                        detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 19.sp
+                    )
+                }
                 if (done) {
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -586,20 +715,30 @@ private fun PermissionStepCard(
                             color = SystemGreen
                         )
                     }
-                } else if (actionLabel != null || secondaryLabel != null) {
+                } else if (actions.isNotEmpty()) {
                     Spacer(Modifier.height(9.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (actionLabel != null) {
-                            PermissionActionChip(actionLabel, Icons.Rounded.OpenInNew, onAction)
-                        }
-                        if (secondaryLabel != null && onSecondary != null) {
-                            PermissionActionChip(secondaryLabel, Icons.Rounded.Check, onSecondary)
+                        actions.forEach { chip ->
+                            PermissionActionChip(chip.label, chip.icon, chip.onClick)
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun StepTag(text: String, color: Color, background: Color) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(background)
+            .padding(horizontal = 7.dp, vertical = 3.dp)
+    )
 }
 
 @Composable

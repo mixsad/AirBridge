@@ -1,11 +1,13 @@
 package com.airbridge.relay.util
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -25,6 +27,11 @@ object Perms {
         val postNotifications: Boolean,
         val notificationsEnabled: Boolean,
         val inboxChannelEnabled: Boolean,
+        val inboxChannelHigh: Boolean,
+        val notificationsAlerting: Boolean,
+        val backgroundRestricted: Boolean,
+        val backgroundDataRestricted: Boolean,
+        val powerSaveMode: Boolean,
         val notificationListener: Boolean,
         val ignoreBatteryOptimizations: Boolean,
         val serviceRunning: Boolean
@@ -46,6 +53,13 @@ object Perms {
     fun snapshot(context: Context): Snapshot {
         val manager = context.getSystemService(NotificationManager::class.java)
         val inboxChannel = manager?.getNotificationChannel(AirBridgeApp.CHANNEL_INBOX)
+        val activityManager = context.getSystemService(ActivityManager::class.java)
+        val backgroundRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            activityManager?.isBackgroundRestricted == true
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val dataRestricted = connectivity?.restrictBackgroundStatus ==
+            ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+        val powerSaveMode = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
         return Snapshot(
             sms = granted(context, Manifest.permission.RECEIVE_SMS),
             phone = granted(context, Manifest.permission.READ_PHONE_STATE),
@@ -56,6 +70,13 @@ object Perms {
             notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
             inboxChannelEnabled = inboxChannel == null ||
                 inboxChannel.importance != NotificationManager.IMPORTANCE_NONE,
+            inboxChannelHigh = inboxChannel == null ||
+                inboxChannel.importance >= NotificationManager.IMPORTANCE_HIGH,
+            notificationsAlerting = inboxChannel == null ||
+                inboxChannel.sound != null || inboxChannel.shouldVibrate(),
+            backgroundRestricted = backgroundRestricted,
+            backgroundDataRestricted = dataRestricted,
+            powerSaveMode = powerSaveMode,
             notificationListener = NotificationManagerCompat.getEnabledListenerPackages(context)
                 .contains(context.packageName),
             ignoreBatteryOptimizations = ignoringBatteryOptimizations(context),
