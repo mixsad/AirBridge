@@ -188,6 +188,19 @@ class SettingsRepository(context: Context) {
     var hideFromRecents: Boolean = prefs.getBoolean(KEY_HIDE_FROM_RECENTS, false)
         private set
 
+    /** 后台引导里无法自动检测的步骤，用户从系统设置返回后手动确认；key 为「品牌:步骤序号」。 */
+    var backgroundConfirmed: Set<String> =
+        prefs.getStringSet(KEY_BACKGROUND_CONFIRMED, emptySet())?.toSet().orEmpty()
+        private set
+
+    fun setBackgroundStepConfirmed(stepKey: String, confirmed: Boolean) {
+        val next = if (confirmed) backgroundConfirmed + stepKey else backgroundConfirmed - stepKey
+        if (next == backgroundConfirmed) return
+        backgroundConfirmed = next
+        prefs.edit().putStringSet(KEY_BACKGROUND_CONFIRMED, next).apply()
+        bump()
+    }
+
     fun setHideFromRecents(enabled: Boolean) {
         if (hideFromRecents == enabled) return
         hideFromRecents = enabled
@@ -317,6 +330,7 @@ class SettingsRepository(context: Context) {
         const val KEY_ONBOARDING_DONE = "onboarding_done"
         const val KEY_LISTENING = "listening_enabled"
         const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
+        const val KEY_BACKGROUND_CONFIRMED = "background_confirmed"
         const val MAX_RECENT_PACKAGES = 60
     }
 }

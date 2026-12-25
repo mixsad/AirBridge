@@ -1,6 +1,7 @@
 package com.airbridge.relay.util
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.airbridge.relay.AirBridgeApp
 import com.airbridge.relay.service.RelayService
 
 object Perms {
@@ -21,6 +23,8 @@ object Perms {
         val callLog: Boolean,
         val callPhone: Boolean,
         val postNotifications: Boolean,
+        val notificationsEnabled: Boolean,
+        val inboxChannelEnabled: Boolean,
         val notificationListener: Boolean,
         val ignoreBatteryOptimizations: Boolean,
         val serviceRunning: Boolean
@@ -39,18 +43,25 @@ object Perms {
         "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"
     )
 
-    fun snapshot(context: Context): Snapshot = Snapshot(
-        sms = granted(context, Manifest.permission.RECEIVE_SMS),
-        phone = granted(context, Manifest.permission.READ_PHONE_STATE),
-        callLog = granted(context, Manifest.permission.READ_CALL_LOG),
-        callPhone = granted(context, Manifest.permission.CALL_PHONE),
-        postNotifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            granted(context, Manifest.permission.POST_NOTIFICATIONS),
-        notificationListener = NotificationManagerCompat.getEnabledListenerPackages(context)
-            .contains(context.packageName),
-        ignoreBatteryOptimizations = ignoringBatteryOptimizations(context),
-        serviceRunning = RelayService.isRunning()
-    )
+    fun snapshot(context: Context): Snapshot {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val inboxChannel = manager?.getNotificationChannel(AirBridgeApp.CHANNEL_INBOX)
+        return Snapshot(
+            sms = granted(context, Manifest.permission.RECEIVE_SMS),
+            phone = granted(context, Manifest.permission.READ_PHONE_STATE),
+            callLog = granted(context, Manifest.permission.READ_CALL_LOG),
+            callPhone = granted(context, Manifest.permission.CALL_PHONE),
+            postNotifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                granted(context, Manifest.permission.POST_NOTIFICATIONS),
+            notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            inboxChannelEnabled = inboxChannel == null ||
+                inboxChannel.importance != NotificationManager.IMPORTANCE_NONE,
+            notificationListener = NotificationManagerCompat.getEnabledListenerPackages(context)
+                .contains(context.packageName),
+            ignoreBatteryOptimizations = ignoringBatteryOptimizations(context),
+            serviceRunning = RelayService.isRunning()
+        )
+    }
 
     fun openNotificationListenerSettings(context: Context): Boolean =
         open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -71,6 +82,20 @@ object Perms {
         context,
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
     )
+
+    /** 打开本应用的通知设置页，方便开启横幅 / 锁屏通知或恢复被关闭的接收消息类别。 */
+    fun openAppNotificationSettings(context: Context): Boolean {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        if (open(context, intent)) return true
+        return openAppDetails(context)
+    }
+
+    /** 打开系统 WLAN 设置，方便打开锁屏保持 WLAN 连接；不支持时退回应用详情。 */
+    fun openWifiSettings(context: Context): Boolean {
+        if (open(context, Intent(Settings.ACTION_WIFI_SETTINGS))) return true
+        return openAppDetails(context)
+    }
 
     /** 打开系统电池设置页，方便关省电模式、找「更多电池设置」；不支持时退回应用详情。 */
     fun openBatterySettings(context: Context): Boolean {

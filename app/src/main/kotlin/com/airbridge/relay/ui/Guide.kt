@@ -134,6 +134,7 @@ data class SetupState(
     val postNotifications: Boolean,
     val notificationListener: Boolean,
     val battery: Boolean,
+    val backgroundReady: Boolean,
     val channelReady: Boolean,
     val callForwardReady: Boolean
 ) {
@@ -141,7 +142,7 @@ data class SetupState(
         SetupStep.WELCOME, SetupStep.DONE -> true
         SetupStep.PERMISSIONS -> sms && phone && callLog && callPhone && postNotifications
         SetupStep.NOTIFICATION_ACCESS -> notificationListener
-        SetupStep.BACKGROUND -> battery
+        SetupStep.BACKGROUND -> backgroundReady
         SetupStep.CHANNEL -> channelReady
         SetupStep.CALL_FORWARD -> callForwardReady
     }
@@ -168,6 +169,7 @@ private fun setupStateFrom(snapshot: Perms.Snapshot): SetupState = SetupState(
     postNotifications = snapshot.postNotifications,
     notificationListener = snapshot.notificationListener,
     battery = snapshot.ignoreBatteryOptimizations,
+    backgroundReady = backgroundGuideComplete(snapshot, AppGraph.settings.backgroundConfirmed),
     channelReady = SenderRegistry.enabled(AppGraph.settings).isNotEmpty(),
     callForwardReady = AppGraph.settings.callForward.targetNumber.isNotBlank()
 )
@@ -351,12 +353,12 @@ fun GuideScreen(onFinish: () -> Unit) {
                             SetupStep.PERMISSIONS -> PermissionsStep(state, permissionInFlight, ::requestPermissions)
                             SetupStep.NOTIFICATION_ACCESS -> NotificationAccessStep(state)
                             SetupStep.BACKGROUND -> BackgroundStep(
-                                state,
                                 hideFromRecents = AppGraph.settings.hideFromRecents,
                                 onToggleHideFromRecents = { on ->
                                     AppGraph.settings.setHideFromRecents(on)
                                     Recents.apply(context, on)
-                                }
+                                },
+                                onPermissionChanged = { permissionTick++ }
                             )
                             SetupStep.CHANNEL -> ChannelStep(
                                 receiverPlatform = receiverPlatform,
@@ -1071,19 +1073,10 @@ private fun NotificationAccessStep(state: SetupState) {
 
 @Composable
 private fun BackgroundStep(
-    state: SetupState,
     hideFromRecents: Boolean,
-    onToggleHideFromRecents: (Boolean) -> Unit
+    onToggleHideFromRecents: (Boolean) -> Unit,
+    onPermissionChanged: () -> Unit
 ) {
-    if (DeviceOem.isHuaweiLike) {
-        HarmonyBackgroundGuide(
-            batteryOk = state.battery,
-            hideFromRecents = hideFromRecents,
-            onToggleHideFromRecents = onToggleHideFromRecents
-        )
-        return
-    }
-    val context = LocalContext.current
     var showVendors by rememberSaveable { mutableStateOf(false) }
     GlassCard {
         Text("别让系统杀掉它", style = MaterialTheme.typography.titleMedium)
@@ -1095,33 +1088,9 @@ private fun BackgroundStep(
         )
     }
     Spacer(Modifier.height(12.dp))
-    VendorKeepAliveCard()
+    DevicePermissionGuide(onPermissionChanged = onPermissionChanged)
     Spacer(Modifier.height(12.dp))
     GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-        ActionRow(
-            icon = Icons.Rounded.BatteryChargingFull,
-            title = "忽略电池优化",
-            description = "允许后台持续运行",
-            done = state.battery,
-            onClick = { Perms.requestIgnoreBatteryOptimizations(context) }
-        )
-        Hairline(start = 33.dp)
-        ActionRow(
-            icon = Icons.Rounded.Shield,
-            title = "自启动 / 启动管理",
-            description = "打开自启动、关联启动、后台运行",
-            done = null,
-            onClick = { Perms.openAutoStart(context) }
-        )
-        Hairline(start = 33.dp)
-        ActionRow(
-            icon = Icons.Rounded.Tune,
-            title = "电池与联网设置",
-            description = "关闭省电 / 睡眠待机，保持锁屏联网",
-            done = null,
-            onClick = { Perms.openBatterySettings(context) }
-        )
-        Hairline(start = 33.dp)
         SurfaceRow(onClick = { onToggleHideFromRecents(!hideFromRecents) }) {
             Icon(
                 Icons.Rounded.VisibilityOff,
@@ -1134,9 +1103,17 @@ private fun BackgroundStep(
                 Text("隐藏后台", style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (hideFromRecents) {
-                        "已隐藏最近任务，多数机型将无法用最近任务锁定保活"
+                        if (DeviceOem.isHuaweiLike) {
+                            "鸿蒙上隐藏后无法在最近任务锁定，建议关闭"
+                        } else {
+                            "已隐藏最近任务，多数机型将无法用最近任务锁定保活"
+                        }
                     } else {
-                        "不出现在最近任务列表；需要最近任务锁定保活时建议保持关闭"
+                        if (DeviceOem.isHuaweiLike) {
+                            "不出现在最近任务列表；本机建议保持关闭，改用最近任务锁定"
+                        } else {
+                            "不出现在最近任务列表；需要最近任务锁定保活时建议保持关闭"
+                        }
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (hideFromRecents) {
