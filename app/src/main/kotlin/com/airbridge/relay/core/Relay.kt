@@ -17,7 +17,7 @@ object Relay {
         if (!AppGraph.settings.listening && event.type != EventType.TEST) return null
         val rules = AppGraph.settings.rules
         val filtered = RuleEngine.evaluate(event, rules) ?: return null
-        if (Dedupe.isDuplicate(filtered, rules.dedupeSeconds)) return null
+        if (filtered.type != EventType.TEST && Dedupe.isDuplicate(filtered, rules.dedupeSeconds)) return null
 
         return AppGraph.scope.launch {
             MessageQueue.enqueue(app, filtered)

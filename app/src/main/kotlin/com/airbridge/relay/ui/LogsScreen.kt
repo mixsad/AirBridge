@@ -155,7 +155,21 @@ fun LogsScreen(revision: Long = 0L, onOpenChannels: () -> Unit = {}) {
                     Spacer(Modifier.height(18.dp))
                     SmallButton(
                         text = "发测试推送",
-                        onClick = { Relay.submit(context, testEvent()) }
+                        onClick = {
+                            when {
+                                AppGraph.settings.receiverRole -> Toast.makeText(
+                                    context.applicationContext,
+                                    "接收端不发送消息，请切回发送端",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                paused -> Toast.makeText(
+                                    context.applicationContext,
+                                    "转发已暂停，恢复后才会继续发送待发送消息",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                else -> Relay.submit(context, testEvent())
+                            }
+                        }
                     )
                 }
             }

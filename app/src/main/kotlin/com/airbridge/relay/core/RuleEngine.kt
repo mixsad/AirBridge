@@ -8,6 +8,8 @@ object RuleEngine {
     /** 返回 null 表示这条事件不需要转发。 */
     fun evaluate(event: RelayEvent, rules: Rules, now: Long = System.currentTimeMillis()): RelayEvent? {
         if (rules.paused) return null
+        // 手动测试推送只验证通道，不受关键词、包名、免打扰规则影响
+        if (event.type == EventType.TEST) return event
         when (event.type) {
             EventType.SMS -> if (!rules.smsEnabled) return null
             EventType.NOTIFICATION -> if (!rules.notificationEnabled) return null

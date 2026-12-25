@@ -109,11 +109,12 @@ fun HomeScreen(
     val context = LocalContext.current
     val resumeTick = rememberResumeTick()
     var permissionTick by remember { mutableIntStateOf(0) }
+    var guideRefreshTick by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<InfoTopic?>(null) }
     var showCallOptions by rememberSaveable { mutableStateOf(false) }
     var showBackgroundGuide by remember { mutableStateOf(false) }
 
-    val status = remember(resumeTick, revision + permissionTick) { Perms.snapshot(context) }
+    val status = remember(resumeTick, revision + permissionTick + guideRefreshTick) { Perms.snapshot(context) }
     val state = rememberSetupState(status, revision)
     val serviceRunning by RelayService.running.collectAsStateWithLifecycle()
     val listening = remember(revision) { AppGraph.settings.listening }
@@ -280,7 +281,10 @@ fun HomeScreen(
     }
 
     if (showBackgroundGuide) {
-        BackgroundGuideSheet { showBackgroundGuide = false }
+        BackgroundGuideSheet(
+            onDismiss = { showBackgroundGuide = false },
+            onPermissionChanged = { guideRefreshTick++ }
+        )
     }
 }
 

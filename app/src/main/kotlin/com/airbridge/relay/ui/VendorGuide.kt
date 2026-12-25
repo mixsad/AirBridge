@@ -219,7 +219,7 @@ fun BackgroundKeepAliveCard(
     }
     val subtitle = when {
         serviceWarning -> "按步骤检查后台权限，避免锁屏后掉服务"
-        ready -> "自启动、后台运行和锁屏联网已设置好，点开可查看步骤"
+        ready -> "后台权限清单已全部确认，点开可查看步骤"
         else -> "还有后台项未放行，熄屏后可能不转发、亮屏才补发"
     }
     GlassCard(
@@ -284,7 +284,7 @@ fun BackgroundKeepAliveCard(
 /** 首页点开后台保活卡片后的底部弹层，直接复用自动识别的逐项权限清单。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackgroundGuideSheet(onDismiss: () -> Unit) {
+fun BackgroundGuideSheet(onDismiss: () -> Unit, onPermissionChanged: () -> Unit = {}) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -331,7 +331,7 @@ fun BackgroundGuideSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Box(Modifier.revealOnEnter(1)) {
-                DevicePermissionGuide()
+                DevicePermissionGuide(onPermissionChanged = onPermissionChanged)
             }
             Spacer(Modifier.height(16.dp))
             GlassButton(
