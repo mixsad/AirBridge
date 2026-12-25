@@ -480,7 +480,7 @@ private fun ReceiverIntroStep() {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "也别忘了给接收端做后台放行：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」。之后在接收页点「怎么搭」还能再看。",
+                    "也别忘了给接收端做后台放行：按「后台放行」里的本机品牌步骤设置自启动、关闭省电和睡眠待机，并在最近任务里锁定。之后在接收页点「怎么搭」还能再看。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1089,11 +1089,13 @@ private fun BackgroundStep(
         Text("别让系统杀掉它", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(6.dp))
         Text(
-            "国产系统会在锁屏后清理后台。这几项不放行，转发就会中断，这是整个方案最脆弱的一环。",
+            "国产系统会在锁屏后清理后台或断开网络，没放行就会出现熄屏后不转发、亮屏才补发。按本机品牌逐项设置，这是整个方案最脆弱的一环。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+    Spacer(Modifier.height(12.dp))
+    VendorKeepAliveCard()
     Spacer(Modifier.height(12.dp))
     GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         ActionRow(
@@ -1107,17 +1109,17 @@ private fun BackgroundStep(
         ActionRow(
             icon = Icons.Rounded.Shield,
             title = "自启动 / 启动管理",
-            description = "重启后自动恢复",
+            description = "打开自启动、关联启动、后台运行",
             done = null,
             onClick = { Perms.openAutoStart(context) }
         )
         Hairline(start = 33.dp)
         ActionRow(
             icon = Icons.Rounded.Tune,
-            title = "厂商省电策略",
-            description = "各家系统自己的后台限制",
+            title = "电池与联网设置",
+            description = "关闭省电 / 睡眠待机，保持锁屏联网",
             done = null,
-            onClick = { Perms.openAppDetails(context) }
+            onClick = { Perms.openBatterySettings(context) }
         )
         Hairline(start = 33.dp)
         SurfaceRow(onClick = { onToggleHideFromRecents(!hideFromRecents) }) {
@@ -1131,9 +1133,17 @@ private fun BackgroundStep(
             Column(Modifier.weight(1f)) {
                 Text("隐藏后台", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "不出现在最近任务列表，一键清理时不误删",
+                    if (hideFromRecents) {
+                        "已隐藏最近任务，多数机型将无法用最近任务锁定保活"
+                    } else {
+                        "不出现在最近任务列表；需要最近任务锁定保活时建议保持关闭"
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (hideFromRecents) {
+                        SystemOrange
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
             GlassSwitch(checked = hideFromRecents, onCheckedChange = onToggleHideFromRecents)
@@ -1150,7 +1160,7 @@ private fun BackgroundStep(
     }
 }
 
-/** 折叠开关：默认收起，展开后列出各厂商的省电设置路径。 */
+/** 折叠开关：默认收起，展开后列出所有品牌的后台设置步骤。 */
 @Composable
 private fun VendorGuideRow(expanded: Boolean, onToggle: () -> Unit) {
     val rotation by animateFloatAsState(
@@ -1160,7 +1170,7 @@ private fun VendorGuideRow(expanded: Boolean, onToggle: () -> Unit) {
     )
     SurfaceRow(onClick = onToggle) {
         Text(
-            if (expanded) "收起各厂商省电设置" else "查看各厂商省电设置",
+            if (expanded) "收起所有品牌的后台设置步骤" else "查看所有品牌的后台设置步骤",
             style = MaterialTheme.typography.bodyMedium,
             color = accentColor(),
             modifier = Modifier.weight(1f)
@@ -1175,44 +1185,6 @@ private fun VendorGuideRow(expanded: Boolean, onToggle: () -> Unit) {
         )
     }
 }
-
-@Composable
-private fun VendorGuideList() {
-    Column(Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 16.dp)) {
-        VENDOR_GUIDE.forEachIndexed { index, (vendor, steps) ->
-            if (index > 0) Spacer(Modifier.height(12.dp))
-            Text(
-                vendor,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                steps,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-private val VENDOR_GUIDE: List<Pair<String, String>> = listOf(
-    "小米 / 红米" to
-        "设置 → 应用设置 → 应用管理 → AirBridge → 省电策略 → 无限制；打开自启动，并在设置里打开「隐藏后台」（或最近任务里下拉加锁）。",
-    "华为 / 荣耀" to
-        "设置 → 应用和服务 → 应用启动管理 → AirBridge → 关闭自动管理，打开允许自启动、允许关联启动和允许后台活动；设置 → 电池 → 更多电池设置 → 打开休眠时始终保持网络连接；关掉省电模式，并在最近任务里下拉锁定 AirBridge。",
-    "OPPO / 一加 / realme" to
-        "设置 → 应用 → 应用管理 → AirBridge → 耗电管理 → 允许完全后台行为，并关掉智能省电限制。",
-    "vivo / iQOO" to
-        "设置 → 应用与权限 → 应用管理 → AirBridge → 电池 → 允许后台高耗电；i 管家 → 应用管理 → 自启动 → 允许。",
-    "三星" to
-        "设置 → 应用 → AirBridge → 电池 → 不受限；设置 → 电池 → 后台使用限制，把 AirBridge 加进「从不自动休眠的应用」。",
-    "魅族" to
-        "手机管家 → 权限管理 → 后台管理 → AirBridge → 允许后台运行。",
-    "原生 Android / Pixel" to
-        "设置 → 应用 → AirBridge → 电池 → 不受限制。"
-)
 
 @Composable
 private fun ActionRow(

@@ -474,11 +474,15 @@ private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
             Box(Modifier.revealOnEnter(3)) {
                 GuideStepRow(
                     3,
-                    GuideStep("接收端也要放行后台：允许自启动、电池优化设为「无限制」，并在设置里打开「隐藏后台」（或最近任务加锁）。")
+                    GuideStep("接收端也要放行后台：按下面的本机品牌步骤设置自启动、关闭省电和睡眠待机，并允许后台高耗电，在最近任务里锁定（不要隐藏后台）。")
                 )
             }
             Spacer(Modifier.height(12.dp))
             Box(Modifier.revealOnEnter(4)) {
+                VendorKeepAliveCard()
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.revealOnEnter(5)) {
                 TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
             }
         }

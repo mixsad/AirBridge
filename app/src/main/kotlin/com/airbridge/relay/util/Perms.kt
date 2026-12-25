@@ -30,8 +30,13 @@ object Perms {
         "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
         "com.hihonor.systemmanager" to "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+        "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
         "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
-        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
+        "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+        "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+        "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager",
+        "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"
     )
 
     fun snapshot(context: Context): Snapshot = Snapshot(
@@ -69,13 +74,23 @@ object Perms {
 
     /** 打开系统电池设置页，方便关省电模式、找「更多电池设置」；不支持时退回应用详情。 */
     fun openBatterySettings(context: Context): Boolean {
-        val vendor = Intent().setComponent(
+        val candidates = listOf(
             ComponentName(
                 "com.huawei.systemmanager",
                 "com.huawei.systemmanager.power.ui.PowerSettingsActivity"
+            ),
+            ComponentName(
+                "com.samsung.android.lool",
+                "com.samsung.android.sm.ui.battery.BatteryActivity"
+            ),
+            ComponentName(
+                "com.samsung.android.sm_cn",
+                "com.samsung.android.sm.ui.battery.BatteryActivity"
             )
         )
-        if (open(context, vendor)) return true
+        for (component in candidates) {
+            if (open(context, Intent().setComponent(component))) return true
+        }
         if (open(context, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))) return true
         return openAppDetails(context)
     }
