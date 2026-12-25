@@ -71,6 +71,7 @@ import com.airbridge.relay.data.CallDetailOptions
 import com.airbridge.relay.data.Rules
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.service.RelayService
+import com.airbridge.relay.util.DeviceOem
 import com.airbridge.relay.util.Perms
 import kotlinx.coroutines.launch
 
@@ -113,6 +114,7 @@ fun HomeScreen(
     var permissionTick by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<InfoTopic?>(null) }
     var showCallOptions by rememberSaveable { mutableStateOf(false) }
+    var showHarmonyGuide by remember { mutableStateOf(false) }
 
     val status = remember(resumeTick, revision + permissionTick) { Perms.snapshot(context) }
     val state = rememberSetupState(status, revision)
@@ -194,6 +196,17 @@ fun HomeScreen(
             )
         }
 
+        if (DeviceOem.isHuaweiLike) {
+            item {
+                Spacer(Modifier.height(14.dp))
+                HarmonyKeepAliveCard(
+                    listening = listening,
+                    serviceRunning = serviceRunning,
+                    onClick = { showHarmonyGuide = true }
+                )
+            }
+        }
+
         val next = state.nextPending()
         if (next != null && !receiverMode) {
             item {
@@ -250,6 +263,10 @@ fun HomeScreen(
 
     if (showCallOptions) {
         CallDetailOptionsSheet(revision) { showCallOptions = false }
+    }
+
+    if (showHarmonyGuide) {
+        HarmonyGuideSheet { showHarmonyGuide = false }
     }
 }
 

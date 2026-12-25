@@ -12,6 +12,15 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.7",
+            date = "2026-12-25",
+            notes = """
+                ### 新增
+
+                - 华为 / 荣耀设备新增「鸿蒙后台保活」引导，3 步设置直达启动管理、电池设置，避免锁屏后掉服务。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.6",
             date = "2026-12-25",
             notes = """
@@ -28,15 +37,6 @@ object AppChangelog {
                 ### 新增
 
                 - 日志页新增「清除日志」按钮，只清除已结束记录，待发送消息会保留。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.4",
-            date = "2026-12-25",
-            notes = """
-                ### 改进
-
-                - 手机更新内容只保留核心要点，不再显示下载文件、安装教程等无关信息。
             """.trimIndent()
         )
     )

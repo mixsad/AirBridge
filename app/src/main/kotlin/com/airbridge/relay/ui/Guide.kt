@@ -102,6 +102,7 @@ import com.airbridge.relay.send.NtfyTopic
 import com.airbridge.relay.send.SendResult
 import com.airbridge.relay.send.SenderRegistry
 import com.airbridge.relay.telephony.CallForwardingManager
+import com.airbridge.relay.util.DeviceOem
 import com.airbridge.relay.util.Perms
 import com.airbridge.relay.util.Recents
 import kotlinx.coroutines.delay
@@ -1074,6 +1075,14 @@ private fun BackgroundStep(
     hideFromRecents: Boolean,
     onToggleHideFromRecents: (Boolean) -> Unit
 ) {
+    if (DeviceOem.isHuaweiLike) {
+        HarmonyBackgroundGuide(
+            batteryOk = state.battery,
+            hideFromRecents = hideFromRecents,
+            onToggleHideFromRecents = onToggleHideFromRecents
+        )
+        return
+    }
     val context = LocalContext.current
     var showVendors by rememberSaveable { mutableStateOf(false) }
     GlassCard {

@@ -67,6 +67,19 @@ object Perms {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
     )
 
+    /** 打开系统电池设置页，方便关省电模式、找「更多电池设置」；不支持时退回应用详情。 */
+    fun openBatterySettings(context: Context): Boolean {
+        val vendor = Intent().setComponent(
+            ComponentName(
+                "com.huawei.systemmanager",
+                "com.huawei.systemmanager.power.ui.PowerSettingsActivity"
+            )
+        )
+        if (open(context, vendor)) return true
+        if (open(context, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS))) return true
+        return openAppDetails(context)
+    }
+
     /** 跳到厂商的启动管理页；找不到就退回应用详情页。 */
     fun openAutoStart(context: Context): Boolean {
         for ((pkg, cls) in AUTO_START_ACTIVITIES) {
