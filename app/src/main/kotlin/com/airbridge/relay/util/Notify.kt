@@ -20,7 +20,6 @@ object Notify {
     private const val ID_STUCK = 1002
     private const val ID_TRANSFER = 1003
     private const val ID_INBOX_BASE = 10_000
-    private const val GROUP_INBOX = "airbridge_inbox"
 
     fun stuck(context: Context, pending: Int, error: String?) {
         val open = PendingIntent.getActivity(
@@ -82,8 +81,10 @@ object Notify {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(category)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setGroup(GROUP_INBOX)
+            // 最高优先级 + 默认响铃/震动/呼吸灯 + 锁屏可见，尽量让系统弹横幅
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setWhen(System.currentTimeMillis())
             .setContentIntent(open)

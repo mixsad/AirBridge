@@ -1,11 +1,18 @@
 package com.airbridge.relay.ui
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,16 +60,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.airbridge.relay.AirBridgeApp
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.data.AppDatabase
@@ -71,6 +82,7 @@ import com.airbridge.relay.data.ReceiverConfig
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.send.GuideStep
 import com.airbridge.relay.service.RelayService
+import com.airbridge.relay.util.Perms
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -108,6 +120,8 @@ fun ReceiverScreen(
     var detail by remember { mutableStateOf<ReceivedEntity?>(null) }
     var saveNotice by remember { mutableStateOf("") }
     var saveNoticeOk by remember { mutableStateOf(true) }
+    var bannerMessage by remember { mutableStateOf<ReceivedEntity?>(null) }
+    val haptics = LocalHapticFeedback.current
 
     // 点通知打开 App 时直达对应消息；列表还没加载出来就直接按 id 查库
     LaunchedEffect(focusReceivedId) {
@@ -125,6 +139,14 @@ fun ReceiverScreen(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
+    }
+    val notificationQuiet = remember(resumeTick, permissionTick) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val channel = manager?.getNotificationChannel(AirBridgeApp.CHANNEL_INBOX)
+        val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        !enabled || channel == null ||
+            channel.importance < NotificationManager.IMPORTANCE_HIGH ||
+            (channel.sound == null && !channel.shouldVibrate())
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -185,9 +207,34 @@ fun ReceiverScreen(
         }
     }
 
+    // 屏幕内收到新消息时，顶部弹出一条应用内横幅；即使系统横幅被关闭也能看到提醒
+    LaunchedEffect(Unit) {
+        var firstEmission = true
+        var latestSeenId = 0L
+        AppDatabase.get(context).receivedDao().latest().collect { message ->
+            if (firstEmission) {
+                firstEmission = false
+                latestSeenId = message?.id ?: 0L
+                return@collect
+            }
+            if (message != null && message.id > latestSeenId) {
+                latestSeenId = message.id
+                bannerMessage = message
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+
+    LaunchedEffect(bannerMessage?.id) {
+        val current = bannerMessage ?: return@LaunchedEffect
+        delay(5_000)
+        if (bannerMessage?.id == current.id) bannerMessage = null
+    }
+
     val connected = state is NtfyReceiver.State.Connected
     val failure = (state as? NtfyReceiver.State.Failed)?.message
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -263,6 +310,26 @@ fun ReceiverScreen(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .bounceClick { ensureNotificationPermission() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            if (config.enabled && notificationsGranted && notificationQuiet) {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "通知可能是静音或非重要级别，只会闪状态栏小图标，不会弹横幅。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SystemOrange,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "通知设置",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .bounceClick { Perms.openAppNotificationSettings(context) }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
                 }
@@ -421,6 +488,60 @@ fun ReceiverScreen(
         }
     }
 
+        AnimatedVisibility(
+            visible = bannerMessage != null,
+            enter = slideInVertically(tween(200)) { -it } + fadeIn(tween(150)),
+            exit = slideOutVertically(tween(160)) { -it } + fadeOut(tween(120)),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            bannerMessage?.let { item ->
+                GlassCard(
+                    onClick = {
+                        detail = item
+                        bannerMessage = null
+                    },
+                    solid = true,
+                    padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(accentColor().copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                typeIcon(EventType.fromWire(item.type)),
+                                contentDescription = null,
+                                tint = accentColor(),
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(11.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                item.title.ifBlank { "新消息" },
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                item.body,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (showGuide) {
         ReceiverGuideSheet { showGuide = false }
     }
@@ -483,6 +604,10 @@ private fun ReceiverGuideSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Box(Modifier.revealOnEnter(5)) {
+                TipRow("如果只闪状态栏小图标不弹横幅：打开系统通知设置，允许横幅 / 悬浮通知、锁屏通知和响铃或震动，并把「接收消息」类别设为重要。")
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.revealOnEnter(6)) {
                 TipRow("主题名等于密码。起一个别人猜不到的名字，否则别人订阅同一个主题也能收到你的短信。")
             }
         }

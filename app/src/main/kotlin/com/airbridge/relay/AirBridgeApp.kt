@@ -1,9 +1,12 @@
 package com.airbridge.relay
 
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.provider.Settings
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.transfer.LanNetwork
@@ -50,6 +53,15 @@ class AirBridgeApp : Application() {
             ).apply {
                 description = getString(R.string.channel_inbox_desc)
                 enableVibration(true)
+                vibrationPattern = longArrayOf(0, 250, 180, 250)
+                setSound(
+                    Settings.System.DEFAULT_NOTIFICATION_URI,
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 setShowBadge(true)
             }
         )
