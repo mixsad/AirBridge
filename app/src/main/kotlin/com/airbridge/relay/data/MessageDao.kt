@@ -36,6 +36,9 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE createdAt < :cutoff")
     suspend fun purge(cutoff: Long)
 
+    @Query("DELETE FROM messages WHERE status != 'PENDING'")
+    suspend fun clearFinished()
+
     @Query("DELETE FROM messages")
     suspend fun clear()
 }

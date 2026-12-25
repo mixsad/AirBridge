@@ -1,5 +1,7 @@
 package com.airbridge.relay.ui
 
+import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,19 +16,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,6 +45,7 @@ import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.Relay
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.MessageEntity
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,10 +53,13 @@ import java.util.Locale
 @Composable
 fun LogsScreen() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val messages by remember { AppDatabase.get(context).messageDao().recent(200) }
         .collectAsStateWithLifecycle(initialValue = emptyList())
     var filter by remember { mutableIntStateOf(0) }
     var detail by remember { mutableStateOf<MessageEntity?>(null) }
+    var showClear by remember { mutableStateOf(false) }
+    val hasFinished = messages.any { it.status != MessageEntity.STATUS_PENDING }
 
     val shown = when (filter) {
         1 -> messages.filter { it.status == MessageEntity.STATUS_SENT }
@@ -59,7 +72,33 @@ fun LogsScreen() {
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
     ) {
-        item { PageHeader("日志") }
+        item {
+            PageHeader("日志") {
+                if (hasFinished) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(fillColor())
+                            .bounceClick { showClear = true }
+                            .padding(horizontal = 11.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.DeleteSweep,
+                            contentDescription = null,
+                            tint = SystemRed,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            "清除日志",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
 
         item {
             Spacer(Modifier.height(16.dp))
@@ -130,6 +169,89 @@ fun LogsScreen() {
             note = logDetailNote(message),
             onDismiss = { detail = null }
         )
+    }
+
+    if (showClear) {
+        ClearLogsSheet(
+            onConfirm = {
+                showClear = false
+                scope.launch {
+                    AppDatabase.get(context).messageDao().clearFinished()
+                    Toast.makeText(
+                        context.applicationContext,
+                        "日志已清除",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { showClear = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClearLogsSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = sheetColor(),
+        shape = SheetShape,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Row(
+                Modifier.revealOnEnter(0),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(SystemRed.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.DeleteSweep,
+                        contentDescription = null,
+                        tint = SystemRed,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("清除日志", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "只会清除已发送和发送失败的记录，待发送的消息会保留。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassButton(
+                    text = "取消",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                    primary = false
+                )
+                GlassButton(
+                    text = "清除",
+                    onClick = onConfirm,
+                    modifier = Modifier.weight(1f),
+                    danger = true,
+                    icon = Icons.Rounded.DeleteSweep
+                )
+            }
+        }
     }
 }
 

@@ -12,6 +12,15 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.5",
+            date = "2026-12-25",
+            notes = """
+                ### 新增
+
+                - 日志页新增「清除日志」按钮，只清除已结束记录，待发送消息会保留。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.4",
             date = "2026-12-25",
             notes = """
@@ -29,18 +38,6 @@ object AppChangelog {
                 - 引导页右上角新增语言切换，首次打开就能换语言。
                 - 接收端只需选择 iPhone 或安卓手机，不预设接收方式。
                 - 手机更新日志精简为要点摘要。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.2",
-            date = "2026-12-25",
-            notes = """
-                ### 修复
-
-                - 输入框不再被键盘遮挡，滚动动画统一。
-                - 接收端保存有明确提示，关闭后仍留在接收界面。
-                - 局域网传输更稳定，减少网络切换导致连不上。
-                - 引导按接收端是 iPhone 还是安卓给出对应步骤。
             """.trimIndent()
         )
     )

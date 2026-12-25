@@ -370,6 +370,7 @@ fun GlassButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     primary: Boolean = true,
+    danger: Boolean = false,
     icon: ImageVector? = null,
     scaleOnPress: Boolean = true,
     triggerOnPress: Boolean = false
@@ -380,12 +381,15 @@ fun GlassButton(
     // 不可用时用中性的白/灰玻璃，不再用淡蓝色，避免和「蓝色=已开启/可操作」混淆
     val contentColor = when {
         !enabled -> mutedTextColor()
+        danger -> Color.White
         primary -> Color.White
         else -> accent
     }
-    // 主按钮用低饱和的雾蓝玻璃渐变 + 顶部高光，不再是一整块高饱和蓝
+    // 主按钮用低饱和的雾蓝玻璃渐变 + 顶部高光，不再是一整块高饱和蓝；危险操作换成柔和红
     val primaryTop = if (dark) Color(0xFF6D8FD6) else Color(0xFF5F86D8)
     val primaryBottom = if (dark) Color(0xFF4566B6) else Color(0xFF3A62BE)
+    val dangerTop = if (dark) Color(0xFFC95B58) else Color(0xFFD65F5B)
+    val dangerBottom = if (dark) Color(0xFFA8413F) else Color(0xFFC24A46)
 
     Row(
         modifier = modifier
@@ -401,8 +405,8 @@ fun GlassButton(
                 elevation = if (!enabled) 3.dp else if (primary) 10.dp else 6.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = if (enabled && primary) accent.copy(alpha = 0.18f) else Color.Black.copy(alpha = if (dark) 0.22f else 0.03f),
-                spotColor = if (enabled && primary) accent.copy(alpha = 0.24f) else Color.Black.copy(alpha = if (dark) 0.28f else 0.06f)
+                ambientColor = if (enabled && primary && !danger) accent.copy(alpha = 0.18f) else Color.Black.copy(alpha = if (dark) 0.22f else 0.03f),
+                spotColor = if (enabled && primary && !danger) accent.copy(alpha = 0.24f) else Color.Black.copy(alpha = if (dark) 0.28f else 0.06f)
             )
             .clip(shape)
             .background(
@@ -413,6 +417,7 @@ fun GlassButton(
                             Color.White.copy(alpha = if (dark) 0.04f else 0.34f)
                         )
                     )
+                    danger -> Brush.verticalGradient(listOf(dangerTop, dangerBottom))
                     primary -> Brush.verticalGradient(listOf(primaryTop, primaryBottom))
                     else -> Brush.verticalGradient(
                         listOf(
@@ -424,7 +429,7 @@ fun GlassButton(
             )
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (enabled && primary) 0.28f else 0.18f),
+                    0f to Color.White.copy(alpha = if (enabled && (primary || danger)) 0.28f else 0.18f),
                     0.48f to Color.Transparent,
                     1f to Color.Transparent
                 ),
@@ -434,8 +439,8 @@ fun GlassButton(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (enabled && primary) 0.52f else if (dark) 0.20f else 0.92f),
-                        Color.White.copy(alpha = if (enabled && primary) 0.16f else if (dark) 0.08f else 0.45f)
+                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.52f else if (dark) 0.20f else 0.92f),
+                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.16f else if (dark) 0.08f else 0.45f)
                     )
                 ),
                 shape
