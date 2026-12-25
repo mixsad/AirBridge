@@ -12,6 +12,16 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.6",
+            date = "2026-12-25",
+            notes = """
+                ### 修复
+
+                - 锁屏收到短信时保持短时唤醒，减少深睡或后台网络受限时转发卡住。
+                - 补充华为 / 荣耀省电与启动管理的设置路径提示。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.5",
             date = "2026-12-25",
             notes = """
@@ -27,17 +37,6 @@ object AppChangelog {
                 ### 改进
 
                 - 手机更新内容只保留核心要点，不再显示下载文件、安装教程等无关信息。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.3",
-            date = "2026-12-25",
-            notes = """
-                ### 改进
-
-                - 引导页右上角新增语言切换，首次打开就能换语言。
-                - 接收端只需选择 iPhone 或安卓手机，不预设接收方式。
-                - 手机更新日志精简为要点摘要。
             """.trimIndent()
         )
     )

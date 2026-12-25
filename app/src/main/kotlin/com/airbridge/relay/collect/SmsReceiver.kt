@@ -3,6 +3,7 @@ package com.airbridge.relay.collect
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.provider.Telephony
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
@@ -25,21 +26,38 @@ class SmsReceiver : BroadcastReceiver() {
         } ?: return
 
         // 锁屏时进程可能只是被这条广播临时拉起来的，onReceive 一返回就可能被回收，
-        // 发送还没完成就断了。用 goAsync 把进程留住，最多等 8 秒（广播超时是 10 秒）。
+        // 发送还没完成就断了。用 goAsync 把进程留住，并且持一个短时唤醒锁，
+        // 避免 CPU 在深睡状态下还没发完请求就休眠（尤其华为等 ROM 锁屏断网/冻结时）。
         val pendingResult = goAsync()
+        val wakeLock = acquireWakeLock(context)
         val job = try {
             Relay.submit(context, event)
         } catch (e: Exception) {
             null
         }
         if (job == null) {
+            wakeLock?.let { runCatching { it.release() } }
             pendingResult.finish()
             return
         }
         AppGraph.scope.launch {
-            withTimeoutOrNull(HOLD_MILLIS) { job.join() }
-            pendingResult.finish()
+            try {
+                withTimeoutOrNull(HOLD_MILLIS) { job.join() }
+            } finally {
+                wakeLock?.let { runCatching { it.release() } }
+                pendingResult.finish()
+            }
         }
+    }
+
+    private fun acquireWakeLock(context: Context): PowerManager.WakeLock? {
+        val pm = context.getSystemService(PowerManager::class.java) ?: return null
+        return runCatching {
+            pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AirBridge:sms-forward").apply {
+                setReferenceCounted(false)
+                acquire(HOLD_MILLIS + 2_000L)
+            }
+        }.getOrNull()
     }
 
     private fun parseEvent(intent: Intent): RelayEvent? {
