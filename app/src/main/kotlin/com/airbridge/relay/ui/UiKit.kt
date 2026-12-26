@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** 分组小标题：灰色 13sp，放在卡片上方。 */
 @Composable
@@ -87,8 +89,10 @@ fun SignalBeacon(
             for (i in 0 until rings) {
                 val p = (phase + i / rings.toFloat()) % 1f
                 val r = maxR * (0.30f + 0.70f * p)
+                // 两端透明度都归零，相位回绕时不会突然从中心冒出亮环，循环更连贯
+                val envelope = sin(p * PI).toFloat()
                 drawCircle(
-                    color = tint.copy(alpha = (1f - p) * 0.42f),
+                    color = tint.copy(alpha = envelope * 0.46f),
                     radius = r,
                     center = center,
                     style = Stroke(width = 1.5.dp.toPx())

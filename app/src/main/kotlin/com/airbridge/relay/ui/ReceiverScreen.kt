@@ -120,6 +120,7 @@ fun ReceiverScreen(
     var detail by remember { mutableStateOf<ReceivedEntity?>(null) }
     var saveNotice by remember { mutableStateOf("") }
     var saveNoticeOk by remember { mutableStateOf(true) }
+    var connectRequestId by remember { mutableIntStateOf(0) }
     var bannerMessage by remember { mutableStateOf<ReceivedEntity?>(null) }
     val haptics = LocalHapticFeedback.current
 
@@ -189,6 +190,7 @@ fun ReceiverScreen(
             runCatching { RelayService.start(context) }
             saveNoticeOk = true
             saveNotice = "已保存，正在连接…"
+            connectRequestId++
         } else {
             // 只暂停接收，保留接收端界面和配置，方便改完主题再重新打开
             AppGraph.settings.setListening(false)
@@ -204,6 +206,42 @@ fun ReceiverScreen(
         if (copiedId != 0L) {
             delay(1_500)
             copiedId = 0L
+        }
+    }
+
+    // 点「保存并连接」后，连接状态变化会同步更新按钮下方的小字，连上后显示「已连接」
+    LaunchedEffect(state, config.enabled, connectRequestId) {
+        if (!config.enabled || saveNotice.isBlank() || saveNotice == "请先填写 Topic") {
+            return@LaunchedEffect
+        }
+        when (state) {
+            is NtfyReceiver.State.Connected -> {
+                if (saveNotice != "已连接") {
+                    saveNotice = "已连接"
+                    saveNoticeOk = true
+                }
+            }
+            is NtfyReceiver.State.Failed -> {
+                if (saveNotice == "已保存，正在连接…" || saveNotice == "已连接" || saveNotice == "正在重连…") {
+                    saveNotice = "连接失败"
+                    saveNoticeOk = false
+                }
+            }
+            is NtfyReceiver.State.Connecting -> {
+                if (saveNotice == "已连接" || saveNotice == "连接失败") {
+                    saveNotice = "正在重连…"
+                    saveNoticeOk = true
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    // 「已关闭接收」这类临时提示自动收起，不长期挂在按钮下方
+    LaunchedEffect(saveNotice) {
+        if (saveNotice == "已关闭接收") {
+            delay(2_500)
+            if (saveNotice == "已关闭接收") saveNotice = ""
         }
     }
 
@@ -410,7 +448,11 @@ fun ReceiverScreen(
                     Text(
                         saveNotice,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (saveNoticeOk) SystemGreen else SystemRed
+                        color = when {
+                            !saveNoticeOk -> SystemRed
+                            saveNotice == "正在重连…" -> SystemOrange
+                            else -> SystemGreen
+                        }
                     )
                 }
             }
