@@ -7,7 +7,7 @@
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
-![version](https://img.shields.io/badge/version-0.15.12-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.13-lightgrey)
 
 <p align="center">
   <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">

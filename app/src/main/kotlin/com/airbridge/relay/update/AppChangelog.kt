@@ -12,6 +12,16 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.13",
+            date = "2026-12-26",
+            notes = """
+                ### 改进
+
+                - 设置页将「重走引导」和「恢复出厂设置」合并为一个卡片里的两个子菜单。
+                - 新增「常见问题解答」，包含消息待发送、锁屏不转发、呼叫转移失败、通知不弹、Bark 内容异常、接收掉线等 9 组常见问题与解法。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.12",
             date = "2026-12-26",
             notes = """
@@ -31,15 +41,6 @@ object AppChangelog {
                 - 后台权限改为真实自动检测，品牌专属项标为手动确认。
                 - 修复通道测试成功后消息仍显示待发送；日志页会显示未启用通道、转发暂停和部分送达原因。
                 - 底部弹层统一支持滚动，小屏和大字体下不再显示不全。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.9",
-            date = "2026-12-26",
-            notes = """
-                ### 改进
-
-                - 首次引导「后台放行」自动识别手机品牌与系统版本，按品牌给出对应权限步骤；电池优化、通知权限自动检查，其余步骤可一键跳到系统设置逐项确认。
             """.trimIndent()
         )
     )

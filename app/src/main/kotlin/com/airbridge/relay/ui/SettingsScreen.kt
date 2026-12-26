@@ -298,7 +298,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Hairline(start = 32.dp)
+                    Hairline(start = 46.dp)
                     SurfaceRow(onClick = { showReset = true }) {
                         Box(
                             Modifier
