@@ -12,6 +12,16 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.12",
+            date = "2026-12-26",
+            notes = """
+                ### 修复
+
+                - 接收页「正在接收」信号动画更连贯，不再跳变。
+                - 保存并连接后提示会实时更新为「已连接」「连接失败」或「正在重连…」，关闭接收提示会自动收起。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.11",
             date = "2026-12-26",
             notes = """
@@ -21,20 +31,6 @@ object AppChangelog {
                 - 后台权限改为真实自动检测，品牌专属项标为手动确认。
                 - 修复通道测试成功后消息仍显示待发送；日志页会显示未启用通道、转发暂停和部分送达原因。
                 - 底部弹层统一支持滚动，小屏和大字体下不再显示不全。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.10",
-            date = "2026-12-26",
-            notes = """
-                ### 新增
-
-                - 设置页新增「一键恢复初始状态」：清除全部数据与权限并重新进入引导。
-                - 接收端新增应用内新消息横幅，并修复系统通知只闪小图标不弹横幅的问题。
-
-                ### 改进
-
-                - 首页合并后台保活与放行卡片，完成后不再显示「去设置」；全局点击加入震动与按压反馈。
             """.trimIndent()
         ),
         ChangelogEntry(

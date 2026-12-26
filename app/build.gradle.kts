@@ -14,8 +14,8 @@ android {
         applicationId = "com.airbridge.relay"
         minSdk = 26
         targetSdk = 35
-        versionCode = 57
-        versionName = "0.15.11"
+        versionCode = 58
+        versionName = "0.15.12"
 
         // 反馈服务的国内中转地址（Trae FunctionWeb，只转发到 Bark，不含密钥）。
         // 之前靠命令行 -Pairbridge.feedbackEndpoint 注入，忘传就会变成「反馈服务还没配置」，
