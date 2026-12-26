@@ -2,6 +2,16 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.15.16] - 2026-12-26
+
+### 改进
+
+- 常见问题解答新增「锁屏收到的验证码变成星号或看不到验证码」，覆盖小米 / 红米、华为 / 荣耀、OPPO / 一加 / realme、vivo / iQOO、三星、魅族、原生 Android / Pixel 和 iPhone（Bark）的解法。
+- 小米 / 红米后台引导新增两步：短信 App 关闭「锁屏时屏蔽验证码」，手机管家授权管理里打开「通知类短信」。
+- 新增文案补齐 8 国语言（en / ja / ko / es / fr / de / ru / pt）。
+
+---
+
 ## [0.15.15] - 2026-12-26
 
 ### 改进

@@ -88,8 +88,10 @@ val VENDOR_GUIDES: List<VendorGuide> = listOf(
             "2. 应用详情 → 权限管理 / 其他权限：允许「后台弹出界面」「显示悬浮窗」「锁屏显示」。\n" +
             "3. 设置 → 电池：关闭省电模式；应用智能省电里把 AirBridge 设为「无限制」。\n" +
             "4. 设置 → WLAN → 高级设置：如有「休眠时保持 WLAN 连接」请打开。\n" +
-            "5. 最近任务下拉 AirBridge 卡片加锁；手机管家 → 清理加速 加入白名单；不要开启「隐藏后台」。",
-        actions = listOf(BrandAction.OPEN_APP_DETAILS, BrandAction.OPEN_APP_DETAILS, BrandAction.OPEN_BATTERY_SETTINGS, BrandAction.OPEN_WIFI_SETTINGS, BrandAction.NONE)
+            "5. 最近任务下拉 AirBridge 卡片加锁；手机管家 → 清理加速 加入白名单；不要开启「隐藏后台」。\n" +
+            "6. 短信 App → 右上角设置 → 短信智能识别：关闭「锁屏时屏蔽验证码」，否则锁屏验证码通知会变成星号。\n" +
+            "7. 手机管家 / 安全中心 → 授权管理 → 应用权限管理 → AirBridge → 短信：打开「通知类短信」，验证码短信才能通过短信通道读到。",
+        actions = listOf(BrandAction.OPEN_APP_DETAILS, BrandAction.OPEN_APP_DETAILS, BrandAction.OPEN_BATTERY_SETTINGS, BrandAction.OPEN_WIFI_SETTINGS, BrandAction.NONE, BrandAction.NONE, BrandAction.NONE)
     ),
     VendorGuide(
         Vendor.HUAWEI,
