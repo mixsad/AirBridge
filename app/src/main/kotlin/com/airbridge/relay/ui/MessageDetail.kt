@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.util.TextLinks
 import kotlinx.coroutines.delay
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,6 +81,8 @@ fun MessageDetailSheet(
     code: String?,
     timeMillis: Long,
     note: String? = null,
+    imagePath: String? = null,
+    imageAnimated: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -151,13 +154,21 @@ fun MessageDetailSheet(
                 if (call != null) {
                     CallDetailContent(type = type, call = call)
                 } else {
+                    val hasImage = imagePath?.let { File(it).exists() } == true
                     Text(title, style = MaterialTheme.typography.headlineSmall)
-                    Spacer(Modifier.height(12.dp))
-                    DetailPanel {
-                        LinkifiedText(
-                            text = body,
-                            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 27.sp)
-                        )
+                    if (hasImage && imagePath != null) {
+                        Spacer(Modifier.height(12.dp))
+                        EventImageCard(path = imagePath, animateGif = imageAnimated)
+                    }
+                    val showBody = !hasImage || (body.isNotBlank() && body != "[图片]")
+                    if (showBody) {
+                        Spacer(Modifier.height(12.dp))
+                        DetailPanel {
+                            LinkifiedText(
+                                text = body,
+                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 27.sp)
+                            )
+                        }
                     }
                 }
             }

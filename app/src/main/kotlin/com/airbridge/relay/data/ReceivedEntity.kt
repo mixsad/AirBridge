@@ -1,5 +1,6 @@
 package com.airbridge.relay.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -17,5 +18,12 @@ data class ReceivedEntity(
     val title: String,
     val body: String,
     val code: String?,
-    val receivedAt: Long
+    val receivedAt: Long,
+    /** 下载到本地的图片路径，没有则为 null */
+    val imagePath: String? = null,
+    val imageMime: String? = null,
+    @ColumnInfo(defaultValue = "0") val imageWidth: Int = 0,
+    @ColumnInfo(defaultValue = "0") val imageHeight: Int = 0,
+    @ColumnInfo(defaultValue = "0") val imageAnimated: Boolean = false,
+    val imageName: String? = null
 )

@@ -1,9 +1,11 @@
 package com.airbridge.relay.send
 
 import android.content.Context
+import android.util.Base64
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.util.ImageStore
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -49,7 +51,13 @@ class WebhookSender : Sender {
             body = buildJsonObject {
                 put("device_key", barkKey)
                 put("title", event.title.ifBlank { "AirBridge" })
-                put("body", event.body.ifBlank { "收到一条通知，请在手机上查看" })
+                put(
+                    "body",
+                    withImageMarker(
+                        event.body.ifBlank { "收到一条通知，请在手机上查看" },
+                        event.liveImage() != null
+                    )
+                )
                 put("group", "airbridge-${event.type.wire}")
                 put("level", if (urgent) "timeSensitive" else "active")
                 put("isArchive", "1")
@@ -68,6 +76,20 @@ class WebhookSender : Sender {
                 put("code", event.code?.let { JsonPrimitive(it) } ?: JsonPrimitive(null as String?))
                 put("simSlot", event.simSlot)
                 put("timestamp", event.timestamp)
+                event.liveImage()?.let { image ->
+                    val bytes = ImageStore.readBytes(image)
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        put("image", buildJsonObject {
+                            put("name", image.name)
+                            put("mime", image.mime)
+                            put("width", image.width)
+                            put("height", image.height)
+                            put("animated", image.animated)
+                            put("size", bytes.size)
+                            put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        })
+                    }
+                }
             }.toString()
         }
 

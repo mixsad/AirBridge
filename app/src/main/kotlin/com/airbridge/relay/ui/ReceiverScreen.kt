@@ -82,9 +82,11 @@ import com.airbridge.relay.data.ReceiverConfig
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.send.GuideStep
 import com.airbridge.relay.service.RelayService
+import com.airbridge.relay.util.ImageStore
 import com.airbridge.relay.util.Perms
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -475,6 +477,7 @@ fun ReceiverScreen(
                             .bounceClick {
                                 AppGraph.scope.launch {
                                     AppDatabase.get(context).receivedDao().clear()
+                                    ImageStore.clearDir(context, ImageStore.inboxDir(context))
                                 }
                             }
                             .padding(horizontal = 8.dp, vertical = 6.dp)
@@ -595,6 +598,8 @@ fun ReceiverScreen(
             body = item.body,
             code = item.code,
             timeMillis = item.receivedAt,
+            imagePath = item.imagePath,
+            imageAnimated = item.imageAnimated,
             onDismiss = { detail = null }
         )
     }
@@ -721,15 +726,51 @@ private fun ReceivedTile(
                     )
                 }
             } else {
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    item.body,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    localize = false
-                )
+                val imagePath = item.imagePath?.takeIf { it.isNotBlank() && File(it).exists() }
+                val hidePlaceholder = imagePath != null && item.body.trim() == "[图片]"
+                if (!hidePlaceholder) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        item.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        localize = false
+                    )
+                }
+            }
+            val imagePath = item.imagePath?.takeIf { it.isNotBlank() && File(it).exists() }
+            if (call == null && imagePath != null) {
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(132.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(fillColor())
+                ) {
+                    EventImageView(
+                        path = imagePath,
+                        modifier = Modifier.matchParentSize(),
+                        animateGif = false,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        decodeMaxDim = 480
+                    )
+                    if (item.imageAnimated) {
+                        Text(
+                            "GIF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
             item.code?.let { code ->
                 Spacer(Modifier.height(8.dp))

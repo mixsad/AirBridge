@@ -47,7 +47,7 @@ class DingTalkSender : Sender {
 
         val payload = buildJsonObject {
             put("msgtype", "text")
-            put("text", buildJsonObject { put("content", "${event.title}\n${event.body}") })
+            put("text", buildJsonObject { put("content", "${event.title}\n${withImageMarker(event.body, event.liveImage() != null)}") })
         }
 
         val result = Http.postJson(url, payload.toString())

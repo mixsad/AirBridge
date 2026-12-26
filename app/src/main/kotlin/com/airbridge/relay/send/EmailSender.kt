@@ -3,16 +3,22 @@ package com.airbridge.relay.send
 import android.content.Context
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.util.ImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Properties
+import javax.activation.DataHandler
 import javax.mail.Authenticator
 import javax.mail.Message
+import javax.mail.Part
 import javax.mail.PasswordAuthentication
 import javax.mail.Session
 import javax.mail.Transport
 import javax.mail.internet.InternetAddress
+import javax.mail.internet.MimeBodyPart
 import javax.mail.internet.MimeMessage
+import javax.mail.internet.MimeMultipart
+import javax.mail.util.ByteArrayDataSource
 
 /** 邮箱：iOS 17+ 能从「邮件」里自动填充验证码，体验最接近原生短信。 */
 class EmailSender : Sender {
@@ -71,7 +77,25 @@ class EmailSender : Sender {
                     setFrom(InternetAddress(from))
                     setRecipients(Message.RecipientType.TO, InternetAddress.parse(to))
                     subject = event.title
-                    setText(event.body, "UTF-8")
+                    val image = event.liveImage()
+                    val imageBytes = image?.let { ImageStore.readBytes(it) }
+                    if (image != null && imageBytes != null && imageBytes.isNotEmpty()) {
+                        val multipart = MimeMultipart("mixed")
+                        multipart.addBodyPart(MimeBodyPart().apply { setText(event.body, "UTF-8") })
+                        multipart.addBodyPart(MimeBodyPart().apply {
+                            dataHandler = DataHandler(
+                                ByteArrayDataSource(
+                                    imageBytes,
+                                    image.mime.ifBlank { "application/octet-stream" }
+                                )
+                            )
+                            fileName = imageUploadName(image)
+                            disposition = Part.ATTACHMENT
+                        })
+                        setContent(multipart)
+                    } else {
+                        setText(event.body, "UTF-8")
+                    }
                 }
                 Transport.send(message)
                 SendResult.Ok

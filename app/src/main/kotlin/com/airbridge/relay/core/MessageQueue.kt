@@ -66,7 +66,9 @@ object MessageQueue {
             }
         }
 
-        dao.purge(System.currentTimeMillis() - RETENTION_MILLIS)
+        val cutoff = System.currentTimeMillis() - RETENTION_MILLIS
+        dao.purge(cutoff)
+        com.airbridge.relay.util.ImageStore.purgeDir(context, com.airbridge.relay.util.ImageStore.sendDir(context), cutoff)
 
         // 发不出去时在手机上提醒，不然锁屏后用户完全不知道
         if (stuckCount > 0) Notify.stuck(context, stuckCount, lastError) else Notify.clear(context)

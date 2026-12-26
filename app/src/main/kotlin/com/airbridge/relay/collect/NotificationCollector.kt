@@ -117,8 +117,15 @@ class NotificationCollector : NotificationListenerService() {
             return
         }
 
+        val image = runCatching { NotificationImages.extract(this, notification, extras) }.getOrNull()
         val body = listOf(text, subText).filter { it.isNotEmpty() }.distinct().joinToString("\n")
-            .ifEmpty { if (sawPlaceholder) "收到一条通知，请在手机上查看" else "" }
+            .ifEmpty {
+                when {
+                    image != null -> "[图片]"
+                    sawPlaceholder -> "收到一条通知，请在手机上查看"
+                    else -> ""
+                }
+            }
         if (title.isEmpty() && body.isEmpty()) return
 
         val label = appLabel(pkg)
@@ -130,7 +137,10 @@ class NotificationCollector : NotificationListenerService() {
         }
 
         AppGraph.settings.noteRecentPackage(pkg)
-        Relay.submit(this, RelayEvent(EventType.NOTIFICATION, pkg, displayTitle, body, code, -1, sbn.postTime))
+        Relay.submit(
+            this,
+            RelayEvent(EventType.NOTIFICATION, pkg, displayTitle, body, code, -1, sbn.postTime, image)
+        )
     }
 
     /** 会话样式（MessagingStyle）的最新一条：发送者 + 正文。 */

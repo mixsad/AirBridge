@@ -9,6 +9,14 @@ import kotlinx.serialization.Serializable
  * `event` 除了 `message`，还有 `open`、`keepalive` 这类控制帧，需要过滤掉。
  */
 @Serializable
+internal data class NtfyAttachment(
+    val name: String = "",
+    val type: String = "",
+    val size: Long = 0,
+    val url: String = ""
+)
+
+@Serializable
 internal data class NtfyMessage(
     val id: String = "",
     val time: Long = 0,
@@ -17,5 +25,6 @@ internal data class NtfyMessage(
     val message: String = "",
     val title: String = "",
     val priority: Int = 3,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val attachment: NtfyAttachment? = null
 )

@@ -9,6 +9,7 @@ import com.airbridge.relay.core.VerificationCode
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.ReceivedEntity
 import com.airbridge.relay.data.ReceiverConfig
+import com.airbridge.relay.util.ImageStore
 import com.airbridge.relay.util.Notify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -246,28 +247,49 @@ object NtfyReceiver {
         val message = runCatching { json.decodeFromString<NtfyMessage>(text) }.getOrNull() ?: return
         // open / keepalive 等控制帧直接忽略
         if (message.event != EVENT_MESSAGE) return
-        val body = message.message.trim()
-        if (body.isEmpty()) return
+        val rawBody = message.message.trim()
+        val attachment = message.attachment?.takeIf {
+            it.url.startsWith("http://", ignoreCase = true) || it.url.startsWith("https://", ignoreCase = true)
+        }?.takeIf { ImageStore.isImageAttachment(it.type, it.name) }
+        if (rawBody.isEmpty() && attachment == null) return
 
         val type = typeOf(message.tags)
         val title = message.title.trim().ifBlank { defaultTitle(type) }
         val receivedAt = if (message.time > 0) message.time * 1_000 else System.currentTimeMillis()
-        val code = VerificationCode.extract("$title\n$body")
+        val code = VerificationCode.extract("$title\n$rawBody")
 
         scope.launch {
-            val id = AppDatabase.get(context).receivedDao().insert(
+            val image = attachment?.let {
+                ImageStore.downloadInbox(
+                    context = context,
+                    url = it.url,
+                    nameHint = it.name,
+                    mimeHint = it.type,
+                    token = AppGraph.settings.receiver.token
+                )
+            }
+            val body = rawBody.ifEmpty { if (image != null) "[图片]" else "收到一条带附件的消息" }
+            val dao = AppDatabase.get(context).receivedDao()
+            val id = dao.insert(
                 ReceivedEntity(
                     type = type.wire,
                     title = title,
                     body = body,
                     code = code,
-                    receivedAt = receivedAt
+                    receivedAt = receivedAt,
+                    imagePath = image?.path,
+                    imageMime = image?.mime,
+                    imageWidth = image?.width ?: 0,
+                    imageHeight = image?.height ?: 0,
+                    imageAnimated = image?.animated == true,
+                    imageName = image?.name
                 )
             )
-            AppDatabase.get(context).receivedDao()
-                .purge(System.currentTimeMillis() - RETENTION_MILLIS)
+            val cutoff = System.currentTimeMillis() - RETENTION_MILLIS
+            dao.purge(cutoff)
+            ImageStore.purgeDir(context, ImageStore.inboxDir(context), cutoff)
             _lastReceivedAt.value = receivedAt
-            Notify.received(context, id, type, title, body, code)
+            Notify.received(context, id, type, title, body, code, image?.path, image?.animated == true)
         }
     }
 

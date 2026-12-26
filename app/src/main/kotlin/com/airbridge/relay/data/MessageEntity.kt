@@ -1,8 +1,10 @@
 package com.airbridge.relay.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.airbridge.relay.core.EventImage
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 
@@ -24,7 +26,14 @@ data class MessageEntity(
     val lastError: String? = null,
     val sentAt: Long? = null,
     /** 已成功发送的通道 id，逗号分隔 */
-    val sentChannels: String = ""
+    val sentChannels: String = "",
+    /** 通知附带的图片本地路径，没有则为 null */
+    val imagePath: String? = null,
+    val imageMime: String? = null,
+    @ColumnInfo(defaultValue = "0") val imageWidth: Int = 0,
+    @ColumnInfo(defaultValue = "0") val imageHeight: Int = 0,
+    @ColumnInfo(defaultValue = "0") val imageAnimated: Boolean = false,
+    val imageName: String? = null
 ) {
     companion object {
         const val STATUS_PENDING = "PENDING"
@@ -40,7 +49,13 @@ fun RelayEvent.toEntity(): MessageEntity = MessageEntity(
     body = body,
     code = code,
     simSlot = simSlot,
-    createdAt = timestamp
+    createdAt = timestamp,
+    imagePath = image?.path,
+    imageMime = image?.mime,
+    imageWidth = image?.width ?: 0,
+    imageHeight = image?.height ?: 0,
+    imageAnimated = image?.animated == true,
+    imageName = image?.name
 )
 
 fun MessageEntity.toEvent(): RelayEvent = RelayEvent(
@@ -50,5 +65,15 @@ fun MessageEntity.toEvent(): RelayEvent = RelayEvent(
     body = body,
     code = code,
     simSlot = simSlot,
-    timestamp = createdAt
+    timestamp = createdAt,
+    image = imagePath?.takeIf { it.isNotBlank() }?.let { path ->
+        EventImage(
+            path = path,
+            mime = imageMime ?: "image/jpeg",
+            width = imageWidth,
+            height = imageHeight,
+            animated = imageAnimated,
+            name = imageName ?: "image"
+        )
+    }
 )

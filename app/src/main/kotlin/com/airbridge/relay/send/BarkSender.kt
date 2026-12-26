@@ -45,7 +45,7 @@ class BarkSender : Sender {
         if (key.isBlank()) return SendResult.Err("Device Key 不能为空")
         val base = normalizeServer(config.params["server"].orEmpty())
         val title = safeTitle(event.title)
-        val body = safeBody(event.body)
+        val body = withImageMarker(safeBody(event.body), event.liveImage() != null)
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
 
         fun buildPayload(bodyText: String, viewerUrl: String?): String = buildJsonObject {

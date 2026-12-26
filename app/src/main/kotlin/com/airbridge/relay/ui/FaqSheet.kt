@@ -68,6 +68,10 @@ fun FaqSheet(onDismiss: () -> Unit) {
                     FaqItem(
                         question = "局域网传输一直连不上",
                         answer = "让两台手机连接同一个 Wi-Fi，或其中一台开热点；关闭路由器的 AP 隔离和访客网络，关闭 VPN 或代理后重试；也可以直接用二维码配对。"
+                    ),
+                    FaqItem(
+                        question = "通知里的图片或动图怎么转发？",
+                        answer = "通知附带图片时会自动提取并随消息转发：ntfy 作为附件发送（支持 GIF 动图），Telegram 发送图片或动图，邮箱作为附件，企业微信补发静态图片，自定义 Webhook 在 JSON 的 image 字段里携带 base64。Bark、飞书、钉钉和电脑端暂不支持直接显示图片，会在正文标注 [图片]；接收端 AirBridge 可在消息列表和详情里查看图片，打开详情可播放 GIF 动图。"
                     )
                 )
             ),

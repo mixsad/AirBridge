@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MessageEntity::class, ReceivedEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,6 +37,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3：发送与接收记录新增图片字段，老版本升级不丢数据。 */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("messages", "received").forEach { table ->
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imagePath` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imageMime` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imageWidth` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imageHeight` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imageAnimated` INTEGER NOT NULL DEFAULT 0")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `imageName` TEXT")
+                }
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -46,7 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "airbridge.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }

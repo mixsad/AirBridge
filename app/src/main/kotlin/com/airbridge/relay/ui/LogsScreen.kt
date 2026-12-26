@@ -200,6 +200,8 @@ fun LogsScreen(revision: Long = 0L, onOpenChannels: () -> Unit = {}) {
             code = message.code,
             timeMillis = message.createdAt,
             note = logDetailNote(message),
+            imagePath = message.imagePath,
+            imageAnimated = message.imageAnimated,
             onDismiss = { detail = null }
         )
     }

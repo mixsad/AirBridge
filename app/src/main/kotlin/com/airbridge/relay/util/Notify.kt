@@ -57,7 +57,9 @@ object Notify {
         type: EventType,
         title: String,
         body: String,
-        code: String?
+        code: String?,
+        imagePath: String? = null,
+        imageAnimated: Boolean = false
     ) {
         val notificationId = ID_INBOX_BASE + id.toInt()
         val open = PendingIntent.getActivity(
@@ -75,11 +77,14 @@ object Notify {
             else -> NotificationCompat.CATEGORY_MESSAGE
         }
 
+        val bigPicture = imagePath?.takeIf { it.isNotBlank() }
+            ?.let { ImageStore.decodeForNotification(it, 1080) }
+        val displayBody = body.ifBlank { if (bigPicture != null) "收到一张图片" else "" }
+
         val builder = NotificationCompat.Builder(context, AirBridgeApp.CHANNEL_INBOX)
             .setSmallIcon(R.drawable.ic_stat_relay)
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(displayBody)
             .setCategory(category)
             // 最高优先级 + 默认响铃/震动/呼吸灯 + 锁屏可见，尽量让系统弹横幅
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -88,6 +93,18 @@ object Notify {
             .setAutoCancel(true)
             .setWhen(System.currentTimeMillis())
             .setContentIntent(open)
+
+        if (bigPicture != null) {
+            val thumb = imagePath?.let { ImageStore.decodeForNotification(it, 220) }
+            if (thumb != null) builder.setLargeIcon(thumb)
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle()
+                    .bigPicture(bigPicture)
+                    .bigLargeIcon(null as android.graphics.Bitmap?)
+            )
+        } else {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(displayBody))
+        }
 
         code?.let { value ->
             val copy = PendingIntent.getBroadcast(

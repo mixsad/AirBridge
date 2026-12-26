@@ -3,6 +3,8 @@ package com.airbridge.relay.send
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -50,6 +52,46 @@ object Http {
                 .apply { headers.forEach { (key, value) -> header(key, value) } }
                 .build()
         }
+
+    /** PUT 原始字节（ntfy 附件上传）。 */
+    suspend fun putBytes(
+        url: String,
+        bytes: ByteArray,
+        mediaType: String,
+        headers: Map<String, String> = emptyMap()
+    ): Result = execute {
+        Request.Builder()
+            .url(url)
+            .put(bytes.toRequestBody(mediaType.toMediaTypeOrNull() ?: "application/octet-stream".toMediaType()))
+            .apply { headers.forEach { (key, value) -> header(key, value) } }
+            .build()
+    }
+
+    /** multipart/form-data 上传（Telegram sendPhoto / sendAnimation）。 */
+    suspend fun postMultipart(
+        url: String,
+        fields: Map<String, String>,
+        fileField: String,
+        fileName: String,
+        mime: String,
+        bytes: ByteArray
+    ): Result = execute {
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .apply {
+                fields.forEach { (key, value) -> addFormDataPart(key, value) }
+                addFormDataPart(
+                    fileField,
+                    fileName,
+                    bytes.toRequestBody(mime.toMediaTypeOrNull() ?: "application/octet-stream".toMediaType())
+                )
+            }
+            .build()
+        Request.Builder()
+            .url(url)
+            .post(multipart)
+            .build()
+    }
 
     /** 构建请求（如地址写错、请求头含非法字符）和网络异常都收敛成失败结果，不让发送协程崩溃。 */
     private suspend fun execute(build: () -> Request): Result = withContext(Dispatchers.IO) {

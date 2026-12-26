@@ -49,7 +49,9 @@ class DesktopSender : Sender {
         val keyBytes = Base64.decode(config.params["key"].orEmpty(), Base64.DEFAULT)
         val token = config.params["token"].orEmpty()
 
-        val plain = fitPlain(event)
+        val plain = fitPlain(
+            if (event.liveImage() != null) event.copy(body = withImageMarker(event.body, true)) else event
+        )
 
         val envelope = runCatching {
             val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }

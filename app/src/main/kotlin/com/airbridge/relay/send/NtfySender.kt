@@ -1,9 +1,11 @@
 package com.airbridge.relay.send
 
 import android.content.Context
+import android.util.Base64
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.util.ImageStore
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -44,13 +46,60 @@ class NtfySender : Sender {
         val token = config.params["token"].orEmpty()
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
 
+        // 带图片/动图时走 ntfy 附件上传，保留原始字节（GIF 仍能播放）
+        val image = event.liveImage()
+        if (image != null) {
+            val bytes = ImageStore.readBytes(image)
+            if (bytes != null && bytes.isNotEmpty()) {
+                val caption = event.body.trim().let {
+                    if (it.length > 500) it.take(500).trimEnd() + "…" else it
+                }.ifBlank { "[图片]" }
+                val headers = buildMap {
+                    put("Filename", imageUploadName(image))
+                    put("Title", headerText(event.title.ifBlank { "AirBridge" }))
+                    put("Message", headerText(caption))
+                    put("Priority", if (urgent) "4" else "3")
+                    put(
+                        "Tags",
+                        buildList {
+                            add("airbridge")
+                            add(event.type.wire)
+                            add("framed_picture")
+                            if (urgent) add("rotating_light")
+                        }.joinToString(",")
+                    )
+                    if (token.isNotBlank()) put("Authorization", "Bearer $token")
+                }
+                val uploaded = Http.putBytes(
+                    "$server/$topic",
+                    bytes,
+                    image.mime.ifBlank { "application/octet-stream" },
+                    headers
+                )
+                if (uploaded.ok) return SendResult.Ok
+                // 自建服务器关闭附件功能时退回纯文本，至少文字还能送达
+                return postTextMessage(server, topic, token, event, withImageMarker(event.body, true), urgent)
+            }
+        }
+
+        return postTextMessage(server, topic, token, event, event.body.ifBlank { "（无正文）" }, urgent)
+    }
+
+    private suspend fun postTextMessage(
+        server: String,
+        topic: String,
+        token: String,
+        event: RelayEvent,
+        body: String,
+        urgent: Boolean
+    ): SendResult {
         // 用 JSON 发布接口：中文标题放进请求体会被字节编码，
         // 避免 OkHttp 拒绝非 ASCII 请求头（之前中文标题会在构建请求时直接抛异常崩溃）。
         val payload = buildJsonObject {
             put("topic", topic)
             put("title", event.title)
             // ntfy 会把空消息替换成 "triggered"，标题型通知没有正文时给个占位
-            put("message", event.body.ifBlank { "（无正文）" })
+            put("message", body)
             put("priority", if (urgent) 4 else 3)
             // 类型标签让 AirBridge 接收端知道这是短信、通知还是来电；
             // 普通 ntfy 客户端会把它当普通标签显示，不影响阅读。
@@ -64,5 +113,13 @@ class NtfySender : Sender {
         val headers = if (token.isNotBlank()) mapOf("Authorization" to "Bearer $token") else emptyMap()
         val result = Http.postJson(server, payload.toString(), headers)
         return if (result.ok) SendResult.Ok else SendResult.Err(result.describe())
+    }
+
+    /** ntfy 的标题/正文放在请求头里，非 ASCII 需要用 RFC 2047 编码。 */
+    private fun headerText(raw: String): String {
+        val oneLine = raw.replace(Regex("[\\r\\n]+"), " ").trim().ifEmpty { "AirBridge" }
+        if (oneLine.all { it.code in 32..126 }) return oneLine
+        val encoded = Base64.encodeToString(oneLine.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        return "=?UTF-8?B?$encoded?="
     }
 }

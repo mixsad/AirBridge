@@ -1,10 +1,13 @@
 package com.airbridge.relay.send
 
 import android.content.Context
+import android.util.Base64
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.util.ImageStore
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.security.MessageDigest
 
 /** 企业微信群机器人。 */
 class WeComSender : Sender {
@@ -30,15 +33,37 @@ class WeComSender : Sender {
     override fun tip() = "企业微信群机器人不支持签名校验，地址泄露就等于别人能往群里发消息，别公开分享。"
 
     override suspend fun send(context: Context, event: RelayEvent, config: ChannelConfig): SendResult {
+        val webhook = config.params["webhook"].orEmpty()
+        val image = event.liveImage()
+        val imageBytes = image?.let { ImageStore.readBytes(it) }
+        // 企业微信图片消息只支持 jpg/png 且体积有限制，动图和其他格式走文字标记
+        val canSendImage = image != null && imageBytes != null && imageBytes.isNotEmpty() &&
+            (image.mime == "image/jpeg" || image.mime == "image/png") && imageBytes.size <= 1_500_000
+        val textBody = withImageMarker(event.body, image != null && !canSendImage)
         val payload = buildJsonObject {
             put("msgtype", "text")
-            put("text", buildJsonObject { put("content", "${event.title}\n${event.body}") })
+            put("text", buildJsonObject { put("content", "${event.title}\n$textBody") })
         }
 
-        val result = Http.postJson(config.params["webhook"].orEmpty(), payload.toString())
+        val result = Http.postJson(webhook, payload.toString())
         if (!result.ok) return SendResult.Err(result.describe())
         val code = Sign.jsonInt(result.body, "errcode")
-        return if (code == null || code == 0) SendResult.Ok
-        else SendResult.Err("企业微信返回 ${result.body.take(120)}")
+        if (code != null && code != 0) return SendResult.Err("企业微信返回 ${result.body.take(120)}")
+
+        if (canSendImage && imageBytes != null) {
+            // 图片作为第二条消息补发；失败不影响已经送达的文字，避免整条通道重试造成重复
+            val imagePayload = buildJsonObject {
+                put("msgtype", "image")
+                put("image", buildJsonObject {
+                    put("base64", Base64.encodeToString(imageBytes, Base64.NO_WRAP))
+                    put("md5", md5Hex(imageBytes))
+                })
+            }
+            Http.postJson(webhook, imagePayload.toString())
+        }
+        return SendResult.Ok
     }
+
+    private fun md5Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 }

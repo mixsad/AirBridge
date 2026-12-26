@@ -37,7 +37,7 @@ class FeishuSender : Sender {
 
         val payload = buildJsonObject {
             put("msg_type", "text")
-            put("content", buildJsonObject { put("text", "${event.title}\n${event.body}") })
+            put("content", buildJsonObject { put("text", "${event.title}\n${withImageMarker(event.body, event.liveImage() != null)}") })
             if (secret.isNotBlank()) {
                 val timestamp = System.currentTimeMillis() / 1000
                 put("timestamp", timestamp.toString())
