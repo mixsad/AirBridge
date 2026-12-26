@@ -17,7 +17,7 @@ import java.util.zip.Deflater
  */
 object NotificationViewer {
 
-    const val BASE_URL = "https://37pgbq8yp7qr4h7a8xa.traesite.cn/view.html"
+    const val BASE_URL = "https://airbridge.traesite.cn/view.html"
 
     /** 正文超过这个字数就认为通知栏显示不下，改用详情页承载全文。 */
     const val LONG_BODY_THRESHOLD = 80

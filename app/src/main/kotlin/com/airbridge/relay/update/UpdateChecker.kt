@@ -35,7 +35,7 @@ private data class GithubRelease(
 object UpdateChecker {
 
     private const val API = "https://api.github.com/repos/mixsad/AirBridge/releases/latest"
-    private const val SITE_URL = "https://37pgbq8yp7qr4h7a8xa.traesite.cn"
+    private const val SITE_URL = "https://airbridge.traesite.cn"
 
     /** 藏在发布说明里的不可见红标：渲染后看不见，只有更新检查会读取并把它从展示内容里去掉。 */
     private const val RED_MARKER = "<!--ab-red-ring:7c1e-->"

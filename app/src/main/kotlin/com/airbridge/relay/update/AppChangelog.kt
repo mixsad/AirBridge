@@ -12,6 +12,15 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.15",
+            date = "2026-12-26",
+            notes = """
+                ### 改进
+
+                - 官网启用新域名 airbridge.traesite.cn，应用内更新下载与长消息详情页同步切换。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.14",
             date = "2026-12-26",
             notes = """
@@ -29,16 +38,6 @@ object AppChangelog {
 
                 - 设置页将「重走引导」和「恢复出厂设置」合并为一个卡片里的两个子菜单。
                 - 新增「常见问题解答」，包含消息待发送、锁屏不转发、呼叫转移失败、通知不弹、Bark 内容异常、接收掉线等 9 组常见问题与解法。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.12",
-            date = "2026-12-26",
-            notes = """
-                ### 修复
-
-                - 接收页「正在接收」信号动画更连贯，不再跳变。
-                - 保存并连接后提示会实时更新为「已连接」「连接失败」或「正在重连…」，关闭接收提示会自动收起。
             """.trimIndent()
         )
     )

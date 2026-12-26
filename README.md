@@ -7,15 +7,15 @@
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
-![version](https://img.shields.io/badge/version-0.15.14-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.15-lightgrey)
 
 <p align="center">
-  <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video">
+  <a href="https://airbridge.traesite.cn/#video">
     <img src="docs/media/demo-preview.gif" width="340" alt="AirBridge 30 秒演示视频预览">
   </a>
 </p>
 <p align="center">
-  <a href="https://37pgbq8yp7qr4h7a8xa.traesite.cn/#video"><b>▶ 看 30 秒完整演示</b></a>
+  <a href="https://airbridge.traesite.cn/#video"><b>▶ 看 30 秒完整演示</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/mixsad/AirBridge/raw/main/docs/media/airbridge-demo.mp4">下载 MP4</a>
 </p>
