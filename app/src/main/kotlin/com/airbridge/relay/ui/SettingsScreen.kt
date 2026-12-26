@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
@@ -124,6 +125,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var showLanguage by rememberSaveable { mutableStateOf(false) }
     var showReset by rememberSaveable { mutableStateOf(false) }
+    var showFaq by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -219,7 +221,48 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
 
             item {
                 Spacer(Modifier.height(24.dp))
-                SectionCaption("使用")
+                SectionCaption("帮助")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    SurfaceRow(onClick = { showFaq = true }) {
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(fillColor()),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.HelpOutline,
+                                contentDescription = null,
+                                tint = accentColor(),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("常见问题解答", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "转发失败、收不到通知、后台掉线等常见情况",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = mutedTextColor().copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("引导与重置")
                 Spacer(Modifier.height(8.dp))
                 GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
                     SurfaceRow(onClick = { AppGraph.settings.setOnboardingDone(false) }) {
@@ -233,7 +276,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                             Icon(
                                 Icons.Rounded.Refresh,
                                 contentDescription = null,
-                                tint = mutedTextColor(),
+                                tint = accentColor(),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -255,14 +298,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                }
-            }
-
-            item {
-                Spacer(Modifier.height(24.dp))
-                SectionCaption("重置")
-                Spacer(Modifier.height(8.dp))
-                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    Hairline(start = 32.dp)
                     SurfaceRow(onClick = { showReset = true }) {
                         Box(
                             Modifier
@@ -280,7 +316,7 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("一键恢复初始状态", style = MaterialTheme.typography.bodyLarge)
+                            Text("恢复出厂设置", style = MaterialTheme.typography.bodyLarge)
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 "清除所有设置、记录与权限，并重新进入首次引导",
@@ -655,6 +691,10 @@ fun SettingsScreen(revision: Long, onBack: () -> Unit, initialRelease: ReleaseIn
         )
     }
 
+    if (showFaq) {
+        FaqSheet { showFaq = false }
+    }
+
     if (showReset) {
         ResetSheet(
             onConfirm = {
@@ -712,7 +752,7 @@ private fun ResetSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("一键恢复初始状态", style = MaterialTheme.typography.titleLarge)
+                    Text("恢复出厂设置", style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",

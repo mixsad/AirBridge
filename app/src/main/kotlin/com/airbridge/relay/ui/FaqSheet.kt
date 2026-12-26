@@ -1,0 +1,259 @@
+package com.airbridge.relay.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private data class FaqItem(val question: String, val answer: String)
+
+private data class FaqSection(val title: String, val items: List<FaqItem>)
+
+/** 常见问题解答弹层：按「发送与转发」「接收与通知」分组，每条给出对应解法。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FaqSheet(onDismiss: () -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sections = remember {
+        listOf(
+            FaqSection(
+                title = "发送与转发",
+                items = listOf(
+                    FaqItem(
+                        question = "消息一直显示待发送，接收端收不到",
+                        answer = "先到通道页确认至少启用了一个通道，测试发送成功会自动保存并启用。多个通道需要全部成功才算已发送，可在日志里查看已送达的通道和失败原因；同时确认没有暂停转发。"
+                    ),
+                    FaqItem(
+                        question = "锁屏后不转发，亮屏才补发",
+                        answer = "到首页「后台保活与放行」按本机品牌逐项放行：忽略电池优化、允许后台活动和自启动、关闭省电模式与睡眠待机、打开锁屏保持网络，并在最近任务里锁定 AirBridge。"
+                    ),
+                    FaqItem(
+                        question = "呼叫转移设置失败或提示 MMI 无效",
+                        answer = "确认 SIM 卡已开通呼叫转移业务；号码填写 11 位本地手机号；双卡时选对通话卡。失败后按提示在系统拨号盘确认，或到系统设置 → 网络与通话 → 呼叫转移手动开启，并先关闭已有冲突的转移。"
+                    ),
+                    FaqItem(
+                        question = "通知或短信没有触发转发",
+                        answer = "到首页确认监听开关和对应的转发类型已开启，并已授予通知使用权、短信和电话权限；再到规则页检查关键词、App 白名单和免打扰时段是否把它过滤掉了。"
+                    ),
+                    FaqItem(
+                        question = "局域网传输一直连不上",
+                        answer = "让两台手机连接同一个 Wi-Fi，或其中一台开热点；关闭路由器的 AP 隔离和访客网络，关闭 VPN 或代理后重试；也可以直接用二维码配对。"
+                    )
+                )
+            ),
+            FaqSection(
+                title = "接收与通知",
+                items = listOf(
+                    FaqItem(
+                        question = "接收端有记录但不弹出通知",
+                        answer = "确认已授予通知权限并打开系统通知总开关；在系统通知设置里打开横幅、锁屏通知和响铃，不要把「接收消息」渠道设为静音或低重要性。接收页会提示并可直接跳转通知设置。"
+                    ),
+                    FaqItem(
+                        question = "Bark 收到的内容只有 title / body",
+                        answer = "Bark 通道只需填写 App 首页的 Device Key，整条推送地址会自动提取 Key；服务器地址留空或只填 https://api.day.app。不要把带占位符的完整地址填进服务器地址，也不要和自定义 Webhook 混用。"
+                    ),
+                    FaqItem(
+                        question = "接收时一直显示连接失败或掉线",
+                        answer = "检查服务器地址和 Topic 是否与发送端一致，是否误填了 Access Token；切换网络或飞行模式后会自动重连。部分服务器需要 https / wss，公共 ntfy.sh 不需要填写 Token。"
+                    ),
+                    FaqItem(
+                        question = "想重新选择发送端或接收端，或者彻底重来",
+                        answer = "到设置 → 引导与重置：「重走引导」只重新选择角色并检查配置，保留已有数据；「恢复出厂设置」会清除所有设置、记录和权限并退出，重新打开即进入首次引导。"
+                    )
+                )
+            )
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = sheetColor(),
+        shape = SheetShape,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 26.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.revealOnEnter(0)
+            ) {
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accentColor().copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.HelpOutline,
+                        contentDescription = null,
+                        tint = accentColor(),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("常见问题解答", style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "转发失败、收不到通知、后台掉线等常见情况",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Hairline()
+            Spacer(Modifier.height(2.dp))
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                var index = 1
+                sections.forEach { section ->
+                    Spacer(Modifier.height(16.dp))
+                    SectionCaption(section.title)
+                    Spacer(Modifier.height(8.dp))
+                    section.items.forEach { item ->
+                        FaqCard(item, index)
+                        index++
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .revealOnEnter(6)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accentColor().copy(alpha = 0.08f))
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = accentColor(),
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        "没有找到你要的答案？可以在设置页下方「期望功能」里反馈，或到 GitHub 提交 Issue。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 19.sp
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+
+            Spacer(Modifier.height(14.dp))
+            GlassButton(
+                text = "知道了",
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth(),
+                icon = Icons.Rounded.Check
+            )
+        }
+    }
+}
+
+@Composable
+private fun FaqCard(item: FaqItem, index: Int) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .revealOnEnter(index)
+            .clip(RoundedCornerShape(16.dp))
+            .background(fillColor().copy(alpha = 0.55f))
+            .padding(horizontal = 14.dp, vertical = 13.dp)
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            QaBadge("Q", accentColor(), accentColor().copy(alpha = 0.14f))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                item.question,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 1.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Hairline(start = 32.dp)
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            QaBadge("A", SystemGreen, SystemGreen.copy(alpha = 0.16f))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                item.answer,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 20.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 1.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QaBadge(letter: String, tint: Color, bg: Color) {
+    Box(
+        Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(bg),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            letter,
+            style = MaterialTheme.typography.labelSmall,
+            color = tint,
+            fontWeight = FontWeight.Bold,
+            localize = false
+        )
+    }
+}
