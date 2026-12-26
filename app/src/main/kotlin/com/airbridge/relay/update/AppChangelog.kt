@@ -14,12 +14,7 @@ object AppChangelog {
         ChangelogEntry(
             version = "0.15.16",
             date = "2026-12-26",
-            notes = """
-                ### 改进
-
-                - 常见问题解答新增「锁屏收到的验证码变成星号或看不到验证码」，覆盖小米、华为 / 荣耀、OPPO / 一加 / realme、vivo / iQOO、三星、魅族、原生 Android 和 iPhone 的解法。
-                - 小米 / 红米后台引导新增两步：关闭短信智能识别里的「锁屏时屏蔽验证码」，并在应用权限里打开「通知类短信」。
-            """.trimIndent()
+            notes = "修复链接与网络bug"
         ),
         ChangelogEntry(
             version = "0.15.15",
