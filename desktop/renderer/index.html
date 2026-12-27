@@ -44,24 +44,19 @@
     <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.2-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.4 0C6.4.9 5.3 1.2 5.3 1.2a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 7.6c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V20"/></symbol>
   </svg>
 
-  <div class="ambient" aria-hidden="true">
-    <span class="blob blob-1"></span>
-    <span class="blob blob-2"></span>
-    <span class="blob blob-3"></span>
-  </div>
-
   <div class="app" id="app">
-    <aside class="sidebar">
+    <header class="mast">
       <div class="brand">
-        <span class="brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.6 20.1 7.3v9.4L12 21.4 3.9 16.7V7.3L12 2.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/></svg>
-        </span>
-        <span class="brand-copy">
-          <span class="brand-name">AirBridge</span>
-          <span class="brand-sub">Desktop</span>
-        </span>
+        <svg viewBox="0 0 32 24" width="29" height="24" fill="none" aria-hidden="true">
+          <defs><linearGradient id="ink" x1="2" y1="0" x2="28" y2="23" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#2945ff"/><stop offset=".5" stop-color="#27acff"/><stop offset="1" stop-color="#2357ff"/>
+          </linearGradient></defs>
+          <g stroke="url(#ink)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="1.6" y="3.2" width="28.8" height="18" rx="5.3"/><path d="m4.1 6.2 10.2 7.1q1.7 1.3 3.4 0l10.2-7.1"/>
+          </g>
+        </svg>
+        <span>AirBridge</span>
       </div>
-
       <nav class="nav" aria-label="主导航">
         <button class="nav-item" data-view="messages">
           <svg class="icon"><use href="#i-messages"/></svg>
@@ -87,13 +82,21 @@
           <span class="conn-dot"></span>
           <span id="connText">连接中</span>
         </div>
-        <div class="privacy-line">
-          <svg class="icon"><use href="#i-lock"/></svg>
-          <span>端到端加密 · 本地解密</span>
-        </div>
+        <button id="appearance" class="icon-btn" aria-label="切换深浅色" title="切换深浅色">
+          <svg class="icon daylight" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+          <svg class="icon night" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg>
+        </button>
       </div>
+    </header>
+    <aside id="agent">
+      <button id="dropTarget" aria-label="快投文件至主力机">
+        <canvas id="signal" aria-hidden="true"></canvas>
+        <span class="signal-text">
+          <strong id="signalTitle">拖入文件，即刻快投</strong>
+          <span id="signalInfo">连接同一 Wi-Fi 下的主力机</span>
+        </span>
+      </button>
     </aside>
-
     <main class="main">
       <header class="topbar">
         <div class="topbar-copy">
@@ -137,8 +140,13 @@
         </section>
 
         <section class="view" id="view-transfer">
+          <div class="switcher" id="transferMode" role="group" aria-label="传输方式">
+            <button id="quickTab" aria-pressed="true">主力机快投</button>
+            <button id="legacyTab" aria-pressed="false">临时互传</button>
+          </div>
           <div class="transfer-scroll">
-            <div class="transfer-wrap" id="transferBody"></div>
+            <div id="quickBody"></div>
+            <div class="transfer-wrap" id="transferBody" hidden></div>
           </div>
         </section>
 
@@ -157,32 +165,9 @@
             </div>
 
             <div class="pairing-copy">
-              <p class="eyebrow">电脑端配对</p>
-              <h2>扫一下，<br>电脑和主力机一起收。</h2>
-              <p class="lede">不用填服务器、主题或密码。打开 AirBridge 扫一下二维码，手机就会自动完成配对并开始向电脑转发。</p>
-              <ol class="steps">
-                <li>
-                  <span class="step-num">1</span>
-                  <div>
-                    <strong>打开手机上的 AirBridge</strong>
-                    <span>底部进入「通道」，点开「电脑端」。</span>
-                  </div>
-                </li>
-                <li>
-                  <span class="step-num">2</span>
-                  <div>
-                    <strong>点「扫码配对」</strong>
-                    <span>允许相机权限，对准左边的二维码。</span>
-                  </div>
-                </li>
-                <li>
-                  <span class="step-num">3</span>
-                  <div>
-                    <strong>发一条测试确认</strong>
-                    <span>配对成功后会自动启用，可以同时保留主力机通道。</span>
-                  </div>
-                </li>
-              </ol>
+
+              <h2>接收备用机消息</h2>
+              <p class="lede">在备用机打开「通道 → 电脑端 → 扫码配对」。</p>
               <div class="pairing-actions">
                 <button class="btn btn-secondary" id="resetPairBtn">
                   <svg class="icon"><use href="#i-refresh"/></svg>
@@ -258,7 +243,7 @@
                   <div><strong id="historyCountTitle">本地消息</strong><span>只保存在这台电脑上，不会上传</span></div>
                   <span class="count-pill" id="historyCount">0 条</span>
                 </div>
-                <p class="settings-hint">最多保留最近 600 条消息，清空后无法恢复；传输收到的文件保存在左侧设置的位置。</p>
+                <p class="settings-hint">最多保留最近 600 条消息，清空后无法恢复；传输收到的文件保存在指定目录。</p>
                 <div class="card-spacer"></div>
                 <button class="btn btn-danger full" id="clearHistoryBtn">
                   <svg class="icon"><use href="#i-trash"/></svg>
@@ -269,12 +254,12 @@
               <div class="glass settings-card wide" id="updateCard">
                 <div class="card-head-row">
                   <div class="card-title">版本与更新</div>
-                  <span class="soft-pill" id="aboutVersion">版本 0.15.20</span>
+                  <span class="soft-pill" id="aboutVersion">版本 0.15.22</span>
                 </div>
                 <div class="update-layout">
                   <div class="update-left">
                     <div class="info-rows">
-                      <div class="info-row"><span>当前版本</span><strong id="versionCurrent">0.15.20</strong></div>
+                      <div class="info-row"><span>当前版本</span><strong id="versionCurrent">0.15.22</strong></div>
                       <div class="info-row"><span>运行平台</span><strong id="versionPlatform">—</strong></div>
                       <div class="info-row"><span>更新来源</span><strong>GitHub Release</strong></div>
                     </div>
@@ -430,6 +415,8 @@
   </aside>
 
   <div class="toast-wrap" id="toastWrap"></div>
+  <script src="./signal.js"></script>
+  <script src="./quick-ui.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

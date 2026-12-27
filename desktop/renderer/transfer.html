@@ -4,43 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9fafd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080a10" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>局域网传输 · AirBridge</title>
 <style>
   :root{
-    --bg:#f5f5f7;
-    --card:#ffffff;
-    --ink:#1d1d1f;
+    --bg:#f9fafd;
+    --ink:#0a101d;
     --ink2:#6e6e73;
-    --ink3:#86868b;
+    --ink3:#58647a;
     --hair:rgba(0,0,0,.08);
-    --blue:#0071e3;
+    --blue:#214fe2;
     --blue-soft:rgba(0,113,227,.10);
     --green:#2fa36b;
     --green-soft:rgba(47,163,107,.12);
     --orange:#e0912f;
     --fill:#ececee;
-    --shadow:0 22px 60px -26px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.04);
     --bar:rgba(245,245,247,.84);
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#000000;
-      --card:#1c1c1e;
-      --ink:#f5f5f7;
+      --bg:#080a10;
+      --ink:#f9fafd;
       --ink2:#a1a1a6;
-      --ink3:#8e8e93;
+      --ink3:#9ba7bc;
       --hair:rgba(255,255,255,.12);
-      --blue:#0a84ff;
+      --blue:#81adff;
       --blue-soft:rgba(10,132,255,.16);
       --green:#3dd68c;
       --green-soft:rgba(61,214,140,.14);
       --orange:#ffb340;
-      --fill:#2c2c2e;
-      --shadow:0 22px 60px -26px rgba(0,0,0,.85), 0 2px 8px rgba(0,0,0,.4);
+      --fill:#1b202c;
       --bar:rgba(0,0,0,.78);
     }
   }
@@ -58,7 +54,7 @@
     background:var(--bar);
     -webkit-backdrop-filter:saturate(180%) blur(20px);
     backdrop-filter:saturate(180%) blur(20px);
-    border-bottom:1px solid var(--hair);
+
     padding-top:env(safe-area-inset-top);
   }
   .topbar-inner{
@@ -95,14 +91,7 @@
   .hero{margin:2px 4px 18px}
   .hero h1{margin:0;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
   .hero p{margin:7px 0 0;font-size:14px;line-height:1.55;color:var(--ink2)}
-  .card{
-    background:var(--card);
-    border-radius:20px;
-    padding:18px;
-    box-shadow:var(--shadow);
-    border:1px solid var(--hair);
-  }
-  .card + .card{margin-top:16px}
+  .card{padding:14px 4px}
   .section-head{
     display:flex;align-items:center;gap:8px;
     margin:26px 4px 10px;
@@ -130,14 +119,14 @@
   }
   .code-input:focus{border-color:var(--blue)}
   .btn{
-    width:100%;height:50px;border:0;border-radius:14px;
+    width:100%;height:52px;border:0;border-radius:99px;
     font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;
     display:flex;align-items:center;justify-content:center;gap:8px;
     transition:transform .12s ease,opacity .12s ease,background .15s ease;
   }
   .btn:active{transform:scale(.985)}
   .btn:disabled{opacity:.45;cursor:default}
-  .btn-primary{background:var(--blue);color:#fff;margin-top:14px}
+  .btn-primary{background:#2658e6;color:#fff;margin-top:14px}
   .btn-primary:hover{background:#0077ed}
   .btn-soft{background:var(--blue-soft);color:var(--blue)}
   .error-text{
@@ -147,7 +136,7 @@
 
   /* 上传卡片 */
   .drop-area{
-    border-radius:16px;border:1px dashed var(--hair);
+    border:0;
     padding:18px 14px 16px;text-align:center;
   }
   .drop-icon{
@@ -159,7 +148,7 @@
   .drop-sub{margin:5px 0 14px;font-size:13px;line-height:1.5;color:var(--ink2)}
   .upload-list{margin-top:12px;display:flex;flex-direction:column;gap:10px}
   .upload-item{
-    background:var(--bg);border:1px solid var(--hair);border-radius:14px;
+    background:transparent;
     padding:11px 12px;
   }
   .upload-top{display:flex;align-items:center;gap:8px}
@@ -183,9 +172,7 @@
   .file-list{display:flex;flex-direction:column;gap:10px}
   .file-item{
     display:flex;align-items:center;gap:12px;
-    background:var(--card);border:1px solid var(--hair);
-    border-radius:16px;padding:12px 12px 12px 14px;
-    box-shadow:0 2px 10px -6px rgba(0,0,0,.10);
+    padding:12px 4px;
   }
   .file-icon{
     width:38px;height:38px;border-radius:11px;flex:none;
@@ -221,15 +208,32 @@
     position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;
     left:-9999px;top:auto;
   }
+
+  #particles{width:100%;height:clamp(125px,23vh,225px);display:block;margin:0 auto 14px}
+  .hero,.section-head,.drop-area{text-align:center;justify-content:center}
+  .gate-icon,.drop-icon,.drop-title{display:none}
+  .btn-primary{background:#2357ff}
+  .gate-card{padding-top:0}
+  .drop-area,.card{padding-top:2px}
+  .gate-card h2{font-size:22px}
+  .brand{font-size:19px;letter-spacing:-.055em}
+  .topbar .badge{background:none;color:var(--ink3)}
+  .dot{background:var(--blue)}
+  .progress>span{background:var(--blue)}
+  @media(min-width:940px){
+    .wrap{max-width:1120px;display:grid;grid-template-columns:48% 48%;gap:0 4%;align-items:center;padding-top:8vh}
+    .topbar-inner{height:80px;max-width:1120px}
+    #particles{height:48vh;position:sticky;top:22vh;grid-row:1/4;grid-column:1}
+    .wrap>section,.app-banner{grid-column:2}
+  }
 </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <span class="brand">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2.6 20.1 7.3v9.4L12 21.4 3.9 16.7V7.3L12 2.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          <circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.6"/>
+        <svg width="26" height="21" viewBox="0 0 32 24" fill="none" stroke="#207cff" stroke-width="2.6" aria-hidden="true">
+          <rect x="1.6" y="3.2" width="28.8" height="18" rx="5.3"/><path d="m4.1 6.2 10.2 7.1q1.7 1.3 3.4 0l10.2-7.1"/>
         </svg>
         AirBridge
       </span>
@@ -238,6 +242,7 @@
   </header>
 
   <main class="wrap">
+    <canvas id="particles" aria-hidden="true"></canvas>
     <a id="openAppBanner" class="app-banner hidden" href="#">在 AirBridge 中打开</a>
     <!-- 配对闸门 -->
     <section id="gate" class="hidden">
@@ -260,7 +265,7 @@
     <section id="app" class="hidden">
       <div class="hero">
         <h1 id="heroTitle">与电脑直连</h1>
-        <p>文件只在同一个 Wi-Fi 内传输，不经过任何服务器。传输时请保持本页在前台。</p>
+        <p>仅在局域网内传输，请保持本页打开。</p>
       </div>
 
       <div class="section-head">
@@ -319,6 +324,39 @@
   var uploading = 0;
   var uploadQueue = [];
   var uploadBusy = false;
+
+  // The browser page is self-contained so it works without mobile data.
+  var canvas = $('particles'), brush = canvas.getContext('2d');
+  var lastFrame = 0, phase = 0, spin = 0, amount = 0, pace = 0;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (!brush || document.hidden || now-lastFrame < (reduced.matches?200:30)) return;
+    var dt = Math.min(.05,(now-lastFrame)/1000);
+    lastFrame = now;
+    if (!reduced.matches) phase += dt * (.8 + Math.min(4,pace));
+    spin += ((uploadBusy ? 1 : 0)-spin) * dt * 6;
+    var dpi = Math.min(2,window.devicePixelRatio||1), w = canvas.clientWidth*dpi, h = canvas.clientHeight*dpi;
+    if(canvas.width!==Math.round(w)||canvas.height!==Math.round(h)){canvas.width=w;canvas.height=h;}
+    brush.clearRect(0,0,w,h);
+    var scale = Math.min(w*.39,h*.53);
+    for(var j=0;j<26;j++) {
+      var b=j/25;
+      brush.fillStyle=j%3===0?'#27acff':'#2666ff';
+      for(var i=0;i<134;i++) {
+        var f=i/134, a=f*6.2832;
+        var u=2*a+phase+b*6.2832, r=.74+.22*Math.sin(u)+.05*Math.cos(3*a-phase);
+        var x=r*Math.cos(a), y=r*.58*Math.sin(a)+.16*Math.cos(u)+.12*Math.sin(2*a-phase);
+        var q=a+phase*1.8+4*b, k=.12+.85*b;
+        var px=(x*.93+y*.37)*(1-spin)+spin*k*Math.cos(q);
+        var py=(y*.93-x*.37)*(1-spin)+spin*(.67*k*Math.sin(q)+.3-.6*b);
+        brush.globalAlpha=(.56+.36*Math.cos(u))*(1-(f > amount ? .73 : 0)*spin);
+        brush.fillRect(w*.5+scale*px,h*.5+scale*py,1.4*dpi,1.4*dpi);
+      }
+    }
+  }
+  requestAnimationFrame(animate);
+
 
   function getToken() {
     var fromUrl = new URLSearchParams(location.search).get('t') || '';
@@ -541,7 +579,14 @@
     xhr.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
     xhr.setRequestHeader('X-AirBridge-Token', token);
     xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    var stamp = Date.now(), sent = 0;
+    amount = 0;
     xhr.upload.onprogress = function (event) {
+      var now = Date.now();
+      pace = Math.log(1+(event.loaded-sent)/Math.max(1,now-stamp)/512);
+      sent = event.loaded;
+      stamp = now;
+      amount = event.total ? event.loaded/event.total : 0;
       if (!event.lengthComputable) return;
       var percent = Math.min(100, Math.round(event.loaded / event.total * 100));
       fill.style.width = percent + '%';
@@ -582,6 +627,7 @@
     uploadBusy = true;
     uploadOne(next, function () {
       uploadBusy = false;
+      pace = 0;
       uploading = Math.max(0, uploading - 1);
       pumpUploads();
     });
@@ -599,10 +645,18 @@
   $('fileInput').addEventListener('change', function () {
     var files = Array.prototype.slice.call($('fileInput').files || []);
     $('fileInput').value = '';
-    if (!files.length) return;
+    queueFiles(files);
+  });
+  function queueFiles(files) {
+    if (!token || !files.length || appEl.classList.contains('hidden')) return;
     uploading += files.length;
     uploadQueue = uploadQueue.concat(files);
     pumpUploads();
+  }
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) {
+    e.preventDefault();
+    queueFiles(Array.prototype.slice.call(e.dataTransfer.files || []));
   });
   $('refreshBtn').addEventListener('click', function () {
     filesSignature = '';

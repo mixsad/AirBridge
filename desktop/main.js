@@ -21,6 +21,7 @@ const http = require('http');
 const https = require('https');
 const QRCode = require('qrcode');
 const { TransferManager, parseTransferInput } = require('./transfer');
+const { QuickDrop } = require('./quick');
 const { Updater } = require('./updater');
 
 const APP_NAME = 'AirBridge';
@@ -63,6 +64,7 @@ let historyDirty = false;
 let historySaveTimer = null;
 let activeNotifications = new Set();
 let transfer = null;
+let quick = null;
 let updater = null;
 const ALLOWED_TYPES = new Set(['sms', 'notification', 'call', 'missed_call', 'test']);
 
@@ -522,13 +524,13 @@ function connectStream() {
 function createWindow() {
   const isMac = process.platform === 'darwin';
   mainWindow = new BrowserWindow({
-    width: 1080,
-    height: 740,
+    width: 1140,
+    height: 768,
     minWidth: 920,
     minHeight: 640,
     show: false,
     title: APP_NAME,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#09090B' : '#F2F3F6',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#080A10' : '#F9FAFD',
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
     trafficLightPosition: isMac ? { x: 18, y: 17 } : undefined,
     webPreferences: {
@@ -538,6 +540,8 @@ function createWindow() {
       spellcheck: false
     }
   });
+  mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   mainWindow.once('ready-to-show', () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
@@ -653,6 +657,9 @@ function setupIpc() {
         store.settings.autoLaunch = patch.autoLaunch;
         applyAutoLaunch(patch.autoLaunch);
       }
+      if (['dark', 'light'].includes(patch.appearance)) {
+        nativeTheme.themeSource = store.settings.appearance = patch.appearance;
+      }
       if (typeof patch.notifications === 'boolean') {
         store.settings.notifications = patch.notifications;
       }
@@ -672,6 +679,34 @@ function setupIpc() {
       shell.openExternal(url);
     }
     return true;
+  });
+
+  ipcMain.handle('quick:get', () => quick.snapshot());
+  ipcMain.handle('quick:action', async (event, action, id) => {
+    if (event.senderFrame !== mainWindow?.webContents.mainFrame) return;
+    switch (action) {
+      case 'pair': quick.openPairing(); break;
+      case 'close': quick.closePairing(); break;
+      case 'forget': quick.forget(); break;
+      case 'cancel': quick.cancel(); break;
+      case 'reveal': {
+        const file = quick.history.find(item => item.id === id && item.status === 'received');
+        if (file) shell.showItemInFolder(file.path);
+        break;
+      }
+      case 'choose': {
+        if (!quick.phone) return {error:'请先绑定主力机'};
+        const phone = quick.phone;
+        const result = await dialog.showOpenDialog(mainWindow, {properties:['openFile','multiSelections']});
+        if (result.canceled || quick.phone !== phone) return {};
+        return quick.enqueue(result.filePaths);
+      }
+    }
+    return {};
+  });
+  ipcMain.handle('quick:drop', (event, paths) => {
+    if (event.senderFrame !== mainWindow?.webContents.mainFrame || !Array.isArray(paths)) return;
+    return quick.enqueue(paths);
   });
 
   ipcMain.handle('transfer:get', () => (transfer ? transfer.snapshot() : null));
@@ -895,6 +930,7 @@ app.on('second-instance', () => showWindow());
 app.whenReady().then(async () => {
   if (!gotLock) return;
   store = loadStore();
+  nativeTheme.themeSource = store.settings.appearance === 'light' ? 'light' : 'dark';
   config = store.config && store.config.server && store.config.topic && store.config.key
     ? store.config
     : newConfig();
@@ -908,6 +944,10 @@ app.whenReady().then(async () => {
   }
   try { fs.mkdirSync(store.settings.transferDir, { recursive: true }); } catch (_) {}
 
+  quick = new QuickDrop({
+    dataDir: app.getPath('userData'), getSaveDir: getTransferDir,
+    onChange: state => sendToWindow('quick:update', state)
+  });
   transfer = new TransferManager({
     getSaveDir: getTransferDir,
     pagePath: path.join(__dirname, 'renderer', 'transfer.html'),
@@ -941,6 +981,7 @@ app.whenReady().then(async () => {
 app.on('before-quit', () => {
   isQuitting = true;
   stopStream();
+  if (quick) quick.dispose();
   if (transfer) transfer.dispose();
   if (updater) updater.dispose();
   if (historySaveTimer) {

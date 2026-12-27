@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const subscribe = (channel, callback) => {
   const listener = (_event, payload) => callback(payload);
@@ -6,7 +6,19 @@ const subscribe = (channel, callback) => {
   return () => ipcRenderer.removeListener(channel, listener);
 };
 
+// Resolve native files only in a real OS drop event. No renderer API accepts paths.
+window.addEventListener('drop', async event => {
+  event.preventDefault();
+  if (!event.isTrusted || !event.dataTransfer?.files.length) return;
+  const paths = Array.from(event.dataTransfer.files, file => webUtils.getPathForFile(file)).filter(Boolean);
+  const result = await ipcRenderer.invoke('quick:drop', paths).catch(() => ({error: '无法读取文件'}));
+  window.dispatchEvent(new CustomEvent('quick-drop', { detail: result }));
+}, true);
+
 contextBridge.exposeInMainWorld('airbridge', {
+  quickState: () => ipcRenderer.invoke('quick:get'),
+  onQuick: (callback) => subscribe('quick:update', callback),
+  quick: (action, id) => ipcRenderer.invoke('quick:action', action, id),
   getState: () => ipcRenderer.invoke('state:get'),
   onState: (callback) => subscribe('state:update', callback),
   onOpenMessage: (callback) => subscribe('open-message', callback),

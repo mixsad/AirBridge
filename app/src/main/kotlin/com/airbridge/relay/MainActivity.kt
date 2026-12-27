@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         applyHighRefreshRate()
         // 从前台启动服务，符合 Android 12+ 的后台启动限制；关闭监听时不自动拉起
         RelayService.ensureRunning(this)
+        com.airbridge.relay.transfer.QuickDrop.ensureRunning()
         val minimal = AppGraph.settings.minimalMode
         setContent {
             ProvideSmoothBringIntoView {

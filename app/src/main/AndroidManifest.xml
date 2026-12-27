@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
     <!-- 采集 -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -61,6 +64,19 @@
                 <data
                     android:host="transfer"
                     android:scheme="airbridge" />
+            </intent-filter>
+        </activity>
+
+        <service android:name=".transfer.QuickService" android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <activity android:name=".transfer.QuickShareActivity"
+            android:exported="true" android:excludeFromRecents="true"
+            android:taskAffinity="" android:theme="@style/Theme.AirBridge">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 

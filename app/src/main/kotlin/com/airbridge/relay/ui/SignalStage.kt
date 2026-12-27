@@ -20,6 +20,7 @@ import com.airbridge.relay.transfer.TransferServer
 internal fun signalForm(
     guide: GuideNavigation?, subpage: String, tab: Tab, receiverMode: Boolean, revision: Long
 ): SignalForm {
+    val quickOnline by com.airbridge.relay.transfer.QuickDrop.online.collectAsStateWithLifecycle()
     val client by TransferClient.state.collectAsStateWithLifecycle()
     val host by TransferServer.state.collectAsStateWithLifecycle()
     val hasSession = client !is TransferClient.State.Idle || host !is TransferServer.State.Stopped
@@ -44,6 +45,7 @@ internal fun signalForm(
         Tab.RULES -> SignalForm.FILTER
         Tab.LOGS -> SignalForm.HISTORY
         Tab.TRANSFER -> when {
+            quickOnline -> SignalForm.BRIDGE
             client is TransferClient.State.Connected -> SignalForm.BRIDGE
             client is TransferClient.State.Connecting -> SignalForm.SEEK
             client is TransferClient.State.Failed -> SignalForm.SPLIT

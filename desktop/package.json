@@ -13,6 +13,7 @@
     "pack:all": "electron-builder --mac && python3 scripts/package-mac.py && electron-builder --win zip --x64"
   },
   "dependencies": {
+    "node-forge": "1.4.6",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
@@ -32,6 +33,7 @@
       "main.js",
       "preload.js",
       "transfer.js",
+      "quick.js",
       "updater.js",
       "renderer/**/*",
       "package.json",

@@ -46,6 +46,8 @@ internal object LanNetwork {
         runCatching { network.bindSocket(socket) }
     }
 
+    fun localNetwork(): Network? = connectivity()?.let { lanNetworks(it).firstOrNull() }
+
     private fun connectivity(): ConnectivityManager? =
         appContext?.getSystemService<ConnectivityManager>()
 

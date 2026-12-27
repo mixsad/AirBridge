@@ -70,6 +70,7 @@ import com.airbridge.relay.transfer.SharedFile
 import com.airbridge.relay.transfer.TransferClient
 import com.airbridge.relay.transfer.TransferFileOpener
 import com.airbridge.relay.transfer.TransferLink
+import com.airbridge.relay.transfer.QuickLink
 import com.airbridge.relay.transfer.TransferServer
 import com.airbridge.relay.transfer.UploadProgress
 import java.util.Locale
@@ -101,6 +102,7 @@ fun TransferScreen(
     val downloads by TransferClient.downloads.collectAsStateWithLifecycle()
     val actionError by TransferClient.actionError.collectAsStateWithLifecycle()
 
+    var quickLink by remember { mutableStateOf<QuickLink?>(null) }
     var showScanner by remember { mutableStateOf(false) }
     val latestContext by rememberUpdatedState(context)
 
@@ -201,6 +203,7 @@ fun TransferScreen(
         SignalList(
             modifier = Modifier.fillMaxSize()
         ) {
+            item("quick") { QuickPanel(::openScanner) }
             item {
                 Spacer(Modifier.height(9.dp))
                 when (val client = clientState) {
@@ -362,13 +365,19 @@ fun TransferScreen(
         }
     }
 
+    quickLink?.let { QuickPairDialog(it) { quickLink = null } }
     if (showScanner) {
         QrScannerDialog(
+            title = "扫码连接设备",
+            hint = "请对准电脑快投或临时互传的二维码",
             onDismiss = { showScanner = false },
             onScanned = { raw ->
+                val quick = QuickLink.parse(raw)
                 val link = TransferLink.parse(raw)
                 showScanner = false
-                if (link == null) {
+                if (quick != null) {
+                    quickLink = quick
+                } else if (link == null) {
                     Toast.makeText(
                         latestContext.applicationContext,
                         com.airbridge.relay.i18n.AppLanguage.translate("没有识别到 AirBridge 的传输二维码，请重试"),
@@ -510,7 +519,7 @@ private fun HostHero(
                 Spacer(Modifier.height(30.dp))
                 GlassButton("开启局域网传输", onStart, Modifier.fillMaxWidth(), icon = Icons.Rounded.Wifi)
                 Spacer(Modifier.height(12.dp))
-                GlassButton("扫码连接另一台手机", onScan, Modifier.fillMaxWidth(), primary = false, icon = Icons.Rounded.QrCodeScanner)
+                GlassButton("扫码连接设备", onScan, Modifier.fillMaxWidth(), primary = false, icon = Icons.Rounded.QrCodeScanner)
                 Spacer(Modifier.height(22.dp))
             }
             is TransferServer.State.Starting -> {
@@ -535,7 +544,7 @@ private fun HostHero(
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassButton(
-                    text = "扫码连接另一台手机",
+                    text = "扫码连接设备",
                     onClick = onScan,
                     modifier = Modifier.fillMaxWidth(),
                     primary = false,

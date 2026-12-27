@@ -76,14 +76,16 @@ object TransferStorage {
             output = stream,
             cleanup = { runCatching { resolver.delete(uri, null, null) } },
             finish = { size ->
-                runCatching {
-                    val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-                    resolver.update(uri, done, null, null)
-                }
+                val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                check(resolver.update(uri, done, null, null) > 0) { "无法保存下载文件" }
+                val actual = runCatching {
+                    resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+                }.getOrNull() ?: name
                 Saved(
-                    name = name,
+                    name = actual,
                     size = size,
-                    path = "下载/AirBridge/$name",
+                    path = "下载/AirBridge/$actual",
                     uri = uri.toString()
                 )
             }

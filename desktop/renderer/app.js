@@ -195,6 +195,9 @@
   function switchView(name, immediate) {
     if (!els.views[name]) return;
     currentView = name;
+    window.signal.view(name);
+    document.body.dataset.view = name;
+    if (name !== 'transfer') window.quickUI.leave();
     els.navItems.forEach((btn) => btn.classList.toggle('active', btn.dataset.view === name));
     Object.entries(els.views).forEach(([key, el]) => {
       const active = key === name;
@@ -220,21 +223,22 @@
     const paired = state.config && state.config.paired;
     const waiting = !paired && state.history.length === 0;
     els.connPill.classList.remove('ok', 'warn', 'err');
+    els.connPill.title = state.lastError || '消息转发服务';
     if (state.status === 'error') {
       els.connPill.classList.add('err');
-      els.connText.textContent = state.lastError || '重连中';
+      els.connText.textContent = '消息重连中';
     } else if (waiting) {
       els.connPill.classList.add('warn');
-      els.connText.textContent = '等待配对';
+      els.connText.textContent = '消息未配对';
     } else if (state.status === 'connected') {
       els.connPill.classList.add('ok');
-      els.connText.textContent = '已连接';
+      els.connText.textContent = '消息已连接';
     } else if (state.status === 'connecting') {
       els.connPill.classList.add('warn');
-      els.connText.textContent = '连接中';
+      els.connText.textContent = '消息连接中';
     } else {
       els.connPill.classList.add('err');
-      els.connText.textContent = state.lastError || '重连中';
+      els.connText.textContent = '消息重连中';
     }
   }
 
@@ -257,11 +261,11 @@
       }
     } else if (currentView === 'transfer') {
       els.topTitle.textContent = '传输';
-      els.topSub.textContent = '同一 Wi-Fi 下和手机互传文件';
+      els.topSub.textContent = '';
       els.topActions.innerHTML = '';
     } else if (currentView === 'pairing') {
-      els.topTitle.textContent = '配对';
-      els.topSub.textContent = '用 AirBridge 扫码，一步连接电脑端';
+      els.topTitle.textContent = '消息配对';
+      els.topSub.textContent = '文件快投请在「传输」中绑定主力机';
       els.topActions.innerHTML = '';
     } else {
       els.topTitle.textContent = '设置';
@@ -549,7 +553,7 @@
             <div class="host-info">
               <div class="eyebrow">电脑端传输已开启</div>
               <h3>用手机扫码连接</h3>
-              <p class="tf-desc">安卓手机用 AirBridge「传输 → 连接另一台设备」扫码，或用相机扫码直接打开浏览器页面。</p>
+              <p class="tf-desc">安卓手机用 AirBridge「传输 → 扫码连接设备」扫码，或用相机扫码直接打开浏览器页面。</p>
               <div class="tf-address-box">
                 <span class="tf-label">也可以用浏览器打开</span>
                 <div class="tf-address-line">
@@ -587,7 +591,7 @@
         </div>`;
     } else {
       body = `
-        <p class="tf-desc">电脑和手机连在同一个 Wi-Fi，开启后出示二维码，手机用 AirBridge 扫码，或用相机扫码打开浏览器，就能双向传照片、视频和文件；文件只在局域网内传输，不经过任何服务器。</p>
+        <p class="tf-desc">开启后，用手机扫码即可临时互传文件。</p>
         <div class="tf-actions">
           <button class="btn btn-primary full" data-action="tf-start-host">
             <svg class="icon"><use href="#i-wifi"/></svg>
@@ -609,7 +613,7 @@
     const heading = failed ? '连接失败' : '连接另一台设备';
     const desc = failed
       ? `${client.message || '连接失败'}。请确认两台设备连在同一个 Wi-Fi，且对方还开着传输页面。`
-      : '输入手机 AirBridge「传输」页显示的地址和配对码，或者直接粘贴二维码里的完整链接（会自动带出配对码）。';
+      : '填写对方的地址与配对码，或直接粘贴完整链接。';
     return `
       <div class="glass transfer-card">
         <div class="tf-head">
@@ -915,8 +919,8 @@
     els.switchAutoLaunch.setAttribute('aria-checked', state.settings.autoLaunch ? 'true' : 'false');
     els.switchNotifications.setAttribute('aria-checked', state.settings.notifications ? 'true' : 'false');
     els.historyCount.textContent = `${state.history.length} 条`;
-    els.aboutVersion.textContent = `版本 ${state.version || '0.15.20'}`;
-    els.versionCurrent.textContent = state.version || '0.15.20';
+    els.aboutVersion.textContent = `版本 ${state.version || '0.15.22'}`;
+    els.versionCurrent.textContent = state.version || '0.15.22';
     const platformLabel = state.platform === 'darwin' ? 'macOS' : (state.platform === 'win32' ? 'Windows' : (state.platform || '—'));
     els.versionPlatform.textContent = state.arch ? `${platformLabel} · ${state.arch}` : platformLabel;
 
@@ -967,7 +971,8 @@
     state = next;
     document.body.classList.toggle('platform-darwin', state.platform === 'darwin');
     if (initial) {
-      currentView = (!state.config.paired && state.history.length === 0) ? 'pairing' : 'messages';
+      currentView = (!state.config.paired && state.history.length === 0) ? 'transfer' : 'messages';
+      renderChrome();
       switchView(currentView, true);
     } else {
       if (prev && !prev.config.paired && state.config.paired) {
@@ -1370,6 +1375,7 @@
 
   async function start() {
     bindEvents();
+    await window.quickUI.start({switchView, toast, formatSize, esc});
     const initial = await window.airbridge.getState();
     try {
       transferState = await window.airbridge.getTransferState();
