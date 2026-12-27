@@ -344,7 +344,6 @@ private fun DetailPanel(
     padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
@@ -353,12 +352,12 @@ private fun DetailPanel(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.08f else 0.92f),
-                        fillColor().copy(alpha = if (dark) 0.72f else 0.50f)
+                        Color.White.copy(alpha = themeMix(0.92f, 0.08f)),
+                        fillColor().copy(alpha = themeMix(0.50f, 0.72f))
                     )
                 )
             )
-            .border(1.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.85f), shape)
+            .border(1.dp, Color.White.copy(alpha = themeMix(0.85f, 0.10f)), shape)
             .padding(padding),
         content = content
     )

@@ -250,7 +250,6 @@ private fun CallNotificationPreview(
     sampleTime: String,
     modifier: Modifier = Modifier
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier

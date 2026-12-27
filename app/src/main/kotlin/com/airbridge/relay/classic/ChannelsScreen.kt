@@ -406,7 +406,6 @@ private fun ParamSwitchField(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(12.dp)
     Column(Modifier.fillMaxWidth()) {
         Text(
@@ -420,11 +419,11 @@ private fun ParamSwitchField(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(fillColor().copy(alpha = if (dark) 0.80f else 0.55f), shape)
+                .background(fillColor().copy(alpha = themeMix(0.55f, 0.80f)), shape)
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (dark) 0.06f else 0.45f),
+                            Color.White.copy(alpha = themeMix(0.45f, 0.06f)),
                             Color.Transparent
                         )
                     ),
@@ -432,7 +431,7 @@ private fun ParamSwitchField(
                 )
                 .border(
                     1.dp,
-                    if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f),
+                    themeMix(Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.12f)),
                     shape
                 )
                 .padding(start = 14.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)

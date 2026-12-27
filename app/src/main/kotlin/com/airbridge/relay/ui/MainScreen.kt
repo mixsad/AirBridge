@@ -212,7 +212,7 @@ fun MainScreen(
 private fun TabBar(pager: TabPager<Tab>, entries: List<TabEntry>) {
     val selected = pager.selected
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
-    Box(Modifier.fillMaxWidth().tabSwipe(pager).background(if (isAppDark()) Color(0xFF0E111A) else Color.White)
+    Box(Modifier.fillMaxWidth().tabSwipe(pager).background(themeMix(Color.White, Color(0xFF0E111A)))
         .navigationBarsPadding().padding(horizontal = 8.dp)) {
         Box(
             Modifier.fillMaxWidth(1f / entries.size).graphicsLayer {

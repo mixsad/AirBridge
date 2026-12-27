@@ -849,7 +849,6 @@ private fun SettingsHeader(onBack: () -> Unit) {
 
 @Composable
 private fun ThemeSegment(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    val dark = isAppDark()
     val options = listOf(
         ThemeMode.SYSTEM to "跟随系统",
         ThemeMode.LIGHT to "浅色",
@@ -865,7 +864,7 @@ private fun ThemeSegment(current: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         options.forEach { (mode, label) ->
             val selected = mode == current
             val selectedFill by animateColorAsState(
-                targetValue = if (selected) (if (dark) Color(0xFF636366) else Color.White) else Color.Transparent,
+                targetValue = if (selected) (themeMix(Color.White, Color(0xFF636366))) else Color.Transparent,
                 animationSpec = tween(110),
                 label = "segmentFill"
             )

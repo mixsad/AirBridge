@@ -91,19 +91,19 @@ import kotlin.math.sin
 
 /** 页面底色：浅灰纸面，深色近黑。 */
 @Composable
-fun pageColor(): Color = if (isAppDark()) Color(0xFF09090B) else Color(0xFFF2F3F6)
+fun pageColor(): Color = themeMix(Color(0xFFF2F3F6), Color(0xFF09090B))
 
 /** 卡片表面：浅色纯白，深色 #151517。 */
 @Composable
-fun cardColor(): Color = if (isAppDark()) Color(0xFF151517) else Color(0xFFFFFFFF)
+fun cardColor(): Color = themeMix(Color(0xFFFFFFFF), Color(0xFF151517))
 
 /** 次级填充：输入框、圆形控件未选中、胶囊底。 */
 @Composable
-fun fillColor(): Color = if (isAppDark()) Color(0xFF232326) else Color(0xFFECECEE)
+fun fillColor(): Color = themeMix(Color(0xFFECECEE), Color(0xFF232326))
 
 /** 发丝分隔线。 */
 @Composable
-fun hairlineColor(): Color = if (isAppDark()) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
+fun hairlineColor(): Color = themeMix(Color.Black.copy(alpha = 0.07f), Color.White.copy(alpha = 0.08f))
 
 /** 强调色跟随深浅色。 */
 @Composable
@@ -117,7 +117,7 @@ fun mutedTextColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier) {
-    val dark = isAppDark()
+    val amount = themeAmount()
     val phaseState = rememberInfiniteTransition(label = "liquidBg").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -135,15 +135,15 @@ fun GlassBackground(modifier: Modifier = Modifier) {
             val w = size.width
             val h = size.height
 
-            val cool = if (dark) Color(0xFF22304A) else Color(0xFFC9D6E6)
-            val warm = if (dark) Color(0xFF2C2B3A) else Color(0xFFE9E4DC)
-            val mist = if (dark) Color(0xFF1A3540) else Color(0xFFD6E4E3)
+            val cool = mixColor(Color(0xFFC9D6E6), Color(0xFF22304A), amount)
+            val warm = mixColor(Color(0xFFE9E4DC), Color(0xFF2C2B3A), amount)
+            val mist = mixColor(Color(0xFFD6E4E3), Color(0xFF1A3540), amount)
 
             val coolCenter = Offset(w * (0.14f + 0.06f * cos(p)), h * (0.08f + 0.03f * sin(p)))
             val coolRadius = w * 0.95f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(cool.copy(alpha = if (dark) 0.65f else 0.75f), Color.Transparent),
+                    colors = listOf(cool.copy(alpha = mixFloat(0.75f, 0.65f, amount)), Color.Transparent),
                     center = coolCenter,
                     radius = coolRadius
                 ),
@@ -155,7 +155,7 @@ fun GlassBackground(modifier: Modifier = Modifier) {
             val warmRadius = w * 0.85f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(warm.copy(alpha = if (dark) 0.55f else 0.65f), Color.Transparent),
+                    colors = listOf(warm.copy(alpha = mixFloat(0.65f, 0.55f, amount)), Color.Transparent),
                     center = warmCenter,
                     radius = warmRadius
                 ),
@@ -167,7 +167,7 @@ fun GlassBackground(modifier: Modifier = Modifier) {
             val mistRadius = w * 0.80f
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(mist.copy(alpha = if (dark) 0.40f else 0.50f), Color.Transparent),
+                    colors = listOf(mist.copy(alpha = mixFloat(0.50f, 0.40f, amount)), Color.Transparent),
                     center = mistCenter,
                     radius = mistRadius
                 ),
@@ -179,7 +179,7 @@ fun GlassBackground(modifier: Modifier = Modifier) {
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = if (dark) 0.035f else 0.40f),
+                        Color.White.copy(alpha = mixFloat(0.40f, 0.035f, amount)),
                         Color.Transparent
                     ),
                     startY = 0f,
@@ -219,15 +219,14 @@ fun GlassCard(
     solid: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(corner)
-    val base = if (dark) Color(0xFF1B1B1F) else Color.White
+    val base = themeMix(Color.White, Color(0xFF1B1B1F))
     // 玻璃边缘：左上和右下是白光高光，中间过渡到透明，完全不带彩色
     val rim = Brush.linearGradient(
         listOf(
-            Color.White.copy(alpha = if (dark) 0.42f else 0.98f),
-            Color.White.copy(alpha = if (dark) 0.10f else 0.45f),
-            Color.White.copy(alpha = if (dark) 0.24f else 0.80f)
+            Color.White.copy(alpha = themeMix(0.98f, 0.42f)),
+            Color.White.copy(alpha = themeMix(0.45f, 0.10f)),
+            Color.White.copy(alpha = themeMix(0.80f, 0.24f))
         )
     )
     Box(
@@ -238,16 +237,16 @@ fun GlassCard(
                 elevation = 16.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.32f else 0.05f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.42f else 0.10f)
+                ambientColor = Color.Black.copy(alpha = themeMix(0.05f, 0.32f)),
+                spotColor = Color.Black.copy(alpha = themeMix(0.10f, 0.42f))
             )
             .clip(shape)
             .background(
                 base.copy(
                     alpha = if (solid) {
-                        if (dark) 0.97f else 0.98f
+                        themeMix(0.98f, 0.97f)
                     } else {
-                        if (dark) 0.58f else 0.62f
+                        themeMix(0.62f, 0.58f)
                     }
                 ),
                 shape
@@ -255,9 +254,9 @@ fun GlassCard(
             // 顶部斜向高光 + 底部折射微光，模拟液体玻璃的厚度
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (solid) 0.05f else if (dark) 0.16f else 0.58f),
+                    0f to Color.White.copy(alpha = if (solid) 0.05f else themeMix(0.58f, 0.16f)),
                     0.46f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (dark) 0.03f else 0.10f)
+                    1f to Color.White.copy(alpha = themeMix(0.10f, 0.03f))
                 ),
                 shape
             )
@@ -274,14 +273,13 @@ fun GlassTile(
     onClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(16.dp)
-    val base = if (dark) Color(0xFF1B1B1F) else Color.White
+    val base = themeMix(Color.White, Color(0xFF1B1B1F))
     val rim = Brush.linearGradient(
         listOf(
-            Color.White.copy(alpha = if (dark) 0.38f else 0.96f),
-            Color.White.copy(alpha = if (dark) 0.08f else 0.42f),
-            Color.White.copy(alpha = if (dark) 0.22f else 0.78f)
+            Color.White.copy(alpha = themeMix(0.96f, 0.38f)),
+            Color.White.copy(alpha = themeMix(0.42f, 0.08f)),
+            Color.White.copy(alpha = themeMix(0.78f, 0.22f))
         )
     )
     Row(
@@ -292,16 +290,16 @@ fun GlassTile(
                 elevation = 10.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.30f else 0.04f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.38f else 0.08f)
+                ambientColor = Color.Black.copy(alpha = themeMix(0.04f, 0.30f)),
+                spotColor = Color.Black.copy(alpha = themeMix(0.08f, 0.38f))
             )
             .clip(shape)
-            .background(base.copy(alpha = if (dark) 0.60f else 0.64f), shape)
+            .background(base.copy(alpha = themeMix(0.64f, 0.60f)), shape)
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (dark) 0.14f else 0.52f),
+                    0f to Color.White.copy(alpha = themeMix(0.52f, 0.14f)),
                     0.44f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (dark) 0.03f else 0.10f)
+                    1f to Color.White.copy(alpha = themeMix(0.10f, 0.03f))
                 ),
                 shape
             )
@@ -382,7 +380,6 @@ fun GlassButton(
     triggerOnPress: Boolean = false
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(15.dp)
     // 不可用时用中性的白/灰玻璃，不再用淡蓝色，避免和「蓝色=已开启/可操作」混淆
     val contentColor = when {
@@ -392,10 +389,10 @@ fun GlassButton(
         else -> accent
     }
     // 主按钮保留玻璃渐变与顶部高光，危险操作沿用红色。
-    val primaryTop = if (dark) ParticleBlue.blue else ParticleBlue.royal
-    val primaryBottom = if (dark) ParticleBlue.indigo else ParticleBlue.deep
-    val dangerTop = if (dark) Color(0xFFC95B58) else Color(0xFFD65F5B)
-    val dangerBottom = if (dark) Color(0xFFA8413F) else Color(0xFFC24A46)
+    val primaryTop = themeMix(ParticleBlue.royal, ParticleBlue.blue)
+    val primaryBottom = themeMix(ParticleBlue.deep, ParticleBlue.indigo)
+    val dangerTop = themeMix(Color(0xFFD65F5B), Color(0xFFC95B58))
+    val dangerBottom = themeMix(Color(0xFFC24A46), Color(0xFFA8413F))
 
     Row(
         modifier = modifier
@@ -411,24 +408,24 @@ fun GlassButton(
                 elevation = if (!enabled) 3.dp else if (primary) 10.dp else 6.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = if (enabled && primary && !danger) accent.copy(alpha = 0.18f) else Color.Black.copy(alpha = if (dark) 0.22f else 0.03f),
-                spotColor = if (enabled && primary && !danger) accent.copy(alpha = 0.24f) else Color.Black.copy(alpha = if (dark) 0.28f else 0.06f)
+                ambientColor = if (enabled && primary && !danger) accent.copy(alpha = 0.18f) else Color.Black.copy(alpha = themeMix(0.03f, 0.22f)),
+                spotColor = if (enabled && primary && !danger) accent.copy(alpha = 0.24f) else Color.Black.copy(alpha = themeMix(0.06f, 0.28f))
             )
             .clip(shape)
             .background(
                 when {
                     !enabled -> Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (dark) 0.10f else 0.62f),
-                            Color.White.copy(alpha = if (dark) 0.04f else 0.34f)
+                            Color.White.copy(alpha = themeMix(0.62f, 0.10f)),
+                            Color.White.copy(alpha = themeMix(0.34f, 0.04f))
                         )
                     )
                     danger -> Brush.verticalGradient(listOf(dangerTop, dangerBottom))
                     primary -> Brush.verticalGradient(listOf(primaryTop, primaryBottom))
                     else -> Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (dark) 0.16f else 0.80f),
-                            Color.White.copy(alpha = if (dark) 0.05f else 0.42f)
+                            Color.White.copy(alpha = themeMix(0.80f, 0.16f)),
+                            Color.White.copy(alpha = themeMix(0.42f, 0.05f))
                         )
                     )
                 }
@@ -445,8 +442,8 @@ fun GlassButton(
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.52f else if (dark) 0.20f else 0.92f),
-                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.16f else if (dark) 0.08f else 0.45f)
+                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.52f else themeMix(0.92f, 0.20f)),
+                        Color.White.copy(alpha = if (enabled && (primary || danger)) 0.16f else themeMix(0.45f, 0.08f))
                     )
                 ),
                 shape
@@ -477,7 +474,6 @@ fun GlassTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
     val requester = remember { BringIntoViewRequester() }
@@ -509,11 +505,11 @@ fun GlassTextField(
                 .fillMaxWidth()
                 .heightIn(min = if (singleLine) 48.dp else 96.dp)
                 .clip(shape)
-                .background(fillColor().copy(alpha = if (dark) 0.80f else 0.55f), shape)
+                .background(fillColor().copy(alpha = themeMix(0.55f, 0.80f)), shape)
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (dark) 0.06f else 0.45f),
+                            Color.White.copy(alpha = themeMix(0.45f, 0.06f)),
                             Color.Transparent
                         )
                     ),
@@ -521,7 +517,7 @@ fun GlassTextField(
                 )
                 .border(
                     if (focused) 1.5.dp else 1.dp,
-                    if (focused) accent else if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f),
+                    if (focused) accent else themeMix(Color.Black.copy(alpha = 0.06f), Color.White.copy(alpha = 0.12f)),
                     shape
                 )
                 .onFocusChanged { focused = it.isFocused }
@@ -545,16 +541,15 @@ fun GlassTextField(
 /** 开关：蓝色是已开启，白色/浅灰是已关闭，全 App 保持同一套颜色语义。 */
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val dark = isAppDark()
     val accent = accentColor()
     val haptics = LocalHapticFeedback.current
     val bg by animateColorAsState(
-        targetValue = if (checked) accent else if (dark) Color(0xFF2C2D32) else Color(0xFFE9EAEE),
+        targetValue = if (checked) accent else themeMix(Color(0xFFE9EAEE), Color(0xFF2C2D32)),
         animationSpec = tween(110),
         label = "switchTrack"
     )
     val thumb by animateColorAsState(
-        targetValue = if (checked) Color.White else if (dark) Color(0xFFD8DAE0) else Color.White,
+        targetValue = if (checked) Color.White else themeMix(Color.White, Color(0xFFD8DAE0)),
         animationSpec = tween(110),
         label = "switchThumb"
     )

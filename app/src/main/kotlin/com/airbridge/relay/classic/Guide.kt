@@ -786,18 +786,17 @@ private fun PlatformCard(
     modifier: Modifier = Modifier
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(18.dp)
     val borderColor by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = if (dark) 0.24f else 0.85f),
+        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = themeMix(0.85f, 0.24f)),
         animationSpec = tween(120),
         label = "platformBorder"
     )
     val bg by animateColorAsState(
         targetValue = if (selected) {
-            if (dark) Color(0xFF1E2638).copy(alpha = 0.72f) else Color(0xFFF1F5FD).copy(alpha = 0.82f)
+            themeMix(Color(0xFFF1F5FD).copy(alpha = 0.82f), Color(0xFF1E2638).copy(alpha = 0.72f))
         } else {
-            if (dark) Color(0xFF1B1B1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.66f)
+            themeMix(Color.White.copy(alpha = 0.66f), Color(0xFF1B1B1F).copy(alpha = 0.60f))
         },
         animationSpec = tween(120),
         label = "platformBg"
@@ -809,8 +808,8 @@ private fun PlatformCard(
                 elevation = if (selected) 12.dp else 8.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.04f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.36f else 0.08f)
+                ambientColor = Color.Black.copy(alpha = themeMix(0.04f, 0.28f)),
+                spotColor = Color.Black.copy(alpha = themeMix(0.08f, 0.36f))
             )
             .bounceClick(onClick = onClick)
             .clip(shape)
@@ -823,7 +822,7 @@ private fun PlatformCard(
             Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else fillColor()),
+                .background(if (selected) accent.copy(alpha = themeMix(0.16f, 0.30f)) else fillColor()),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -861,24 +860,23 @@ private fun RoleCard(
     onClick: () -> Unit
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(22.dp)
     val borderColor by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = if (dark) 0.24f else 0.85f),
+        targetValue = if (selected) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = themeMix(0.85f, 0.24f)),
         animationSpec = tween(120),
         label = "roleBorder"
     )
     val bg by animateColorAsState(
         targetValue = if (selected) {
-            if (dark) Color(0xFF1E2638).copy(alpha = 0.72f) else Color(0xFFF1F5FD).copy(alpha = 0.82f)
+            themeMix(Color(0xFFF1F5FD).copy(alpha = 0.82f), Color(0xFF1E2638).copy(alpha = 0.72f))
         } else {
-            if (dark) Color(0xFF1B1B1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.66f)
+            themeMix(Color.White.copy(alpha = 0.66f), Color(0xFF1B1B1F).copy(alpha = 0.60f))
         },
         animationSpec = tween(120),
         label = "roleBg"
     )
     val iconBg by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = if (dark) 0.30f else 0.16f) else fillColor(),
+        targetValue = if (selected) accent.copy(alpha = themeMix(0.16f, 0.30f)) else fillColor(),
         animationSpec = tween(120),
         label = "roleIconBg"
     )
@@ -899,17 +897,17 @@ private fun RoleCard(
                 elevation = 12.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.28f else 0.04f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.36f else 0.08f)
+                ambientColor = Color.Black.copy(alpha = themeMix(0.04f, 0.28f)),
+                spotColor = Color.Black.copy(alpha = themeMix(0.08f, 0.36f))
             )
             .bounceClick(onClick = onClick)
             .clip(shape)
             .background(bg)
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (dark) 0.12f else 0.46f),
+                    0f to Color.White.copy(alpha = themeMix(0.46f, 0.12f)),
                     0.46f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (dark) 0.02f else 0.08f)
+                    1f to Color.White.copy(alpha = themeMix(0.08f, 0.02f))
                 )
             )
             .border(if (selected) 1.2.dp else 1.dp, borderColor, shape)
@@ -921,7 +919,7 @@ private fun RoleCard(
                 .size(46.dp)
                 .clip(RoundedCornerShape(15.dp))
                 .background(iconBg)
-                .border(1.dp, Color.White.copy(alpha = if (dark) 0.12f else 0.55f), RoundedCornerShape(15.dp)),
+                .border(1.dp, Color.White.copy(alpha = themeMix(0.55f, 0.12f)), RoundedCornerShape(15.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

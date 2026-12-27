@@ -135,7 +135,7 @@ private class SignalMesh(private val touch: SignalTouch) {
     }
 
     fun render(canvas: android.graphics.Canvas, w: Float, h: Float, form: SignalForm,
-               dark: Boolean, time: Long, duration: Float, softness: Float) {
+               dark: Float, time: Long, duration: Float, softness: Float) {
         val base = min(w * .39f, h * .484f)
         if (base <= 0f) return
         advance(form, time, duration, min(1.65f, w * .427f / base))
@@ -164,8 +164,7 @@ private class SignalMesh(private val touch: SignalTouch) {
         }
         canvas.save()
         canvas.translate(w * .5f, h * .49f)
-        val palette = if (dark) night else day
-        val gray = if (dark) 0xADB7D4 else 0x647083
+        val gray = mixRgb(0x647083, 0xADB7D4, dark)
         val unit = (size / 112f).coerceAtLeast(.83f)
         // Android 8–11 没有 RenderEffect，摊开点的覆盖范围并降低单点亮度。
         val spread = 1f + softness * 1.35f
@@ -173,7 +172,7 @@ private class SignalMesh(private val touch: SignalTouch) {
         for (k in bins.indices) {
             if (count[k] == 0) continue
             val level = k.toFloat() / bins.lastIndex
-            val rgb = palette[k]
+            val rgb = mixRgb(day[k], night[k], dark)
             val p = energy
             ink.color = android.graphics.Color.argb(
                 ((.46f + p * .54f) * (67 + 180 * level) * normalization).toInt(),
@@ -188,9 +187,22 @@ private class SignalMesh(private val touch: SignalTouch) {
     }
 }
 
+private fun mixRgb(light: Int, dark: Int, t: Float): Int {
+    if (t <= 0f) return light
+    if (t >= 1f) return dark
+    val lr = (light shr 16) and 255
+    val lg = (light shr 8) and 255
+    val lb = light and 255
+    val r = (lr + (((dark shr 16) and 255) - lr) * t).roundToInt()
+    val g = (lg + (((dark shr 8) and 255) - lg) * t).roundToInt()
+    val b = (lb + ((dark and 255) - lb) * t).roundToInt()
+    return (r shl 16) or (g shl 8) or b
+}
+
 @Composable
 internal fun SignalField(form: SignalForm, touch: SignalTouch, modifier: Modifier) {
-    val dark = isAppDark()
+    // 过渡中的深浅比例，粒子与光晕跟着界面一起变亮或变暗。
+    val dark = themeAmount()
     val mesh = remember(touch) { SignalMesh(touch) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val clock = remember { mutableLongStateOf(0L) }
@@ -237,7 +249,7 @@ internal fun SignalField(form: SignalForm, touch: SignalTouch, modifier: Modifie
         val d = depth.floatValue
         scaleX = 1f - .15f * d
         scaleY = scaleX
-        alpha = 1f - (if (dark) .70f else .76f) * d
+        alpha = 1f - mixFloat(.76f, .70f, dark) * d
         renderEffect = effects?.let { it[(d * it.lastIndex).roundToInt()] }
     }) {
         val r = min(size.width, size.height) * .5f
@@ -254,19 +266,19 @@ internal fun SignalField(form: SignalForm, touch: SignalTouch, modifier: Modifie
 private class HaloBrushCache {
     private var width = -1f
     private var height = -1f
-    private var dark = false
+    private var dark = 0f
     private var cached: Brush? = null
 
-    fun brush(width: Float, height: Float, dark: Boolean): Brush {
+    fun brush(width: Float, height: Float, dark: Float): Brush {
         if (cached == null || width != this.width || height != this.height || dark != this.dark) {
             this.width = width
             this.height = height
             this.dark = dark
             val center = androidx.compose.ui.geometry.Offset(width * .5f, height * .5f)
             val radius = min(width, height) * .5f
-            val halo = if (dark) Color(0xFF184AFF) else Color(0xFF4888FF)
+            val halo = mixColor(Color(0xFF4888FF), Color(0xFF184AFF), dark)
             cached = Brush.radialGradient(
-                listOf(halo.copy(alpha = if (dark) .16f else .09f), halo.copy(alpha = 0f)),
+                listOf(halo.copy(alpha = mixFloat(.09f, .16f, dark)), halo.copy(alpha = 0f)),
                 center, radius
             )
         }

@@ -382,7 +382,6 @@ private fun ParamSwitchField(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(12.dp)
     Column(Modifier.fillMaxWidth()) {
         Text(

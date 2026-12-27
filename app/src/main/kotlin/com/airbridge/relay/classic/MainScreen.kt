@@ -256,8 +256,7 @@ private fun TabBar(pager: TabPager<Tab>, entries: List<TabEntry>) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 
-    val dark = isAppDark()
-    val base = if (dark) Color(0xFF1B1B1F) else Color.White
+    val base = themeMix(Color.White, Color(0xFF1B1B1F))
     Column(
         Modifier
             .fillMaxWidth()
@@ -266,15 +265,15 @@ private fun TabBar(pager: TabPager<Tab>, entries: List<TabEntry>) {
                 elevation = 16.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = if (dark) 0.30f else 0.05f),
-                spotColor = Color.Black.copy(alpha = if (dark) 0.40f else 0.10f)
+                ambientColor = Color.Black.copy(alpha = themeMix(0.05f, 0.30f)),
+                spotColor = Color.Black.copy(alpha = themeMix(0.10f, 0.40f))
             )
             .clip(shape)
-            .background(base.copy(alpha = if (dark) 0.62f else 0.62f))
+            .background(base.copy(alpha = 0.62f))
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.14f else 0.55f),
+                        Color.White.copy(alpha = themeMix(0.55f, 0.14f)),
                         Color.White.copy(alpha = 0f)
                     )
                 )
@@ -283,8 +282,8 @@ private fun TabBar(pager: TabPager<Tab>, entries: List<TabEntry>) {
                 1.dp,
                 Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.34f else 1f),
-                        Color.White.copy(alpha = if (dark) 0.08f else 0.45f)
+                        Color.White.copy(alpha = themeMix(1f, 0.34f)),
+                        Color.White.copy(alpha = themeMix(0.45f, 0.08f))
                     )
                 ),
                 shape

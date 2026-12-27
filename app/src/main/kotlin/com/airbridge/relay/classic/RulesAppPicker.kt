@@ -81,19 +81,18 @@ private fun ModeCard(
     modifier: Modifier = Modifier
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(18.dp)
     val bg by animateColorAsState(
         targetValue = if (selected) {
-            if (dark) Color(0xFF1E2638).copy(alpha = 0.86f) else Color(0xFFF1F5FD).copy(alpha = 0.94f)
+            themeMix(Color(0xFFF1F5FD).copy(alpha = 0.94f), Color(0xFF1E2638).copy(alpha = 0.86f))
         } else {
-            if (dark) Color(0xFF1B1B1F).copy(alpha = 0.58f) else Color.White.copy(alpha = 0.62f)
+            themeMix(Color.White.copy(alpha = 0.62f), Color(0xFF1B1B1F).copy(alpha = 0.58f))
         },
         animationSpec = tween(110),
         label = "modeBg"
     )
     val border by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = 0.6f) else Color.White.copy(alpha = if (dark) 0.22f else 0.85f),
+        targetValue = if (selected) accent.copy(alpha = 0.6f) else Color.White.copy(alpha = themeMix(0.85f, 0.22f)),
         animationSpec = tween(110),
         label = "modeBorder"
     )
@@ -103,7 +102,7 @@ private fun ModeCard(
         label = "modeIcon"
     )
     val iconBg by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = if (dark) 0.28f else 0.14f) else fillColor(),
+        targetValue = if (selected) accent.copy(alpha = themeMix(0.14f, 0.28f)) else fillColor(),
         animationSpec = tween(110),
         label = "modeIconBg"
     )
@@ -123,9 +122,9 @@ private fun ModeCard(
             .background(bg)
             .background(
                 Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (dark) 0.10f else 0.42f),
+                    0f to Color.White.copy(alpha = themeMix(0.42f, 0.10f)),
                     0.46f to Color.Transparent,
-                    1f to Color.White.copy(alpha = if (dark) 0.02f else 0.08f)
+                    1f to Color.White.copy(alpha = themeMix(0.08f, 0.02f))
                 ),
                 shape
             )
@@ -155,7 +154,7 @@ private fun ModeCard(
                     .background(if (selected) accent else Color.Transparent)
                     .border(
                         1.4.dp,
-                        if (selected) Color.Transparent else if (dark) Color.White.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.16f),
+                        if (selected) Color.Transparent else themeMix(Color.Black.copy(alpha = 0.16f), Color.White.copy(alpha = 0.26f)),
                         CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -219,7 +218,6 @@ private fun AppIconTile(
     modifier: Modifier = Modifier
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val shape = RoundedCornerShape(18.dp)
     val ring by animateColorAsState(
         targetValue = if (selected) accent else Color.Transparent,
@@ -227,7 +225,7 @@ private fun AppIconTile(
         label = "appRing"
     )
     val tileBg by animateColorAsState(
-        targetValue = if (selected) accent.copy(alpha = if (dark) 0.16f else 0.10f) else Color.Transparent,
+        targetValue = if (selected) accent.copy(alpha = themeMix(0.10f, 0.16f)) else Color.Transparent,
         animationSpec = tween(100),
         label = "appTileBg"
     )
@@ -304,7 +302,7 @@ private fun AppIconTile(
                     }
                     .clip(CircleShape)
                     .background(accent)
-                    .border(1.6.dp, if (dark) Color(0xFF151517) else Color.White, CircleShape),
+                    .border(1.6.dp, themeMix(Color.White, Color(0xFF151517)), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

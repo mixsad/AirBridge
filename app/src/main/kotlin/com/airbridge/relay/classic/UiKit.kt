@@ -122,7 +122,6 @@ fun RoundToggle(
     modifier: Modifier = Modifier
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     val bg by animateColorAsState(
         targetValue = if (checked) accent else fillColor(),
         animationSpec = tween(120),
@@ -158,14 +157,14 @@ fun RoundToggle(
                     Brush.verticalGradient(
                         if (checked) {
                             listOf(
-                                if (dark) ParticleBlue.blue else ParticleBlue.royal,
-                                if (dark) ParticleBlue.indigo else ParticleBlue.deep
+                                themeMix(ParticleBlue.royal, ParticleBlue.blue),
+                                themeMix(ParticleBlue.deep, ParticleBlue.indigo)
                             )
                         } else {
                             // 关闭：白色玻璃，灰色图标，和「蓝色=已开启」形成明确区分
                             listOf(
-                                Color.White.copy(alpha = if (dark) 0.10f else 0.72f),
-                                bg.copy(alpha = if (dark) 0.72f else 0.88f)
+                                Color.White.copy(alpha = themeMix(0.72f, 0.10f)),
+                                bg.copy(alpha = themeMix(0.88f, 0.72f))
                             )
                         }
                     )
@@ -179,7 +178,7 @@ fun RoundToggle(
                 )
                 .border(
                     1.dp,
-                    if (checked) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = if (dark) 0.16f else 0.85f),
+                    if (checked) Color.White.copy(alpha = 0.42f) else Color.White.copy(alpha = themeMix(0.85f, 0.16f)),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -240,7 +239,6 @@ fun SmallButton(
     enabled: Boolean = true
 ) {
     val accent = accentColor()
-    val dark = isAppDark()
     Box(
         modifier
             .height(38.dp)
@@ -250,8 +248,8 @@ fun SmallButton(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        if (dark) ParticleBlue.blue else ParticleBlue.royal,
-                        if (dark) ParticleBlue.indigo else ParticleBlue.deep
+                        themeMix(ParticleBlue.royal, ParticleBlue.blue),
+                        themeMix(ParticleBlue.deep, ParticleBlue.indigo)
                     )
                 )
             )

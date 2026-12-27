@@ -252,23 +252,22 @@ private fun CallNotificationPreview(
     sampleTime: String,
     modifier: Modifier = Modifier
 ) {
-    val dark = isAppDark()
     val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(fillColor().copy(alpha = if (dark) 0.72f else 0.55f), shape)
+            .background(fillColor().copy(alpha = themeMix(0.55f, 0.72f)), shape)
             .background(
                 androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = if (dark) 0.08f else 0.55f),
+                        Color.White.copy(alpha = themeMix(0.55f, 0.08f)),
                         Color.Transparent
                     )
                 ),
                 shape
             )
-            .border(1.dp, Color.White.copy(alpha = if (dark) 0.12f else 0.85f), shape)
+            .border(1.dp, Color.White.copy(alpha = themeMix(0.85f, 0.12f)), shape)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
