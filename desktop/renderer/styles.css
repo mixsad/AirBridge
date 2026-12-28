@@ -152,7 +152,7 @@ button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 #dropTarget {width:100%;padding:0;background:transparent;border:0;display:flex;align-items:center;flex-direction:column;cursor:pointer}
 #signal {width:min(100%,56vh);aspect-ratio:1;display:block;pointer-events:none;transition:transform .72s var(--ease)}
 #dropTarget:hover #signal {transform:scale(1.04)}
-.signal-text {margin-top:2vh;display:grid;gap:10px;max-width:82%;text-align:center}
+.signal-text {margin-top:-2.2vh;display:grid;gap:10px;max-width:82%;text-align:center}
 .signal-text strong {font-size:17px;letter-spacing:-.2px;font-weight:580}
 .signal-text span {font-size:13px;color:var(--muted)}
 .signal-text>* {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

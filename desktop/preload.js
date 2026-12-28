@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('airbridge', {
   quick: (action, id) => ipcRenderer.invoke('quick:action', action, id),
   getState: () => ipcRenderer.invoke('state:get'),
   onState: (callback) => subscribe('state:update', callback),
+  onReceived: (callback) => subscribe('relay:received', callback),
   onOpenMessage: (callback) => subscribe('open-message', callback),
   onPaired: (callback) => subscribe('paired', callback),
   resetPairing: () => ipcRenderer.invoke('pair:reset'),

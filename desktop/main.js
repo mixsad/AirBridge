@@ -413,6 +413,10 @@ function handleNtfyMessage(evt) {
   scheduleHistorySave();
   broadcast();
 
+  // Only a fresh delivery drives the signal pulse. History replays and
+  // notification preferences do not represent new traffic.
+  if (!dupe && !delayed) sendToWindow('relay:received');
+
   if (!dupe && !delayed && store.settings.notifications && Notification.isSupported()) {
     const n = new Notification({
       title: record.title,

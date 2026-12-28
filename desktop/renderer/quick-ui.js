@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const api = window.airbridge;
   let state, nav, toast, size, esc, forgetUntil = 0, timer;
+  let relay = 'unpaired', receiptTimer;
   const icons = id => '<svg class="icon"><use href="#i-'+id+'"/></svg>';
   const labels = {saved:'已保存至手机', received:'已收到', failed:'传输失败', timeout:'未送达 · 请重新拖入',
     changed:'源文件已变动', waiting:'等待手机连接', sending:'正在发送', receiving:'正在接收', saving:'等待手机保存'};
@@ -28,6 +29,43 @@
     nav('transfer');
     mode(true);
   }
+  function caption() {
+    const {phone, online, active} = state;
+    const moving = active?.status === 'sending' || active?.status === 'receiving';
+    const percent = active?.size > 0 ? Math.min(100,Math.floor(active.done * 100 / active.size)) : null;
+    const speed = moving && active.speed ? ' · ' + size(active.speed) + '/s' : '';
+    const listening = relay === 'connected';
+    const title = $('signalTitle');
+    if (active) {
+      title.textContent = labels[active.status] + (moving && percent !== null ? '  ' + percent + '%' : '');
+      $('signalInfo').textContent = active.name + speed;
+    } else if (relay !== 'unpaired') {
+      title.textContent = listening ? (receiptTimer ? '已收到转发消息' : '正在监听转发消息')
+        : relay === 'connecting' ? '正在连接消息服务' : '监听中断，正在重连';
+      $('signalInfo').textContent = !phone ? '拖入文件，即刻快投'
+        : online ? '拖入文件，发送至 ' + phone : '主力机离线 · 等待同一局域网';
+    } else {
+      title.textContent = phone ? '拖入文件，发送至 ' + phone : '拖入文件，即刻快投';
+      $('signalInfo').textContent = !phone ? '绑定主力机后，在任意页面拖放'
+        : online ? '主力机已连接 · 点按也可选择文件' : '主力机离线 · 等待同一局域网';
+    }
+    return {percent, speed};
+  }
+  function connection(status) {
+    if (status === relay) return;
+    relay = status;
+    clearTimeout(receiptTimer);
+    receiptTimer = null;
+    window.signal.listen(status);
+    caption();
+  }
+  function received() {
+    if (relay !== 'connected' || document.hidden) return;
+    window.signal.receive();
+    clearTimeout(receiptTimer);
+    receiptTimer = setTimeout(() => { receiptTimer = null; caption(); }, 1800);
+    caption();
+  }
   function render(next) {
     const done = state && next.history[0]?.id !== state.history[0]?.id ? next.history[0] : null;
     state = next;
@@ -35,12 +73,7 @@
     const ok = done && ['saved','received'].includes(done.status);
     window.signal.transfer(active, ok);
     if (done) toast(labels[done.status] + ' · ' + done.name);
-    const percent = active?.size > 0 ? Math.min(100,Math.floor(active.done * 100 / active.size)) : null;
-    const speed = active?.speed ? ' · ' + size(active.speed) + '/s' : '';
-    $('signalTitle').textContent = active ? labels[active.status] + (percent !== null ? '  ' + percent + '%' : '')
-      : phone ? '拖入文件，发送至 ' + phone : '拖入文件，即刻快投';
-    $('signalInfo').textContent = active ? active.name + speed :
-      phone ? online ? '主力机已连接 · 点按也可选择文件' : '主力机离线 · 等待同一局域网' : '绑定主力机后，在任意页面拖放';
+    const {percent, speed} = caption();
     const body = $('quickBody');
     if (!phone) {
       body.innerHTML = `<div class="onboard">
@@ -117,6 +150,7 @@
     setInterval(countdown,1000);
     render(await api.quickState());
     api.onQuick(render);
+    api.onReceived(received);
   }
-  window.quickUI = {start, leave};
+  window.quickUI = {start, leave, connection};
 })();

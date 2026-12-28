@@ -222,6 +222,7 @@
 
     const paired = state.config && state.config.paired;
     const waiting = !paired && state.history.length === 0;
+    window.quickUI.connection(waiting ? 'unpaired' : state.status);
     els.connPill.classList.remove('ok', 'warn', 'err');
     els.connPill.title = state.lastError || '消息转发服务';
     if (state.status === 'error') {

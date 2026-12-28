@@ -1,8 +1,7 @@
-// Every point retains the same coordinates on the parametric surface while
-// the desktop agent changes form, including interrupted view transitions.
+// The same particles move between forms, even if a transition is interrupted.
 (() => {
   const canvas = document.getElementById('signal');
-  const N = 216, M = 44, tau = 2 * Math.PI;
+  const N = 236, M = 48, tau = 2 * Math.PI;
   const {sin, cos, min, max} = Math;
   const points = new Float32Array(N * M * 4);
   const us = Float32Array.from({length: M}, (_, j) => sin(j / M * tau));
@@ -43,7 +42,7 @@
         gl_Position = vec4(particle.xy, 0., 1.);
         shine = particle.w;
         depth = particle.z;
-        gl_PointSize = dpi * (3.25 + 2.35 * shine + .55 * depth);
+        gl_PointSize = dpi * (2.85 + 2.52 * shine + .58 * depth);
       }`);
     shader(gl.FRAGMENT_SHADER, `
       precision mediump float;
@@ -80,78 +79,198 @@
   }
   let paint = painter();
   canvas.addEventListener('webglcontextlost', event => event.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => { paint = painter(); });
-  new ResizeObserver(() => {
+  canvas.addEventListener('webglcontextrestored', () => { paint = painter(); schedule(); });
+  function resize() {
     dpr = min(2,devicePixelRatio);
-    width = canvas.width = Math.round(canvas.clientWidth*dpr);
-    height = canvas.height = Math.round(canvas.clientHeight*dpr);
-  }).observe(canvas);
+    const w = Math.round(canvas.clientWidth*dpr), h = Math.round(canvas.clientHeight*dpr);
+    if (!w || !h || (width === w && height === h)) return;
+    width = canvas.width = w;
+    height = canvas.height = h;
+    schedule();
+  }
+  new ResizeObserver(resize).observe(canvas);
+  // Moving between displays can change the pixel ratio without a CSS resize.
+  function watchPixelRatio() {
+    matchMedia('(resolution: '+devicePixelRatio+'dppx)').addEventListener('change', () => {
+      resize();
+      watchPixelRatio();
+    }, {once:true});
+  }
+  watchPixelRatio();
   document.addEventListener('pointermove', e => {
     tx = e.clientX / innerWidth - .5;
     ty = e.clientY / innerHeight - .5;
   });
   document.addEventListener('pointerleave', () => {tx=ty=0;});
+  // Two continuous ribbons share the same particle slots as the other forms.
+  const rows = M/2;
+  const bands = Float32Array.from({length:rows}, (_,j) => (j/(rows-1))*2-1);
+  const smooth = x => { x = max(0,min(1,x)); return x*x*(3-2*x); };
+  let near = false, pointerX = 0, pointerY = 0, attention = 0;
+  canvas.parentNode.addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect();
+    near = true;
+    pointerX = max(-1,min(1,2*(e.clientX-r.left)/r.width-1));
+    pointerY = max(-1,min(1,2*(e.clientY-r.top)/r.height-1));
+  });
+  canvas.parentNode.addEventListener('pointerleave', () => { near=false; });
+  let leanX = 0, leanY = 0, travel = 0;
+  let relay = 'unpaired', arrived = -Infinity;
+  let scheduled = false;
+  function schedule() {
+    if (!scheduled && !document.hidden) {
+      scheduled = true;
+      requestAnimationFrame(frame);
+    }
+  }
   window.signal = {
-    view(name) { form = name; },
-    drag(on) { dragging = on; },
+    view(name) { form = name; schedule(); },
+    drag(on) { dragging = on; schedule(); },
+    listen(status) { relay = status; arrived = -Infinity; schedule(); },
+    receive() { arrived = performance.now(); schedule(); },
     transfer(active, saved) {
       if (!job || job.id !== active?.id) progress = 0;
       job = active;
-      if (saved) pulseUntil = performance.now() + 740;
+      if (saved && !reduced.matches) pulseUntil = performance.now() + 740;
+      schedule();
     }
   };
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const calm = reduced.matches;
-    const delta = now - last;
-    if (document.hidden || delta < (calm ? 100 : document.hasFocus() || job ? 7 : 32)) return;
-    last = now;
-    const dt = min(.05,delta/1000);
-    const shape = now < pulseUntil && !job ? 'complete' : dragging || job ? 'vortex' : form;
-    if (previous !== shape) {
-      previous = shape;
-      change = now;
+  document.addEventListener('visibilitychange', () => { last = 0; schedule(); });
+  reduced.addEventListener('change', schedule);
+  light.addEventListener('change', schedule);
+
+  // The local file link and the message stream are independent. A queued
+  // drop can wait for the phone even when messages are being delivered.
+  function drawSignal(now, calm, queued) {
+    const live = relay === 'connected' && !queued;
+    const rest = relay === 'error' && !queued;
+    const seek = relay === 'connecting' || queued;
+    const inbox = form === 'messages';
+    const age = calm ? 2 : min(2,max(0,(now-arrived)/1000));
+    const t = time, beat = sin(t*2.14);
+    const amp = (rest ? .14 : seek ? .24 : live ? .42 : .34) + .02*beat + .052*attention;
+    const span = queued ? .91 : rest ? 1.02 : 1.17;
+    const packet = -1.38 + age*2.12;
+    const tension = (live ? .32 : .50) + .21*cos(t*.82);
+    const searchX = .82*sin(t*2.75);
+    for (let i=0,n=0;i<N;i++) {
+      const f = i/(N-1), u = 2*f-1;
+      const env = sin(f*Math.PI);
+      const taper = min(1,env*2.5);
+      const source = live ? smooth(1-Math.abs(u-packet)*2.8) : 0;
+      const touch = attention*smooth(1-Math.abs(u-leanX)*1.6);
+      const theta = (inbox ? 5.65 : 4.61)*u - travel + .46*sin(t*.8+u);
+      const x = u*span;
+      const scan = seek ? smooth(1-Math.abs((queued ? Math.abs(u) : u)-searchX)*2.9) : 0;
+      const center = .09*sin(3.04*u-t*.91)+.052*sin(5.9*u+t*1.32)+.19*leanY*touch;
+      const lift = amp + .092*source + .17*scan;
+      const shine = .5+.5*cos(u*5.1-t*3.6);
+      for (let strand=0;strand<2;strand++) {
+        const dir = strand ? -1 : 1;
+        const carrier = theta + dir*tension;
+        const side = cos(carrier);
+        const wing = theta+.78*dir+.48*cos(2.4*u+t);
+        const turn = cos(wing), roll = sin(wing);
+        const mid = dir*lift*sin(carrier) + center;
+        const width = (.169+.048*turn+.013*beat) * (rest ? .66 : 1);
+        const depth = dir*.40*side;
+        for (let j=0;j<rows;j++,n+=4) {
+          const b = bands[j], edge = b*b;
+          const y = env * (mid + width*(b*(.91+.49*roll) + edge*.52*turn));
+          const z = env * (depth + .21*(b*turn-edge*roll));
+          const glint = max(0,1-2*Math.abs(b-.76*roll));
+          let bright = .37+.19*dir*side+.16*shine+.19*edge+.20*glint+.055*dir;
+          bright += .20*touch + .47*source + .30*scan;
+          if (rest) bright *= .8;
+          project(n,x + env*.092*b*roll,y,z,bright*taper);
+        }
+      }
     }
-    const fraction = job && job.size > 0 ? job.done / job.size : job?.status === 'saving' ? 1 : 0;
-    progress += (fraction - progress) * (1 - Math.exp(-dt * 9));
-    speed += ((job ? 1.3 + min(4.4, Math.log2(1 + (job.speed||0)/262144)*.62) : dragging ? 2.3 : 1) - speed) * dt * 6;
+  }
+  // Shared projection preserves each point through interrupted morphs.
+  let cr, sr, sx, sy, dx, dy, blend;
+  function project(n,x,y,z,bright) {
+    const perspective = 1+.085*z;
+    const px = ((cr*x-sr*y)*perspective+z*dx)*sx;
+    const py = -((sr*x+cr*y)*perspective+z*dy)*sy;
+    points[n] += (px-points[n])*blend;
+    points[n+1] += (py-points[n+1])*blend;
+    points[n+2] += (z-points[n+2])*blend;
+    points[n+3] += (max(0,bright)-points[n+3])*blend;
+  }
+  function frame(now) {
+    scheduled = false;
+    if (document.hidden) return;
+    // Follow every presentation opportunity, including fractional intervals
+    // on 144/165 Hz and variable refresh panels. Never infer Hz by rounding dt.
+    const calm = reduced.matches;
+    if (!calm) schedule();
+    const dt = last ? min(.05,max(0,(now-last)/1000)) : 1/60;
+    last = now;
+    const queued = job?.status === 'waiting' && !dragging;
+    let shape = form;
+    if (queued) shape = 'queued';
+    else if (dragging || job) shape = 'vortex';
+    else if (!calm && now < pulseUntil) shape = 'complete';
+    const isSignal = queued || shape === 'transfer' || shape === 'messages';
+    const target = isSignal ? shape + relay : shape;
+    if (previous !== target) {
+      change = previous ? now : -Infinity;
+      previous = target;
+    }
+    const fraction = job && job.size > 0 ? min(1,job.done/job.size) : job?.status === 'saving' ? 1 : 0;
+    progress += (fraction-progress) * (calm ? 1 : 1-Math.exp(-dt*9));
+    const follow = 1-Math.exp(-dt*6);
+    const rate = 1.3 + min(4.4,Math.log2(1+(job?.speed || 0)/262144)*.62);
+    const spin = job ? (job.incoming ? -rate : rate) : dragging ? 2.3 : 1;
+    speed += (spin-speed)*follow;
     time += calm ? 0 : dt * .66;
     phase += calm ? 0 : dt * speed * 1.5;
-    mx += (tx-mx)*dt*6; my += (ty-my)*dt*6;
-    const blend = calm || !points[3] || now-change>1050 ? 1 : 1 - Math.exp(-dt * (3 + 19 * min(1,(now-change)/620)));
-    const roll = -.38 + .11*sin(time*.82) + (calm ? 0 : mx*.19);
-    const cr = cos(roll), sr = sin(roll);
+    mx += (tx-mx)*follow; my += (ty-my)*follow;
+    const morph = min(1,(now-change)/830);
+    blend = calm || morph >= 1 ? 1 : 1 - Math.exp(-dt * (4 + 19*morph)/(1-morph));
+    const roll = isSignal ? 0 : -.36 + .10*sin(time*.82) + (calm ? 0 : mx*.19);
+    cr = cos(roll); sr = sin(roll);
     const scale = min(width,height)*.81;
+    sx = scale/width; sy = scale/height;
+    dx = calm ? 0 : mx*.22; dy = calm ? 0 : my*.28;
+    attention += ((near && !calm ? 1 : 0)-attention)*follow;
+    leanX += ((near && !calm ? pointerX : 0)-leanX)*follow;
+    leanY += ((near && !calm ? pointerY : 0)-leanY)*follow;
+    if (isSignal) {
+      if (!calm) travel += dt*(queued ? .42 : relay==='connected' ? 1.21 : relay==='error' ? .31 : .68);
+      dx*=.46; dy*=.4;
+      drawSignal(now,calm,queued);
+    } else drawTool(shape);
+    paint();
+  }
+  function drawTool(shape) {
+    const vortex = shape === 'vortex' || shape === 'complete';
+    const filled = shape === 'complete' ? 1 : job ? progress : .18;
     let n=0;
     for (let i=0;i<N;i++) {
       const f = (i+.5)/N, a = f*tau, c=cos(a), s=sin(a);
       const twist = time + 2*a, p = cos(twist), q=sin(twist);
-      const r = .71 + .07*cos(3*a-time), tube = .244 + .046*q;
-      const lift = .16*sin(2*a-time)+.085*cos(3*a+time);
-      const low = sin(1.5*a-1.45*time), high = cos(2*a+1.45*time);
       const shade = .49 + .17*sin(2*a-time+.84);
       const lightEdge = .11*cos(a*4 - phase);
       for(let j=0;j<M;j++,n+=4) {
         const b = j/(M-1), u=us[j], v=vs[j];
         const side = u*p-v*q, depth=u*q+v*p;
         let x,y,z,bright = shade+lightEdge+.34*max(0,depth*.84+side*.53)**2;
-        if (shape === 'vortex' || shape === 'complete') {
-          const filled = shape === 'complete' ? 1 : job ? progress : .18;
+        if (vortex) {
           const radius = .12+.83*b**1.16+.028*sin(5*a+phase+b*8);
           const angle = a + phase + 4.8*b + .095*sin(4*a+phase);
           const spin = cos(angle);
           x = radius*spin;
-          y = radius*sin(angle)*.72 + (.37-.55*b);
-          z = radius*sin(angle)*.55 + .28*b;
-          const arc = b + .065*sin(3*a + phase + b*7)*sin(Math.PI*b);
+          const lift = radius*sin(angle);
+          y = lift*.72 + (.37-.55*b);
+          z = lift*.55 + .28*b;
+          // Outgoing files light up from the centre, incoming from the rim.
+          const ring = b + .065*sin(3*a + phase + b*7)*sin(Math.PI*b);
+          const arc = job?.incoming ? 1-ring : ring;
           const hot = max(0,1-Math.abs(arc-filled)*16);
           bright = (.53+.17*b+.24*sin(5*a+phase*1.2+b*10)+.12*spin) *
             (arc<filled || !job ? 1.09 : .32) + hot*.42;
-        } else if (shape === 'messages') {
-          x = (f-.5)*2.27;
-          y = .71*(low*(1-b)+high*b+.29*u*sin(a*1.5+.5+time))*sin(Math.PI*f);
-          z = .52*v*sin(Math.PI*f);
-          bright = (.21+.7*b+.16*high+lightEdge)*sin(Math.PI*f);
         } else if (shape === 'pairing') {
           const k = j < M/2 ? -1 : 1;
           const ring = .53+.137*sin(2*a+time+2*tau*b);
@@ -163,23 +282,10 @@
           const radius = .62 + .24*side + .05*cos(8*a+time);
           x = radius*c; y = radius*s; z = .32*depth+.12*cos(8*a+time);
           bright += .12*side;
-        } else {
-          const radius = r + tube*side;
-          x = radius*c;
-          y = radius*s*.60 + (lift + .31*depth)*.8;
-          z = radius*s*.8 - (lift + .31*depth)*.60;
-          bright += .22*z;
         }
-        const perspective = 1+.1*z;
-        const px = ((cr*x-sr*y)*perspective+z*(calm?0:mx*.22))*scale/width;
-        const py = -((sr*x+cr*y)*perspective+z*(calm?0:my*.28))*scale/height;
-        points[n] += (px-points[n])*blend;
-        points[n+1] += (py-points[n+1])*blend;
-        points[n+2] += (z-points[n+2])*blend;
-        points[n+3] += (max(.058,bright)-points[n+3])*blend;
+        project(n,x,y,z,bright);
       }
     }
-    paint();
   }
-  requestAnimationFrame(frame);
+  schedule();
 })();
