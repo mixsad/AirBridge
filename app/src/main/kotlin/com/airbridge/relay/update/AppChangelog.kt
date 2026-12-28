@@ -12,6 +12,21 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.23",
+            date = "2026-12-28",
+            notes = """
+                ### 新增
+
+                - 跨设备快投：在「传输」页扫码绑定电脑后，同一 Wi-Fi 下电脑拖入的文件会自动保存到手机；也可以从相册、文件管理等应用把文件或文字分享到 AirBridge，直接快投给电脑。
+                - 深色 / 浅色切换加入柔和过渡动画，界面颜色平滑渐变。
+
+                ### 优化
+
+                - 浏览器传输页换成粒子界面，上传时粒子随进度变化。
+                - 电脑端同步到 0.15.23：全新粒子界面与跨设备快投，可在电脑端「设置 → 版本与更新」升级。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.22",
             date = "2026-12-28",
             notes = """
@@ -39,21 +54,6 @@ object AppChangelog {
 
                 - Bark 通道粘贴 Bark 首页的示例命令、JSON 或「地址和密钥」时也能正确取出 Device Key。
                 - Bark 提示 failed to get device token 时，会说明怎么重新复制正确的密钥。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.20",
-            date = "2026-12-27",
-            notes = """
-                ### 新增
-
-                - 免打扰可选法定工作日、休息日、周一至周五、周末或自选星期，已有设置仍每天生效。
-                - 内置中国大陆 2025 至 2027 年放假和调休安排。跨午夜的时段按开始那天判断。
-
-                ### 兼容性
-
-                - 支持 Android 5.0 及以上，解决 Android 7 等旧系统无法安装的问题。
-                - Android 5.0 至 7.1 设置呼叫转移时需在拨号界面确认，暂不支持定时自动切换。
             """.trimIndent()
         )
     )

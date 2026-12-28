@@ -7,7 +7,7 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
-![version](https://img.shields.io/badge/version-0.15.22-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.23-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge 0.15.19 particle status screen">
@@ -25,9 +25,17 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
   <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop LAN transfer">
 </p>
 
-## What's new in 0.15.22
+## What's new in 0.15.23
 
-[Download the 0.15.22 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk) · [Desktop packages and checksums](https://github.com/mixsad/AirBridge/releases/tag/v0.15.22)
+[Download the 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) · [Desktop packages and checksums](https://github.com/mixsad/AirBridge/releases/tag/v0.15.23)
+
+- **New particle interface on desktop**: the Agent panel on the left shows live state as a continuous signal wave — listening, receiving, sending and reconnecting each have their own shape and rhythm. The window now uses top navigation, with a light / dark toggle in the top-right corner.
+- **Quick Drop across devices**: in Desktop → Transfer → Quick Drop, show the QR code and bind your phone; files dropped on the computer land directly on the phone, and the phone can send files back the same way. On the phone, Transfer → Quick Drop pairs with the computer, receives its files automatically and shows progress.
+- **Share to AirBridge from any Android app**: share a file or text from Photos, Files or any other app to AirBridge to drop it straight onto the paired computer.
+- **Softer dark / light switching**: switching between dark, light and follow-system now cross-fades interface colours smoothly.
+- Desktop's Transfer page now separates “Quick Drop” from “Temporary transfer”, the Pairing page is renamed “Message pairing”, and the browser transfer pages on phone and desktop use the particle interface too.
+
+## 0.15.22 update
 
 - **First-run swipe glow**: the first time you enter the main screen, a faint glowing light bar appears along the right edge, drifts slightly inward and dissolves. No text, no arrows, no touch blocking, shown only once; works in the particle interface and Minimal mode.
 - **120fps particles**: the idle ~30fps throttle is gone. Particle breathing, transitions and scrolling follow the display refresh rate all the way up to 120fps, with a cached halo brush, precomputed section frequencies and more reliable high-refresh-rate mode selection on resume.
@@ -82,7 +90,8 @@ So I built this app: leave the Android spare somewhere with power and a network,
 - **Hide from recents**: the app disappears from the recent tasks list so a casual “clear all” won't kill it. Reopen from the launcher anytime; the setting persists across restarts.
 - **Full content and links**: received messages and forwarding logs can be opened to read the full text, and links in the body open in the browser. On an Android receiver, tapping a notification jumps straight to the message detail; on iPhone, long notifications open a read-only detail page via Bark (content is decoded locally from the link fragment and never uploaded).
 - **LAN file transfer**: connect both phones to the same Wi-Fi, open “Transfer” to show a QR code, and scan it from the other phone to send photos, videos and files both ways. iPhone opens a browser page from the camera scan and pairs automatically (**no app needed**); Android uses “Scan to connect” in AirBridge; you can also enter the address and 6-digit pairing code manually. Tap a received file to install it with the system installer or open it in the phone's default app. No server is involved; closing transfer invalidates the connection immediately.
-- **AirBridge Desktop**: available for macOS (separate Apple Silicon and Intel builds) and Windows 64-bit. Open the pairing page on your computer to show a QR code, then scan it from Channels → Desktop in the Android app; messages arrive on both your main phone and your computer at the same time. The desktop app also has LAN file transfer (scan or enter the address to exchange files with your phone), in-app update check/download/install, a direct link to the open-source repository, and a contact form.
+- **Quick Drop across devices (0.15.23+)**: scan the QR code in Phone → Transfer → Quick Drop to pair your computer; files dropped on Desktop → Quick Drop are saved automatically on the phone over the same Wi-Fi and can be paused anytime. Sharing a file or text to AirBridge from any app also drops it straight onto the computer. No server involved.
+- **AirBridge Desktop**: available for macOS (separate Apple Silicon and Intel builds) and Windows 64-bit. Open the pairing page on your computer to show a QR code, then scan it from Channels → Desktop in the Android app; messages arrive on both your main phone and your computer at the same time. The desktop app also has LAN file transfer (scan or enter the address to exchange files with your phone), Quick Drop (drop files straight onto your phone), a particle interface with light / dark switching, in-app update check/download/install, a direct link to the open-source repository, and a contact form.
 - **Settings**: in-app update check with direct APK download from the official site (visible progress, signature verification, then the system installer), update history (last three versions), dark / light / follow system (dark by default), Minimal mode, hide from recents, author & license, feature requests.
 - **Particle interface**: idle, connected, paused and disconnected are expressed by one set of particles that stay in place and reshape between pages; swipe left or right for full-screen tab switching with the pages, tab indicator and particles following your finger; particle animation follows the display refresh rate (up to 120fps), and a faint glow on the right edge hints at swiping on first entry; turn on “Minimal mode” to go back to the original list interface.
 - **Multilingual UI**: Simplified Chinese, English, 日本語, 한국어, Español, Français, Deutsch, Русский and Português; switch anytime in Settings → Appearance → Language.
@@ -110,9 +119,11 @@ Every channel has **step-by-step setup instructions and official documentation l
 
 AirBridge now has a desktop app for macOS (separate Apple silicon and Intel builds) and Windows 64-bit:
 
-- **Scan to pair**: open the Pairing page on your computer to show a QR code, then scan it from Channels → Desktop in AirBridge on your phone — no server, topic, or password to type. Messages are encrypted with AES-256-GCM, so the public ntfy relay only sees ciphertext.
+- **Scan to pair**: open the “Message pairing” page on your computer to show a QR code, then scan it from Channels → Desktop in AirBridge on your phone — no server, topic, or password to type. Messages are encrypted with AES-256-GCM, so the public ntfy relay only sees ciphertext.
 - **Delivered alongside your main phone**: enable both the main phone channel and Desktop at once; messages go to both in parallel.
-- **LAN file transfer**: the Transfer page on the left can host a LAN transfer session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit code shown on the phone to connect the other way. Choose where received files are saved.
+- **Particle interface**: the Agent panel on the left is a continuous signal wave that changes shape and rhythm with listening, receiving, sending and reconnecting; the top-right button switches light / dark.
+- **Quick Drop**: show the QR code in Transfer → Quick Drop and scan it from Phone → Transfer → Quick Drop to bind. Files dropped on the computer are saved straight onto the phone, and files or text shared to AirBridge on the phone drop onto the computer — LAN only.
+- **Temporary transfer**: Transfer → Temporary transfer and the browser transfer pages can host a LAN transfer session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit code shown on the phone to connect the other way. Choose where received files are saved.
 - **In-app updates**: check the latest GitHub release in Settings, read the notes, then download, verify, and install the package inside the app with an automatic restart.
 - **Author & feedback**: open the GitHub repository and issue tracker directly from Settings, or send feature requests / custom app ideas to the author.
 
@@ -122,11 +133,11 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 
 - **Website**: <https://airbridge.traesite.cn> (Chinese and English pages; APK and desktop downloads live here)
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
-- Android APK: current version **0.15.22**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
+- Android APK: current version **0.15.23**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
 
 > **Upgrading from an older version? The previous domain is gone.**
-> On 0.15.14 and earlier, [download the 0.15.22 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk) in your phone browser and install it over the existing app.
+> On 0.15.14 and earlier, [download the 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) in your phone browser and install it over the existing app.
 > On 0.15.15 and later, use Settings → Version → Check for updates.
 
 In-app update on 0.15.15+: fetch the latest GitHub Release → tap “Download and install” → the APK is downloaded from the official site → signature verified → system installer opens (the first time you'll be asked to allow “install unknown apps”).
@@ -136,7 +147,7 @@ The desktop app checks for updates under Settings → Version & updates, verifie
 
 ### 1. Install on the Android phone
 
-[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk) or build it with the commands below.
+[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) or build it with the commands below.
 
 ```bash
 bash scripts/build.sh        # output: dist/AirBridge-debug.apk

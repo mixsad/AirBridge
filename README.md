@@ -7,7 +7,7 @@
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
-![version](https://img.shields.io/badge/version-0.15.22-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.23-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge 0.15.19 粒子界面状态页">
@@ -25,9 +25,17 @@
   <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop 局域网传输">
 </p>
 
-## 0.15.22 新版变化
+## 0.15.23 新版变化
 
-[下载 0.15.22 安卓安装包](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk) · [电脑端和校验文件](https://github.com/mixsad/AirBridge/releases/tag/v0.15.22)
+[下载 0.15.23 安卓安装包](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) · [电脑端和校验文件](https://github.com/mixsad/AirBridge/releases/tag/v0.15.23)
+
+- **电脑端全新粒子界面**：左侧「智能体」用一组连续信号波呈现实时状态，监听、接收、发送与重连各有不同形态和节奏；窗口改为顶部导航，右上角可一键切换深浅色。
+- **跨设备快投**：电脑端「传输 → 主力机快投」出示二维码与手机绑定后，电脑上拖入的文件会直接落到手机，手机也能把文件投回电脑；手机「传输」页新增「跨设备快投」，扫码绑定后自动接收电脑投来的文件并显示进度。
+- **安卓系统分享支持快投**：在相册、文件管理等任意应用里把文件或文字「分享」到 AirBridge，即可快投给已绑定的电脑。
+- **深浅色切换柔和过渡**：在深色 / 浅色 / 跟随系统之间切换时，界面颜色平滑渐变，不再瞬间跳变。
+- 电脑端「传输」页区分「主力机快投」与「临时互传」，「配对」页更名为「消息配对」；手机和电脑的浏览器传输页也换成粒子界面。
+
+## 0.15.22 更新
 
 - **首次横滑光效提示**：第一次进入主界面时，右侧屏幕边缘会浮出一道很淡的发光光条，轻轻向屏幕内滑一点后消散；没有文字和箭头，不拦截触摸，只出现一次。新版粒子界面和极简模式都支持。
 - **120fps 满帧粒子**：移除静止时约 30fps 的降帧限制，粒子呼吸、波动、切页与滚动全程跟随屏幕刷新率，120Hz 屏即 120fps；同时缓存光晕画刷、预计算截面频率，并优化高刷新率模式的应用时机与兼容性。
@@ -89,7 +97,8 @@
   安卓接收端点通知直达对应消息详情；iPhone 上的长通知通过 Bark 跳转只读详情页查看全文（内容只在链接片段里本地解码，不上传服务器）。
 - **局域网传文件**：两台手机连在同一个 Wi-Fi 时，打开「传输」页出示二维码，另一台手机扫码即可双向互传照片、视频和文件；
   iPhone 用相机扫码自动打开浏览器页面并配对（**不用装 App**），安卓用 AirBridge「扫码连接」进入 App 内接收页，也可以手动输入地址和 6 位配对码；收到的文件点一下即可用系统安装器安装或交给手机默认应用打开；不经过任何服务器，关闭传输后连接立即失效。
-- **电脑端 AirBridge Desktop**：macOS（Apple 芯片与 Intel 分开打包）和 Windows 64 位都能装。电脑端打开配对页出示二维码，手机在「通道 → 电脑端」扫码配对，就能和主力机同时收到消息；电脑端也有局域网传文件（扫码或填写地址与手机互传）、检查更新并在软件内下载安装、直接打开 GitHub 开源项目以及联系作者反馈。
+- **跨设备快投（0.15.23+）**：手机在「传输 → 跨设备快投」扫码绑定电脑后，电脑端「主力机快投」拖入的文件会在同一 Wi-Fi 内自动保存到手机，可随时暂停；在相册、文件管理等任意应用里把文件或文字分享到 AirBridge 也能快投给电脑。不经过服务器。
+- **电脑端 AirBridge Desktop**：macOS（Apple 芯片与 Intel 分开打包）和 Windows 64 位都能装。电脑端打开配对页出示二维码，手机在「通道 → 电脑端」扫码配对，就能和主力机同时收到消息；电脑端也有局域网传文件（扫码或填写地址与手机互传）、跨设备快投（拖入文件直接落到手机）、粒子界面与深浅色切换、检查更新并在软件内下载安装、直接打开 GitHub 开源项目以及联系作者反馈。
 - **设置页**：应用内检查更新并从官网直接下载安装包（可见进度，校验签名后拉起系统安装器）、历史更新日志（最近三个版本）、深色 / 浅色 / 跟随系统（默认深色）、极简模式、隐藏后台、作者与许可、期望功能反馈。
 - **粒子界面**：状态、连接、暂停与断开由同一组粒子形态变化呈现，切换页面时粒子留在原位变形；主导航支持左右全屏横滑切页，页面、底部导航和粒子随手指跟手移动；粒子动画全程跟随屏幕刷新率（最高 120fps），首次进入时右侧边缘有一道很淡的光滑过提示可以横滑；不习惯也可以一键开「极简模式」回到原版列表界面。
 - **多语言界面**：内置简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский、Português，在设置「外观 → 语言」里随时切换。
@@ -117,9 +126,11 @@
 
 同一套 AirBridge 现在也有桌面端，支持 macOS（Apple 芯片 / Intel 分开打包）和 Windows 64 位：
 
-- **扫码配对**：电脑端「配对」页出示二维码，手机 AirBridge → 通道 → 电脑端 扫码即可，不需要手填服务器、主题或密码；消息经 AES-256-GCM 加密，公共 ntfy 只能看到密文。
+- **扫码配对**：电脑端「消息配对」页出示二维码，手机 AirBridge → 通道 → 电脑端 扫码即可，不需要手填服务器、主题或密码；消息经 AES-256-GCM 加密，公共 ntfy 只能看到密文。
 - **与主力机同时转发**：手机端同时启用主力机通道和电脑端，消息并行发送到两边。
-- **局域网传文件**：左侧「传输」页可在电脑上开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页的地址和 6 位配对码连接，保存位置可自行选择。
+- **粒子界面**：左侧「智能体」是一组连续信号波，随监听、接收、发送和重连改变形态与节奏；右上角可一键切换深浅色。
+- **主力机快投**：在「传输 → 主力机快投」出示二维码，用手机「传输 → 跨设备快投」扫码绑定；之后电脑上拖入的文件会直接存到手机，手机分享到 AirBridge 的文件或文字也会快投到电脑，仅在局域网内传输。
+- **临时互传**：左侧「传输 → 临时互传」和浏览器传输页都可以在电脑上开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页的地址和 6 位配对码连接，保存位置可自行选择。
 - **软件内更新**：设置页检查 GitHub 最新版本、查看更新说明，在软件内下载并校验安装包后自动替换并重启。
 - **作者与反馈**：设置里可直接打开 GitHub 开源项目与问题反馈，也能填写期望功能 / 定制 App 反馈发给作者。
 
@@ -129,11 +140,11 @@
 
 - **官网**：<https://airbridge.traesite.cn>（中英文页面，APK 与电脑端下载都在这里）
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
-- Android 安装包：当前 **0.15.22**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
+- Android 安装包：当前 **0.15.23**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
 
 > **从旧版本升级？之前的域名已经停用。**
-> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.22 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
+> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
 > 0.15.15 及以后版本可在「设置 → 版本 → 检查更新」直接升级。
 
 0.15.15+ 的应用内更新流程：读取 GitHub 最新 Release → 点「下载并安装」→ 从官网直接下载 APK → 校验签名 → 拉起系统安装器（首次需要允许「安装未知应用」）。
@@ -143,7 +154,7 @@
 
 ### 1. 装到安卓手机
 
-[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.22/AirBridge-debug.apk)，也可以用以下命令自行构建。
+[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk)，也可以用以下命令自行构建。
 
 ```bash
 bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
