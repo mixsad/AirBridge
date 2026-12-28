@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-Forward **SMS / verification codes / app notifications / missed calls** from an Android spare phone to your iPhone, another Android phone, or your computer (macOS / Windows) — plus QR-scanned file transfer both ways over your own Wi-Fi.
+Forward **SMS / verification codes / app notifications / missed calls** from an Android spare phone to your iPhone, another Android phone, or your computer (macOS / Windows). The desktop app now has a brand-new particle interface and Quick Drop — drag files in or share from your phone to send them straight across — plus QR-scanned file transfer both ways over your own Wi-Fi.
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
@@ -21,8 +21,8 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
 </p>
 
 <p align="center">
-  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop message list">
-  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop LAN transfer">
+  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop: new particle interface and message list">
+  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop: Quick Drop and transfer progress">
 </p>
 
 ## What's new in 0.15.23
@@ -117,12 +117,16 @@ Every channel has **step-by-step setup instructions and official documentation l
   <img src="docs/images/desktop-icon.png" width="96" alt="AirBridge app icon">
 </p>
 
-AirBridge now has a desktop app for macOS (separate Apple silicon and Intel builds) and Windows 64-bit:
+AirBridge now has a desktop app for macOS (separate Apple silicon and Intel builds) and Windows 64-bit, with a brand-new particle interface and top navigation since 0.15.23:
 
-- **Scan to pair**: open the “Message pairing” page on your computer to show a QR code, then scan it from Channels → Desktop in AirBridge on your phone — no server, topic, or password to type. Messages are encrypted with AES-256-GCM, so the public ntfy relay only sees ciphertext.
-- **Delivered alongside your main phone**: enable both the main phone channel and Desktop at once; messages go to both in parallel.
-- **Particle interface**: the Agent panel on the left is a continuous signal wave that changes shape and rhythm with listening, receiving, sending and reconnecting; the top-right button switches light / dark.
-- **Quick Drop**: show the QR code in Transfer → Quick Drop and scan it from Phone → Transfer → Quick Drop to bind. Files dropped on the computer are saved straight onto the phone, and files or text shared to AirBridge on the phone drop onto the computer — LAN only.
+<p align="center">
+  <img src="docs/images/desktop-pairing.png" width="82%" alt="AirBridge Desktop message pairing: new particle interface and QR pairing">
+</p>
+
+- **Scan to pair**: open the Pairing tab at the top (Message pairing) to show a QR code, then scan it from Channels → Desktop in AirBridge on your phone — no server, topic, or password to type. Messages are encrypted with AES-256-GCM, so the public ntfy relay only sees ciphertext.
+- **Delivered alongside your main phone**: enable both the main phone channel and Desktop at once; messages go to both in parallel. Messages are grouped by day with type filters, search and one-tap code copy.
+- **Particle interface**: the Agent panel on the left is a continuous signal wave that changes shape and rhythm with listening, receiving, sending and reconnecting; the window now uses top navigation with a light / dark toggle in the top-right corner.
+- **Quick Drop**: show the QR code in Transfer → Quick Drop and scan it from Phone → Transfer → Quick Drop to bind. Files dropped anywhere in the desktop window are saved straight onto the phone, and files or text shared to AirBridge on the phone drop onto the computer — LAN only.
 - **Temporary transfer**: Transfer → Temporary transfer and the browser transfer pages can host a LAN transfer session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit code shown on the phone to connect the other way. Choose where received files are saved.
 - **In-app updates**: check the latest GitHub release in Settings, read the notes, then download, verify, and install the package inside the app with an automatic restart.
 - **Author & feedback**: open the GitHub repository and issue tracker directly from Settings, or send feature requests / custom app ideas to the author.
@@ -192,9 +196,9 @@ Traffic stays on the LAN and never passes through a server. Stopping “Transfer
 
 AirBridge Desktop is available for macOS and Windows:
 
-1. Download the matching package from [Releases](https://github.com/mixsad/AirBridge/releases): `mac-arm64` for Apple Silicon, `mac-x64` for Intel Macs, or `win-x64` for Windows. Unzip and open AirBridge Desktop; the Pairing page shows a QR code.
+1. Download the matching package from [Releases](https://github.com/mixsad/AirBridge/releases): `mac-arm64` for Apple Silicon, `mac-x64` for Intel Macs, or `win-x64` for Windows. Unzip and open AirBridge Desktop, then open the Pairing tab at the top to show the QR code.
 2. On your phone: AirBridge → Channels → Desktop → Scan to pair. The channel is enabled automatically and can run alongside your main phone channel, so messages go to both at once.
-3. The “Transfer” page on the left works with the phone’s Transfer page: enable LAN transfer to show a QR code and address, then scan it with AirBridge or open it in a phone browser; you can also paste the address and 6-digit pairing code shown on the phone to connect the other way.
+3. The Transfer tab at the top works with the phone’s Transfer page: Quick Drop is selected by default — show its QR code to bind, then drop files anywhere in the window to send them straight to your phone (or share files/text from your phone back to the computer). Switch to Temporary transfer to host a LAN session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit pairing code shown on the phone to connect the other way.
 4. In Settings you can choose where transfer files are saved, check for updates and download/install them inside the app, open the GitHub repository, and send feedback to the author.
 
 ## Compatibility testing on two phones

@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README.en.md)
 
-把安卓备用机上的**短信 / 验证码 / App 通知 / 未接来电**，转发到你的 iPhone、另一台安卓，或者电脑端（macOS / Windows）；同一 Wi-Fi 下还能扫码双向传文件。
+把安卓备用机上的**短信 / 验证码 / App 通知 / 未接来电**，转发到你的 iPhone、另一台安卓，或者电脑端（macOS / Windows）；电脑端换上全新粒子界面，还能拖入文件或从手机分享快投到另一台设备，同一 Wi-Fi 下也支持扫码双向传文件。
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop 消息列表">
-  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop 局域网传输">
+  <img src="docs/images/desktop-messages.png" width="49%" alt="AirBridge Desktop：全新粒子界面与消息列表">
+  <img src="docs/images/desktop-transfer.png" width="49%" alt="AirBridge Desktop：主力机快投与传输进度">
 </p>
 
 ## 0.15.23 新版变化
@@ -124,13 +124,17 @@
   <img src="docs/images/desktop-icon.png" width="96" alt="AirBridge 图标">
 </p>
 
-同一套 AirBridge 现在也有桌面端，支持 macOS（Apple 芯片 / Intel 分开打包）和 Windows 64 位：
+同一套 AirBridge 现在也有桌面端，支持 macOS（Apple 芯片 / Intel 分开打包）和 Windows 64 位，0.15.23 起换上全新粒子界面与顶部导航：
 
-- **扫码配对**：电脑端「消息配对」页出示二维码，手机 AirBridge → 通道 → 电脑端 扫码即可，不需要手填服务器、主题或密码；消息经 AES-256-GCM 加密，公共 ntfy 只能看到密文。
-- **与主力机同时转发**：手机端同时启用主力机通道和电脑端，消息并行发送到两边。
-- **粒子界面**：左侧「智能体」是一组连续信号波，随监听、接收、发送和重连改变形态与节奏；右上角可一键切换深浅色。
-- **主力机快投**：在「传输 → 主力机快投」出示二维码，用手机「传输 → 跨设备快投」扫码绑定；之后电脑上拖入的文件会直接存到手机，手机分享到 AirBridge 的文件或文字也会快投到电脑，仅在局域网内传输。
-- **临时互传**：左侧「传输 → 临时互传」和浏览器传输页都可以在电脑上开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页的地址和 6 位配对码连接，保存位置可自行选择。
+<p align="center">
+  <img src="docs/images/desktop-pairing.png" width="82%" alt="AirBridge Desktop 消息配对：全新粒子界面与扫码配对">
+</p>
+
+- **扫码配对**：在顶部「配对」页（消息配对）出示二维码，手机 AirBridge → 通道 → 电脑端 扫码即可，不需要手填服务器、主题或密码；消息经 AES-256-GCM 加密，公共 ntfy 只能看到密文。
+- **与主力机同时转发**：手机端同时启用主力机通道和电脑端，消息并行发送到两边；消息按天分组，支持类型筛选、搜索与验证码一键复制。
+- **粒子界面**：左侧「智能体」是一组连续信号波，随监听、接收、发送和重连改变形态与节奏；窗口改为顶部导航，右上角可一键切换深浅色。
+- **主力机快投**：在「传输 → 主力机快投」出示二维码，用手机「传输 → 跨设备快投」扫码绑定；之后在电脑任意页面拖入文件都会直接存到手机，手机分享到 AirBridge 的文件或文字也会快投到电脑，仅在局域网内传输。
+- **临时互传**：在「传输 → 临时互传」和浏览器传输页都可以在电脑上开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页的地址和 6 位配对码连接，保存位置可自行选择。
 - **软件内更新**：设置页检查 GitHub 最新版本、查看更新说明，在软件内下载并校验安装包后自动替换并重启。
 - **作者与反馈**：设置里可直接打开 GitHub 开源项目与问题反馈，也能填写期望功能 / 定制 App 反馈发给作者。
 
@@ -199,9 +203,9 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 
 电脑端 AirBridge Desktop 支持 macOS 与 Windows：
 
-1. 从 [Releases](https://github.com/mixsad/AirBridge/releases) 下载对应安装包：macOS Apple 芯片选 `mac-arm64`，Intel 选 `mac-x64`；Windows 选 `win-x64`。解压后打开 AirBridge Desktop，停留在「配对」页出示二维码。
+1. 从 [Releases](https://github.com/mixsad/AirBridge/releases) 下载对应安装包：macOS Apple 芯片选 `mac-arm64`，Intel 选 `mac-x64`；Windows 选 `win-x64`。解压后打开 AirBridge Desktop，进入顶部「配对」页出示二维码。
 2. 手机 AirBridge → 通道 → 电脑端 → 扫码配对，配对成功后会自动启用；可以和主力机通道同时开启，消息会同时发到两边。
-3. 电脑端左侧「传输」页：开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传；也可以粘贴手机传输页显示的地址和 6 位配对码反向连接。
+3. 电脑端顶部「传输」页：默认是「主力机快投」，出示二维码绑定手机后，在电脑任意页面拖入文件即可快投到手机（手机也能把文件或文字分享回电脑）；切到「临时互传」可开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传，也可以粘贴手机传输页显示的地址和 6 位配对码反向连接。
 4. 设置里可以选择传输文件保存位置、检查更新并在软件内下载安装、打开 GitHub 开源项目、联系作者反馈。
 
 ## 使用两台手机做适配测试
