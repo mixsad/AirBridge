@@ -2,11 +2,12 @@
 
 **简体中文** | [English](README.en.md)
 
-把安卓备用机上的**短信 / 验证码 / App 通知 / 未接来电**，转发到你的 iPhone、另一台安卓，或者电脑端（macOS / Windows）；桌面端配备全新粒子界面，可以拖入文件或从手机分享快投到另一台设备，同一 Wi-Fi 下也支持扫码双向传文件。
+把安卓备用机上的**短信 / 验证码 / App 通知 / 未接来电**，转发到你的 iPhone、另一台安卓，或者电脑端（macOS / Windows）。AirBridge 现在有安卓（发送端 / 接收端）、桌面端（macOS / Windows）和可选的 **iOS 侧载客户端**：粒子界面搭配原生 Liquid Glass，支持局域网传文件、跨设备快投与应用内更新；iPhone 只当接收端时用 Bark 就能收，不需要安装 AirBridge。
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
+![ios](https://img.shields.io/badge/iOS-16.0%2B%20sideload-000000)
 ![version](https://img.shields.io/badge/version-0.15.23-lightgrey)
 
 <p align="center">
@@ -18,6 +19,8 @@
   <b>官网：<a href="https://airbridge.traesite.cn">airbridge.traesite.cn</a></b>
   &nbsp;·&nbsp;
   <a href="https://github.com/mixsad/AirBridge/releases">下载 APK / 电脑端</a>
+  &nbsp;·&nbsp;
+  <a href="https://airbridge.traesite.cn/ios.html">iOS 客户端</a>
 </p>
 
 <p align="center">
@@ -36,7 +39,7 @@
 
 - **电话**：使用运营商呼叫转移，在运营商网络侧完成，**安卓机关机也能转**。
 - **短信 / 通知 / 未接来电提醒**：App 采集后推送到 iPhone，或者另一台安卓。
-- **iPhone 侧不装任何定制 App**：用 Bark 就能收；邮件通道在 iOS 17+ 还能自动填充验证码。
+- **iPhone 只当接收端时不装任何定制 App**：用 Bark 就能收；邮件通道在 iOS 17+ 还能自动填充验证码。需要 iPhone 当发送端、内置 ntfy 接收端或局域网传输主机时，再安装可选的 AirBridge iOS 侧载版。
 - **安卓接收端也不装别的**：同一个 APK 首次打开选择「接收端」，内置 ntfy 直接收。
 
 ## 功能
@@ -63,6 +66,7 @@
   iPhone 用相机扫码自动打开浏览器页面并配对（**不用装 App**），安卓用 AirBridge「扫码连接」进入 App 内接收页，也可以手动输入地址和 6 位配对码；收到的文件点一下即可用系统安装器安装或交给手机默认应用打开；不经过任何服务器，关闭传输后连接立即失效。
 - **跨设备快投**：手机在「传输 → 跨设备快投」扫码绑定电脑后，电脑端「主力机快投」拖入的文件会在同一 Wi-Fi 内自动保存到手机，可随时暂停；在相册、文件管理等任意应用里把文件或文字分享到 AirBridge 也能快投给电脑。不经过服务器。
 - **电脑端 AirBridge Desktop**：macOS（Apple 芯片与 Intel 分开打包）和 Windows 64 位都能装。电脑端打开配对页出示二维码，手机在「通道 → 电脑端」扫码配对，就能和主力机同时收到消息；电脑端也有局域网传文件（扫码或填写地址与手机互传）、跨设备快投（拖入文件直接落到手机）、粒子界面与深浅色切换、检查更新并在软件内下载安装、直接打开 GitHub 开源项目以及联系作者反馈。
+- **iOS 客户端 AirBridge iOS（可选侧载）**：iPhone 当发送端时可用同一套 9 个通道、规则、去重、免打扰与发送日志，通过「写一条消息」、快捷指令或深链触发转发；也能当接收端订阅 ntfy、当局域网传输主机，并支持跨设备快投、续签助手与应用内检查更新（下载并校验未签名 IPA，再交给签名工具）。界面使用粒子舞台与原生 Liquid Glass（iOS 26+ 原生玻璃控件，旧系统回退），粒子动画跟随屏幕刷新率最高 120fps。
 - **设置页**：应用内检查更新并从官网直接下载安装包（可见进度，校验签名后拉起系统安装器）、历史更新日志（最近三个版本）、深色 / 浅色 / 跟随系统（默认深色）、极简模式、隐藏后台、作者与许可、期望功能反馈。
 - **粒子界面**：状态、连接、暂停与断开由同一组粒子形态变化呈现，切换页面时粒子留在原位变形；主导航支持左右全屏横滑切页，页面、底部导航和粒子随手指跟手移动；粒子动画全程跟随屏幕刷新率（最高 120fps），首次进入时右侧边缘有一道很淡的光滑过提示可以横滑；不习惯也可以一键开「极简模式」回到原版列表界面。
 - **多语言界面**：内置简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский、Português，在设置「外观 → 语言」里随时切换。
@@ -77,7 +81,7 @@
 | **邮箱 SMTP** | 想用系统级自动填充 | iOS 17+ 会在键盘上方直接给出验证码 |
 | **飞书 / 企业微信 / 钉钉** | 已经在用的人 | 群自定义机器人 Webhook |
 | **Telegram** | 能访问 Telegram 的人 | 需要 Bot Token 和 chat id |
-| **ntfy** | 想自建、或不想用第三方推送 | 主题名等于密码，起个猜不到的；安卓接收端用 AirBridge 自带的接收模式 |
+| **ntfy** | 想自建、或不想用第三方推送 | 主题名等于密码，起个猜不到的；安卓与 iOS 接收端都用 AirBridge 自带的接收模式 |
 | **自定义 Webhook** | 要接自己的服务 | POST JSON，支持 HMAC-SHA256 签名 |
 
 每个通道在 App 里都有**分步配置说明和官方文档链接**，不是丢给你一个空表单。
@@ -104,12 +108,30 @@
 
 下载安装包：[GitHub Releases](https://github.com/mixsad/AirBridge/releases)（`AirBridge-Desktop-<版本>-mac-arm64.zip` / `mac-x64.zip` / `win-x64.zip`）。macOS 压缩包内除 `AirBridge.app` 外还附带图文版《安装教程.html》和《安装教程.txt》，按教程把应用拖进「应用程序」，首次在「系统设置 → 隐私与安全性 → 安全性」点「仍要打开」即可；Windows 若遇 SmartScreen 选择「更多信息 → 仍要运行」。
 
+## iOS 客户端 AirBridge iOS（侧载）
+
+<p align="center">
+  <img src="docs/images/ios-home.jpg" width="30%" alt="AirBridge iOS 发送端状态页：粒子舞台与原生 Liquid Glass">
+  <img src="docs/images/ios-channels.jpg" width="30%" alt="AirBridge iOS 通道页：9 个发送通道">
+  <img src="docs/images/ios-messages.jpg" width="30%" alt="AirBridge iOS 接收端消息页：订阅 ntfy 主题">
+</p>
+
+**iPhone 只当接收端时不用安装 AirBridge**：在 App Store 装 Bark，把密钥填进安卓端就能收短信、验证码和通知；也可以把邮箱或电脑端作为接收端。需要 **iPhone 当发送端**、**内置 ntfy 接收端**或**局域网传输主机**时，再安装 AirBridge iOS（需要 iOS 16.0 及以上）。
+
+- **发送端**：9 个推送通道（Bark、ntfy、电脑端、飞书、企业微信、钉钉、Telegram、邮箱 SMTP、自定义 Webhook）、关键词 / 免打扰 / 去重 / 来源黑白名单规则与发送日志，协议与安卓端一致。
+- **写一条消息**：iOS 不允许第三方 App 读取本机短信、通知和通话记录，所以 iPhone 端通过「写一条消息」、快捷指令「发送消息」或 `airbridge://send` 深链发送，也能照常接收安卓端转来的消息。
+- **接收端**：订阅 ntfy 主题实时接收消息与图片附件，弹成本地通知；识别到验证码可一键复制；在 App 里管理签名有效期，到期提醒与续签助手可帮助续签。
+- **传文件与快投**：iPhone 可以当局域网传输主机（出示二维码 / 地址 / 6 位配对码），也能作为客户端收发文件；支持扫码绑定电脑端「主力机快投」，电脑拖入的文件自动保存到「文件」→ AirBridge。
+- **界面与更新**：粒子舞台（16 种形态、页面间连续变形、滚动景深、高刷最高 120fps）、左右横滑切页与原生 Liquid Glass（iOS 26+ 使用系统原生玻璃控件，iOS 16–25 使用自绘玻璃回退）；设置里可检查更新、在 App 内下载并校验官方未签名 IPA，再分享给签名工具或保存到「文件」。
+- **安装方式**：官网 [iOS 安装页](https://airbridge.traesite.cn/ios.html) 提供未签名 IPA，可用免费 Apple ID 配合 SideStore / SideInstaller / AltStore / Sideloadly 等工具签名安装（7 天有效期，到期前覆盖刷新即可，数据保留）；也可以在支持的签名工具里添加官方 SideStore 源 `https://airbridge.traesite.cn/ios/source.json`。
+
 ## 下载与升级
 
-- **官网**：<https://airbridge.traesite.cn>（中英文页面，APK 与电脑端下载都在这里）
+- **官网**：<https://airbridge.traesite.cn>（中英文页面，APK、电脑端与 iOS 客户端下载都在这里）
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
 - Android 安装包：当前 **0.15.23**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
+- **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)，支持 iOS 16.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
 > 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
@@ -171,6 +193,12 @@ bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
 2. 手机 AirBridge → 通道 → 电脑端 → 扫码配对，配对成功后会自动启用；可以和主力机通道同时开启，消息会同时发到两边。
 3. 电脑端顶部「传输」页：默认是「主力机快投」，出示二维码绑定手机后，在电脑任意页面拖入文件即可快投到手机（手机也能把文件或文字分享回电脑）；切到「临时互传」可开启局域网传输出示二维码和地址，手机用 AirBridge 扫码或浏览器打开即可互传，也可以粘贴手机传输页显示的地址和 6 位配对码反向连接。
 4. 设置里可以选择传输文件保存位置、检查更新并在软件内下载安装、打开 GitHub 开源项目、联系作者反馈。
+
+### 7. iPhone 当发送端或接收端（可选）
+
+1. 打开官网 [iOS 安装页](https://airbridge.traesite.cn/ios.html)，按页面选择 SideInstaller / SideStore / AltStore 等方式，用免费 Apple ID 签名安装未签名 IPA（首次需要信任开发者证书；7 天到期后覆盖刷新）。
+2. 想把 iPhone 当发送端：首次打开选择「发送端」，在「通道」里启用并配置 Bark、ntfy、电脑端等任一通道，点「写一条消息」手动发送；也可以在「快捷指令」里添加「发送消息」动作，配合个人自动化或分享菜单触发。
+3. 想把 iPhone 当接收端：首次打开选择「接收端」，填与发送端相同的 ntfy 服务器和主题即可，不需要设置短信或电话权限。
 
 ## 使用两台手机做适配测试
 

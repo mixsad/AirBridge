@@ -2,11 +2,12 @@
 
 [简体中文](README.md) | **English**
 
-Forward **SMS / verification codes / app notifications / missed calls** from an Android spare phone to your iPhone, another Android phone, or your computer (macOS / Windows). The desktop app features a brand-new particle interface and Quick Drop — drag files in or share from your phone to send them straight across — plus QR-scanned file transfer both ways over your own Wi-Fi.
+Forward **SMS / verification codes / app notifications / missed calls** from an Android spare phone to your iPhone, another Android phone, or your computer (macOS / Windows). AirBridge now ships for Android (sender / receiver), Desktop (macOS / Windows), and an optional **sideloaded iOS client**: a particle interface with native Liquid Glass, LAN file transfer, Quick Drop and in-app updates. If your iPhone is only a receiver, Bark is enough — no AirBridge install needed.
 
 ![license](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
+![ios](https://img.shields.io/badge/iOS-16.0%2B%20sideload-000000)
 ![version](https://img.shields.io/badge/version-0.15.23-lightgrey)
 
 <p align="center">
@@ -18,6 +19,8 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
   <b>Website: <a href="https://airbridge.traesite.cn">airbridge.traesite.cn</a></b>
   &nbsp;·&nbsp;
   <a href="https://github.com/mixsad/AirBridge/releases">Download APK / Desktop</a>
+  &nbsp;·&nbsp;
+  <a href="https://airbridge.traesite.cn/ios-en.html">iOS client</a>
 </p>
 
 <p align="center">
@@ -34,7 +37,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 
 - **Calls**: handled by carrier call forwarding on the carrier side — **it works even when the Android phone is powered off**.
 - **SMS / notifications / missed-call alerts**: collected by the app and pushed to your iPhone or another Android phone.
-- **No custom app on iPhone**: Bark is enough; the email channel also feeds iOS 17+ autofill.
+- **No custom app needed when the iPhone is only a receiver**: Bark is enough; the email channel also feeds iOS 17+ autofill. Install the optional AirBridge iOS sideload build only when you want the iPhone as a sender, built-in ntfy receiver, or LAN transfer host.
 - **No extra app on an Android receiver either**: install the same APK, choose “Receiver” on first launch, and use the built-in ntfy receiver.
 
 ## Features
@@ -56,6 +59,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 - **LAN file transfer**: connect both phones to the same Wi-Fi, open “Transfer” to show a QR code, and scan it from the other phone to send photos, videos and files both ways. iPhone opens a browser page from the camera scan and pairs automatically (**no app needed**); Android uses “Scan to connect” in AirBridge; you can also enter the address and 6-digit pairing code manually. Tap a received file to install it with the system installer or open it in the phone's default app. No server is involved; closing transfer invalidates the connection immediately.
 - **Quick Drop across devices**: scan the QR code in Phone → Transfer → Quick Drop to pair your computer; files dropped on Desktop → Quick Drop are saved automatically on the phone over the same Wi-Fi and can be paused anytime. Sharing a file or text to AirBridge from any app also drops it straight onto the computer. No server involved.
 - **AirBridge Desktop**: available for macOS (separate Apple Silicon and Intel builds) and Windows 64-bit. Open the pairing page on your computer to show a QR code, then scan it from Channels → Desktop in the Android app; messages arrive on both your main phone and your computer at the same time. The desktop app also has LAN file transfer (scan or enter the address to exchange files with your phone), Quick Drop (drop files straight onto your phone), a particle interface with light / dark switching, in-app update check/download/install, a direct link to the open-source repository, and a contact form.
+- **AirBridge iOS (optional sideload)**: use the same 9 channels, rules, dedupe, quiet hours and forwarding log from an iPhone, triggered by Compose, a Shortcut or a deep link; it also works as an ntfy receiver, LAN transfer host, Quick Drop peer, renewal assistant, and can check for updates in-app (download and verify the official unsigned IPA, then hand it to a signing tool). The interface combines the particle stage with native Liquid Glass (system glass on iOS 26+, custom fallback on older versions), with particle animation up to the display refresh rate (120fps).
 - **Settings**: in-app update check with direct APK download from the official site (visible progress, signature verification, then the system installer), update history (last three versions), dark / light / follow system (dark by default), Minimal mode, hide from recents, author & license, feature requests.
 - **Particle interface**: idle, connected, paused and disconnected are expressed by one set of particles that stay in place and reshape between pages; swipe left or right for full-screen tab switching with the pages, tab indicator and particles following your finger; particle animation follows the display refresh rate (up to 120fps), and a faint glow on the right edge hints at swiping on first entry; turn on “Minimal mode” to go back to the original list interface.
 - **Multilingual UI**: Simplified Chinese, English, 日本語, 한국어, Español, Français, Deutsch, Русский and Português; switch anytime in Settings → Appearance → Language.
@@ -70,7 +74,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 | **Email SMTP** | System-level autofill | iOS 17+ shows verification codes above the keyboard |
 | **Feishu / WeCom / DingTalk** | People already using them | Group custom bot webhooks |
 | **Telegram** | People who can access Telegram | Requires a Bot Token and chat id |
-| **ntfy** | Self-hosting or avoiding third-party push | Topic name acts as password — pick an unguessable one; Android receivers use AirBridge's built-in receiver |
+| **ntfy** | Self-hosting or avoiding third-party push | Topic name acts as password — pick an unguessable one; Android and iOS receivers use AirBridge's built-in receiver |
 | **Custom Webhook** | Connecting your own service | POST JSON, supports HMAC-SHA256 signing |
 
 Every channel has **step-by-step setup instructions and official documentation links** inside the app — not just an empty form.
@@ -97,12 +101,30 @@ AirBridge also has a desktop app for macOS (separate Apple silicon and Intel bui
 
 Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`AirBridge-Desktop-<version>-mac-arm64.zip`, `mac-x64.zip`, or `win-x64.zip`). The macOS archive includes `AirBridge.app` plus an illustrated `安装教程.html` and a text `安装教程.txt`: drag the app into Applications, then allow it once in System Settings → Privacy & Security → Security → Open Anyway. On Windows, if SmartScreen appears, choose "More info → Run anyway".
 
+## iOS client — AirBridge iOS (sideload)
+
+<p align="center">
+  <img src="docs/images/ios-home.jpg" width="30%" alt="AirBridge iOS sender status screen with particle stage and native Liquid Glass">
+  <img src="docs/images/ios-channels.jpg" width="30%" alt="AirBridge iOS channels screen with 9 sending channels">
+  <img src="docs/images/ios-messages.jpg" width="30%" alt="AirBridge iOS receiver screen subscribing to an ntfy topic">
+</p>
+
+**You don't need to install AirBridge when the iPhone is only a receiver**: install Bark from the App Store and paste its key into the Android app to receive SMS, verification codes and notifications, or use email / Desktop as the receiver. Install AirBridge iOS (requires iOS 16.0 or newer) only when you want **the iPhone as a sender**, **the built-in ntfy receiver**, or **a LAN transfer host**.
+
+- **Sender**: the same 9 push channels (Bark, ntfy, Desktop, Feishu, WeCom, DingTalk, Telegram, Email SMTP, custom Webhook), keyword / quiet hours / dedupe / source allow-block rules and forwarding log, with the same protocol as Android.
+- **Compose**: iOS does not let third-party apps read SMS, notifications or call history, so the iPhone sends via Compose, the “Send Message” Shortcut or the `airbridge://send` deep link, and still receives messages forwarded from Android.
+- **Receiver**: subscribe to an ntfy topic to receive messages and image attachments as local notifications, with one-tap verification-code copy; manage the signing expiry in-app with expiry reminders and a renewal assistant.
+- **File transfer and Quick Drop**: host a LAN transfer session on the iPhone (QR code / address / 6-digit pairing code) or join one as a client; scan the desktop Quick Drop QR code and files dropped on the computer are saved automatically to Files → AirBridge.
+- **Interface and updates**: particle stage (16 shapes, continuous morphing between pages, scroll depth, up to 120fps), swipe navigation and native Liquid Glass (system glass controls on iOS 26+, custom glass fallback on iOS 16–25); check for updates in Settings, download and verify the official unsigned IPA in-app, then share it to a signing tool or save it to Files.
+- **Installation**: the official [iOS page](https://airbridge.traesite.cn/ios-en.html) provides the unsigned IPA — sign and install it with a free Apple ID via SideStore / SideInstaller / AltStore / Sideloadly (valid for 7 days; refresh over the existing install to keep your data); you can also add the official SideStore source `https://airbridge.traesite.cn/ios/source.json` in a supported signing tool.
+
 ## Download & upgrade
 
-- **Website**: <https://airbridge.traesite.cn> (Chinese and English pages; APK and desktop downloads live here)
+- **Website**: <https://airbridge.traesite.cn> (Chinese and English pages; APK, desktop and iOS downloads live here)
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
 - Android APK: current version **0.15.23**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
+- **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html), requires iOS 16.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
 > On 0.15.14 and earlier, [download the 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) in your phone browser and install it over the existing app.
@@ -164,6 +186,12 @@ AirBridge Desktop is available for macOS and Windows:
 2. On your phone: AirBridge → Channels → Desktop → Scan to pair. The channel is enabled automatically and can run alongside your main phone channel, so messages go to both at once.
 3. The Transfer tab at the top works with the phone’s Transfer page: Quick Drop is selected by default — show its QR code to bind, then drop files anywhere in the window to send them straight to your phone (or share files/text from your phone back to the computer). Switch to Temporary transfer to host a LAN session with a QR code and address that your phone can scan or open in a browser; you can also paste the address and 6-digit pairing code shown on the phone to connect the other way.
 4. In Settings you can choose where transfer files are saved, check for updates and download/install them inside the app, open the GitHub repository, and send feedback to the author.
+
+### 7. iPhone as sender or receiver (optional)
+
+1. Open the official [iOS page](https://airbridge.traesite.cn/ios-en.html) and sign the unsigned IPA with a free Apple ID using SideInstaller / SideStore / AltStore or similar (trust the developer certificate on first launch; after 7 days, refresh over the existing install).
+2. To use the iPhone as a sender: choose “Sender” on first launch, enable and configure any channel under Channels (Bark, ntfy, Desktop, etc.), and send from Compose; you can also add the “Send Message” Shortcut action and trigger it from a personal automation or the share sheet.
+3. To use the iPhone as a receiver: choose “Receiver” on first launch and enter the same ntfy server and topic as the sender — no SMS or phone permissions required.
 
 ## Compatibility testing on two phones
 
