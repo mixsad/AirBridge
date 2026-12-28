@@ -124,7 +124,7 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
 - Android APK: current version **0.15.23**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
-- **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html), requires iOS 16.0 or newer; no install is needed if the iPhone only receives.
+- **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 16.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
 > On 0.15.14 and earlier, [download the 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) in your phone browser and install it over the existing app.

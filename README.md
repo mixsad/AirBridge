@@ -131,7 +131,7 @@
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
 - Android 安装包：当前 **0.15.23**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
-- **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)，支持 iOS 16.0 及以上；iPhone 只当接收端时不需要安装。
+- **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 16.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
 > 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
