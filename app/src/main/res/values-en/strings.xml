@@ -13,4 +13,13 @@
     <string name="status_text_receive_unconfigured">Receiver · No topic filled in yet</string>
     <string name="status_text_receive_offline">Receiver · The connection is disconnected and is retrying automatically.</string>
     <string name="status_text_receive_off">Receiver · Receiving is off</string>
+    <string name="widget_name">AirBridge Quick Controls</string>
+    <string name="widget_description">See listening / receiving status and quickly pause forwarding or toggle listening</string>
+    <string name="tile_listening_label">AirBridge Listen</string>
+    <string name="tile_active_label">AirBridge Forward</string>
+    <string name="tile_receive_label">AirBridge Receive</string>
+    <string name="widget_preview_title">Listening</string>
+    <string name="widget_preview_subtitle">SMS · Notifications · Calls</string>
+    <string name="widget_preview_primary">Pause</string>
+    <string name="widget_preview_secondary">Stop</string>
 </resources>

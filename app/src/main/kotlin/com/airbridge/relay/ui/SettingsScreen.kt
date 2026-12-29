@@ -89,6 +89,8 @@ import com.airbridge.relay.data.ThemeMode
 import com.airbridge.relay.feedback.FeedbackResult
 import com.airbridge.relay.feedback.FeedbackSender
 import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.quick.QuickControlCenter
+import com.airbridge.relay.quick.QuickTileKind
 import com.airbridge.relay.update.ReleaseInfo
 import com.airbridge.relay.update.UpdateChecker
 import com.airbridge.relay.update.UpdateDownloadState
@@ -175,6 +177,33 @@ fun SettingsScreen(
                     if (AppGraph.settings.receiverRole) "接收端" else "发送端") { AppGraph.settings.setOnboardingDone(false) }
                 ActionLine(Icons.Outlined.RestartAlt, "恢复出厂设置") { showReset = true }
                 Spacer(Modifier.height(22.dp))
+            }
+
+            item {
+                SectionCaption("快捷控制")
+                Spacer(Modifier.height(8.dp))
+                ActionLine(Icons.Outlined.Widgets, "添加桌面小组件", "2×1 / 4×1 / 4×2") {
+                    val message = if (QuickControlCenter.requestPinWidget(context)) {
+                        "请在桌面确认添加小组件"
+                    } else {
+                        "请长按桌面空白处 → 小组件 → AirBridge 快捷控制"
+                    }
+                    Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                }
+                ActionLine(Icons.Outlined.Bolt, "添加监听磁贴", "通知栏快捷开关") {
+                    val message = QuickControlCenter.requestTile(context, QuickTileKind.LISTENING)
+                    Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                }
+                ActionLine(Icons.Outlined.NotificationsActive, "添加暂停 / 接收磁贴", "通知栏快捷开关") {
+                    val message = QuickControlCenter.requestTile(context, QuickTileKind.ACTIVE)
+                    Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                }
+                Text(
+                    "桌面小组件会自动适配发送端或接收端，支持 2×1、4×1、4×2 等尺寸，长按可调整大小；磁贴可在下拉控制中心 → 编辑里添加（Android 13+ 也可以点上面直接添加）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 22.dp)
+                )
             }
 
             item {

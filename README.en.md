@@ -8,7 +8,7 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![ios](https://img.shields.io/badge/iOS-15.0%2B%20sideload-000000)
-![version](https://img.shields.io/badge/version-0.15.24-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.25-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge particle status screen">
@@ -61,6 +61,7 @@ So I built this app: leave the Android spare somewhere with power and a network,
 - **AirBridge Desktop**: available for macOS (separate Apple Silicon and Intel builds) and Windows 64-bit. Open the pairing page on your computer to show a QR code, then scan it from Channels → Desktop in the Android app; messages arrive on both your main phone and your computer at the same time. The desktop app also has LAN file transfer (scan or enter the address to exchange files with your phone), Quick Drop (drop files straight onto your phone), a particle interface with light / dark switching, in-app update check/download/install, a direct link to the open-source repository, and a contact form.
 - **AirBridge iOS (optional sideload)**: use the same 9 channels, rules, dedupe, quiet hours and forwarding log from an iPhone, triggered by Compose, a Shortcut or a deep link; it also works as an ntfy receiver, LAN transfer host, Quick Drop peer, renewal assistant, and can check for updates in-app (download and verify the official unsigned IPA, then hand it to a signing tool). The interface combines the particle stage with native Liquid Glass (system glass on iOS 26+, custom fallback on older versions), with particle animation up to the display refresh rate (120fps).
 - **Settings**: in-app update check with direct APK download from the official site (visible progress, signature verification, then the system installer), update history (last three versions), dark / light / follow system (dark by default), Minimal mode, hide from recents, author & license, feature requests.
+- **Home screen widget & Quick Settings tiles**: add a responsive 2×1 / 4×1 / 4×2 widget (sender shows listening and pause/resume, receiver shows the receive toggle and connection state); add “AirBridge Listen” and “AirBridge Forward / Receive” tiles to Quick Settings; the ongoing notification also has pause/resume, receive on/off and stop listening actions; use Settings → Quick controls to request adding a widget or tile in one tap.
 - **Particle interface**: idle, connected, paused and disconnected are expressed by one set of particles that stay in place and reshape between pages; swipe left or right for full-screen tab switching with the pages, tab indicator and particles following your finger; particle animation follows the display refresh rate (up to 120fps), and a faint glow on the right edge hints at swiping on first entry; turn on “Minimal mode” to go back to the original list interface.
 - **Multilingual UI**: Simplified Chinese, English, 日本語, 한국어, Español, Français, Deutsch, Русский and Português; switch anytime in Settings → Appearance → Language.
 - **Choose a role on first launch**: the sender keeps Status / Transfer / Channels / Rules / Logs; the receiver keeps Messages / Transfer / Logs. You can re-run the guide later in Settings → General.
@@ -122,12 +123,12 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 
 - **Website**: <https://airbridge.traesite.cn> (Chinese and English pages; APK, desktop and iOS downloads live here)
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
-- Android APK: current version **0.15.24**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
+- Android APK: current version **0.15.25**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
 - **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 15.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
-> On 0.15.14 and earlier, [download the 0.15.24 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.24/AirBridge-debug.apk) in your phone browser and install it over the existing app.
+> On 0.15.14 and earlier, [download the 0.15.25 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.25/AirBridge-debug.apk) in your phone browser and install it over the existing app.
 > On 0.15.15 and later, use Settings → Version → Check for updates.
 
 In-app update on 0.15.15+: fetch the latest GitHub Release → tap “Download and install” → the APK is downloaded from the official site → signature verified → system installer opens (the first time you'll be asked to allow “install unknown apps”).
@@ -137,7 +138,7 @@ The desktop app checks for updates under Settings → Version & updates, verifie
 
 ### 1. Install on the Android phone
 
-[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.24/AirBridge-debug.apk) or build it with the commands below.
+[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.25/AirBridge-debug.apk) or build it with the commands below.
 
 ```bash
 bash scripts/build.sh        # output: dist/AirBridge-debug.apk

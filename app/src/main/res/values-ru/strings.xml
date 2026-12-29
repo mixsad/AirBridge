@@ -13,4 +13,13 @@
     <string name="status_text_receive_unconfigured">Получатель · Ни одна тема еще не заполнена</string>
     <string name="status_text_receive_offline">Приемник · Соединение разорвано и автоматически повторяется.</string>
     <string name="status_text_receive_off">Приемник · Прием отключен</string>
+    <string name="widget_name">Быстрое управление AirBridge</string>
+    <string name="widget_description">Статус прослушивания/приёма и быстрое управление паузой пересылки или прослушиванием</string>
+    <string name="tile_listening_label">AirBridge Слушать</string>
+    <string name="tile_active_label">AirBridge Пересылка</string>
+    <string name="tile_receive_label">AirBridge Приём</string>
+    <string name="widget_preview_title">Прослушивание</string>
+    <string name="widget_preview_subtitle">SMS · Уведомления · Звонки</string>
+    <string name="widget_preview_primary">Пауза</string>
+    <string name="widget_preview_secondary">Стоп</string>
 </resources>

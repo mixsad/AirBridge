@@ -131,5 +131,60 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="relays_and_receives_sms_notifications_and_call_alerts_between_paired_devices" />
         </service>
+
+        <!-- 桌面小组件、快捷设置磁贴与快捷控制 -->
+        <activity
+            android:name=".quick.QuickControlActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AirBridge.QuickControl" />
+
+        <receiver
+            android:name=".quick.RelayControlReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".quick.RelayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/relay_widget_info" />
+        </receiver>
+
+        <service
+            android:name=".quick.RelayListeningTileService"
+            android:enabled="@bool/has_qs_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_listen"
+            android:label="@string/tile_listening_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".quick.RelayPauseTileService"
+            android:enabled="@bool/has_qs_tile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_pause"
+            android:label="@string/widget_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
     </application>
 </manifest>

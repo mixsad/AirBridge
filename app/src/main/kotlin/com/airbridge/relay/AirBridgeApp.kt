@@ -10,8 +10,11 @@ import android.os.Build
 import android.provider.Settings
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.quick.QuickControlCenter
+import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.transfer.LanNetwork
 import com.airbridge.relay.work.FlushScheduler
+import kotlinx.coroutines.launch
 
 class AirBridgeApp : Application() {
 
@@ -28,6 +31,14 @@ class AirBridgeApp : Application() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) createChannels()
         FlushScheduler.periodic(this)
+
+        // 设置或接收连接状态变化时，同步刷新桌面小组件与快捷设置磁贴。
+        AppGraph.scope.launch {
+            AppGraph.settings.revision.collect { QuickControlCenter.refreshAll(this@AirBridgeApp) }
+        }
+        AppGraph.scope.launch {
+            NtfyReceiver.state.collect { QuickControlCenter.refreshAll(this@AirBridgeApp) }
+        }
     }
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)

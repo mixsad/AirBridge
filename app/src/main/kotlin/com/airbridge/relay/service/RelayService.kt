@@ -22,6 +22,9 @@ import com.airbridge.relay.collect.CallCollector
 import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.MessageQueue
 import com.airbridge.relay.data.AppDatabase
+import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.quick.QuickAction
+import com.airbridge.relay.quick.QuickControlCenter
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.update.UpdatePromptManager
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +60,7 @@ class RelayService : Service() {
         setRunning(true)
         startForegroundCompat()
         applyMode()
+        QuickControlCenter.refreshAll(applicationContext)
 
         ContextCompat.registerReceiver(
             this,
@@ -78,6 +82,13 @@ class RelayService : Service() {
         scope.launch {
             // 接收端联机状态变化时刷新常驻通知上的文案
             NtfyReceiver.state.collect {
+                getSystemService<NotificationManager>()
+                    ?.notify(NOTIFICATION_ID, buildNotification())
+            }
+        }
+        scope.launch {
+            // 暂停转发 / 切换接收等设置变化时，同步刷新通知上的文案与快捷按钮
+            AppGraph.settings.revision.collect {
                 getSystemService<NotificationManager>()
                     ?.notify(NOTIFICATION_ID, buildNotification())
             }
@@ -117,6 +128,7 @@ class RelayService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         scope.cancel()
         super.onDestroy()
+        QuickControlCenter.refreshAll(applicationContext)
         // 被系统回收而不是用户主动关闭监听时，尽力重新拉起；系统不允许时会静默放弃
         if (AppGraph.settings.listening && !UpdatePromptManager.isCriticalBlocked(this)) {
             runCatching { start(applicationContext) }
@@ -167,7 +179,7 @@ class RelayService : Service() {
         } else {
             getString(R.string.status_text_idle)
         }
-        return NotificationCompat.Builder(this, AirBridgeApp.CHANNEL_STATUS)
+        val builder = NotificationCompat.Builder(this, AirBridgeApp.CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_relay)
             .setContentTitle(getString(R.string.status_title))
             .setContentText(text)
@@ -178,7 +190,21 @@ class RelayService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setSilent(true)
             .setContentIntent(open)
-            .build()
+
+        val quick = QuickControlCenter.presentation(QuickControlCenter.snapshot())
+        builder.addAction(
+            0,
+            AppLanguage.translate(quick.primaryLabel),
+            QuickControlCenter.pendingIntent(this, quick.primaryAction, 201)
+        )
+        if (AppGraph.settings.listening) {
+            builder.addAction(
+                0,
+                AppLanguage.translate("关闭监听"),
+                QuickControlCenter.pendingIntent(this, QuickAction.TOGGLE_LISTENING, 202)
+            )
+        }
+        return builder.build()
     }
 
     companion object {

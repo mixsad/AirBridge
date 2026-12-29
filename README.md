@@ -8,7 +8,7 @@
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![ios](https://img.shields.io/badge/iOS-15.0%2B%20sideload-000000)
-![version](https://img.shields.io/badge/version-0.15.24-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.25-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge 粒子界面状态页">
@@ -68,6 +68,7 @@
 - **电脑端 AirBridge Desktop**：macOS（Apple 芯片与 Intel 分开打包）和 Windows 64 位都能装。电脑端打开配对页出示二维码，手机在「通道 → 电脑端」扫码配对，就能和主力机同时收到消息；电脑端也有局域网传文件（扫码或填写地址与手机互传）、跨设备快投（拖入文件直接落到手机）、粒子界面与深浅色切换、检查更新并在软件内下载安装、直接打开 GitHub 开源项目以及联系作者反馈。
 - **iOS 客户端 AirBridge iOS（可选侧载）**：iPhone 当发送端时可用同一套 9 个通道、规则、去重、免打扰与发送日志，通过「写一条消息」、快捷指令或深链触发转发；也能当接收端订阅 ntfy、当局域网传输主机，并支持跨设备快投、续签助手与应用内检查更新（下载并校验未签名 IPA，再交给签名工具）。界面使用粒子舞台与原生 Liquid Glass（iOS 26+ 原生玻璃控件，旧系统回退），粒子动画跟随屏幕刷新率最高 120fps。
 - **设置页**：应用内检查更新并从官网直接下载安装包（可见进度，校验签名后拉起系统安装器）、历史更新日志（最近三个版本）、深色 / 浅色 / 跟随系统（默认深色）、极简模式、隐藏后台、作者与许可、期望功能反馈。
+- **桌面小组件与快捷磁贴**：桌面可添加 2×1 / 4×1 / 4×2 自适应小组件，发送端显示监听与暂停转发、接收端显示接收开关与连接状态；下拉控制中心可添加「AirBridge 监听」「AirBridge 转发 / 接收」两个快捷磁贴；常驻通知也提供暂停转发 / 恢复转发、关闭接收 / 开启接收和关闭监听按钮；在「设置 → 快捷控制」可一键请求添加小组件和磁贴。
 - **粒子界面**：状态、连接、暂停与断开由同一组粒子形态变化呈现，切换页面时粒子留在原位变形；主导航支持左右全屏横滑切页，页面、底部导航和粒子随手指跟手移动；粒子动画全程跟随屏幕刷新率（最高 120fps），首次进入时右侧边缘有一道很淡的光滑过提示可以横滑；不习惯也可以一键开「极简模式」回到原版列表界面。
 - **多语言界面**：内置简体中文、English、日本語、한국어、Español、Français、Deutsch、Русский、Português，在设置「外观 → 语言」里随时切换。
 - **首次引导选择角色**：发送端保留状态 / 传输 / 通道 / 规则 / 日志，接收端只保留消息 / 传输 / 日志；之后可在设置「使用 → 重走引导」重新选择。
@@ -129,12 +130,12 @@
 
 - **官网**：<https://airbridge.traesite.cn>（中英文页面，APK、电脑端与 iOS 客户端下载都在这里）
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
-- Android 安装包：当前 **0.15.24**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
+- Android 安装包：当前 **0.15.25**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
 - **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 15.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
-> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.24 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.24/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
+> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.25 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.25/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
 > 0.15.15 及以后版本可在「设置 → 版本 → 检查更新」直接升级。
 
 0.15.15+ 的应用内更新流程：读取 GitHub 最新 Release → 点「下载并安装」→ 从官网直接下载 APK → 校验签名 → 拉起系统安装器（首次需要允许「安装未知应用」）。
@@ -144,7 +145,7 @@
 
 ### 1. 装到安卓手机
 
-[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.24/AirBridge-debug.apk)，也可以用以下命令自行构建。
+[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.25/AirBridge-debug.apk)，也可以用以下命令自行构建。
 
 ```bash
 bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk

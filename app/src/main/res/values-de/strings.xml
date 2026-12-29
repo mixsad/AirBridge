@@ -13,4 +13,13 @@
     <string name="status_text_receive_unconfigured">Empfänger · Noch kein Thema ausgefüllt</string>
     <string name="status_text_receive_offline">Empfänger · Die Verbindung wird getrennt und es wird automatisch erneut versucht.</string>
     <string name="status_text_receive_off">Empfänger · Empfang ist aus</string>
+    <string name="widget_name">AirBridge Schnellsteuerung</string>
+    <string name="widget_description">Überwachungs-/Empfangsstatus anzeigen und Weiterleitung pausieren oder Überwachung schnell umschalten</string>
+    <string name="tile_listening_label">AirBridge Hören</string>
+    <string name="tile_active_label">AirBridge Senden</string>
+    <string name="tile_receive_label">AirBridge Empfang</string>
+    <string name="widget_preview_title">Überwachung</string>
+    <string name="widget_preview_subtitle">SMS · Benachrichtigungen · Anrufe</string>
+    <string name="widget_preview_primary">Pause</string>
+    <string name="widget_preview_secondary">Stopp</string>
 </resources>

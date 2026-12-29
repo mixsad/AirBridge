@@ -14,4 +14,13 @@
     <string name="status_text_receive_unconfigured">接收端 · 还没填主题</string>
     <string name="status_text_receive_offline">接收端 · 连接断开，自动重试中</string>
     <string name="status_text_receive_off">接收端 · 已关闭接收</string>
+    <string name="widget_name">AirBridge 快捷控制</string>
+    <string name="widget_description">查看监听 / 接收状态，并快速暂停转发、开启或关闭监听</string>
+    <string name="tile_listening_label">AirBridge 监听</string>
+    <string name="tile_active_label">AirBridge 转发</string>
+    <string name="tile_receive_label">AirBridge 接收</string>
+    <string name="widget_preview_title">正在监听</string>
+    <string name="widget_preview_subtitle">短信 · 通知 · 来电</string>
+    <string name="widget_preview_primary">暂停</string>
+    <string name="widget_preview_secondary">关闭</string>
 </resources>

@@ -13,4 +13,13 @@
     <string name="status_text_receive_unconfigured">Receptor · Aún no se ha completado ningún tema</string>
     <string name="status_text_receive_offline">Receptor · La conexión se desconecta y se vuelve a intentar automáticamente.</string>
     <string name="status_text_receive_off">Receptor · Recepción desactivada</string>
+    <string name="widget_name">Controles rápidos de AirBridge</string>
+    <string name="widget_description">Consulta el estado de escucha/recepción y pausa el reenvío o activa la escucha rápidamente</string>
+    <string name="tile_listening_label">AirBridge Escuchar</string>
+    <string name="tile_active_label">AirBridge Reenviar</string>
+    <string name="tile_receive_label">AirBridge Recibir</string>
+    <string name="widget_preview_title">Escuchando</string>
+    <string name="widget_preview_subtitle">SMS · Notificaciones · Llamadas</string>
+    <string name="widget_preview_primary">Pausar</string>
+    <string name="widget_preview_secondary">Detener</string>
 </resources>

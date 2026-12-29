@@ -51,6 +51,9 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -92,6 +95,8 @@ import com.airbridge.relay.data.ThemeMode
 import com.airbridge.relay.feedback.FeedbackResult
 import com.airbridge.relay.feedback.FeedbackSender
 import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.quick.QuickControlCenter
+import com.airbridge.relay.quick.QuickTileKind
 import com.airbridge.relay.update.ReleaseInfo
 import com.airbridge.relay.update.UpdateChecker
 import com.airbridge.relay.update.UpdateDownloadState
@@ -265,6 +270,38 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            item {
+                Spacer(Modifier.height(24.dp))
+                SectionCaption("快捷控制")
+                Spacer(Modifier.height(8.dp))
+                GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                    QuickControlRow(Icons.Rounded.Widgets, "添加桌面小组件", "2×1 / 4×1 / 4×2") {
+                        val message = if (QuickControlCenter.requestPinWidget(context)) {
+                            "请在桌面确认添加小组件"
+                        } else {
+                            "请长按桌面空白处 → 小组件 → AirBridge 快捷控制"
+                        }
+                        Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                    }
+                    Hairline(start = 46.dp)
+                    QuickControlRow(Icons.Rounded.Bolt, "添加监听磁贴", "通知栏快捷开关") {
+                        val message = QuickControlCenter.requestTile(context, QuickTileKind.LISTENING)
+                        Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                    }
+                    Hairline(start = 46.dp)
+                    QuickControlRow(Icons.Rounded.NotificationsActive, "添加暂停 / 接收磁贴", "通知栏快捷开关") {
+                        val message = QuickControlCenter.requestTile(context, QuickTileKind.ACTIVE)
+                        Toast.makeText(context, AppLanguage.translate(message), Toast.LENGTH_LONG).show()
+                    }
+                }
+                Text(
+                    "桌面小组件会自动适配发送端或接收端，支持 2×1、4×1、4×2 等尺寸，长按可调整大小；磁贴可在下拉控制中心 → 编辑里添加（Android 13+ 也可以点上面直接添加）。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp)
+                )
             }
 
             item {
@@ -816,6 +853,43 @@ private fun ResetPoint(text: String) {
             text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun QuickControlRow(icon: ImageVector, title: String, detail: String, onClick: () -> Unit) {
+    SurfaceRow(onClick = onClick) {
+        Box(
+            Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(fillColor()),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = accentColor(),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(2.dp))
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = mutedTextColor().copy(alpha = 0.6f),
+            modifier = Modifier.size(18.dp)
         )
     }
 }

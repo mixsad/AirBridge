@@ -13,4 +13,13 @@
     <string name="status_text_receive_unconfigured">受信者 · まだトピックが入力されていません</string>
     <string name="status_text_receive_offline">受信者 · 接続が切断され、自動的に再試行されます。</string>
     <string name="status_text_receive_off">受信者 · 受信はオフです</string>
+    <string name="widget_name">AirBridge クイック操作</string>
+    <string name="widget_description">リスニング / 受信状態を確認し、転送の一時停止やリスニングの切り替えをすばやく行います</string>
+    <string name="tile_listening_label">AirBridge リスニング</string>
+    <string name="tile_active_label">AirBridge 転送</string>
+    <string name="tile_receive_label">AirBridge 受信</string>
+    <string name="widget_preview_title">リスニング中</string>
+    <string name="widget_preview_subtitle">SMS · 通知 · 着信</string>
+    <string name="widget_preview_primary">一時停止</string>
+    <string name="widget_preview_secondary">停止</string>
 </resources>
