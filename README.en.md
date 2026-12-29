@@ -109,13 +109,13 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
   <img src="docs/images/ios-messages.jpg" width="30%" alt="AirBridge iOS receiver screen subscribing to an ntfy topic">
 </p>
 
-**You don't need to install AirBridge when the iPhone is only a receiver**: install Bark from the App Store and paste its key into the Android app to receive SMS, verification codes and notifications, or use email / Desktop as the receiver. Install AirBridge iOS (requires iOS 16.0 or newer) only when you want **the iPhone as a sender**, **the built-in ntfy receiver**, or **a LAN transfer host**.
+**You don't need to install AirBridge when the iPhone is only a receiver**: install Bark from the App Store and paste its key into the Android app to receive SMS, verification codes and notifications, or use email / Desktop as the receiver. Install AirBridge iOS (requires iOS 15.0 or newer) only when you want **the iPhone as a sender**, **the built-in ntfy receiver**, or **a LAN transfer host**.
 
 - **Sender**: the same 9 push channels (Bark, ntfy, Desktop, Feishu, WeCom, DingTalk, Telegram, Email SMTP, custom Webhook), keyword / quiet hours / dedupe / source allow-block rules and forwarding log, with the same protocol as Android.
 - **Compose**: iOS does not let third-party apps read SMS, notifications or call history, so the iPhone sends via Compose, the “Send Message” Shortcut or the `airbridge://send` deep link, and still receives messages forwarded from Android.
 - **Receiver**: subscribe to an ntfy topic to receive messages and image attachments as local notifications, with one-tap verification-code copy; manage the signing expiry in-app with expiry reminders and a renewal assistant.
 - **File transfer and Quick Drop**: host a LAN transfer session on the iPhone (QR code / address / 6-digit pairing code) or join one as a client; scan the desktop Quick Drop QR code and files dropped on the computer are saved automatically to Files → AirBridge.
-- **Interface and updates**: particle stage (16 shapes, continuous morphing between pages, scroll depth, up to 120fps), swipe navigation and native Liquid Glass (system glass controls on iOS 26+, custom glass fallback on iOS 16–25); check for updates in Settings, download and verify the official unsigned IPA in-app, then share it to a signing tool or save it to Files.
+- **Interface and updates**: particle stage (16 shapes, continuous morphing between pages, scroll depth, up to 120fps), swipe navigation and native Liquid Glass (system glass controls on iOS 26+, flat interface on iOS 15–25); check for updates in Settings, download and verify the official unsigned IPA in-app, then share it to a signing tool or save it to Files.
 - **Installation**: the official [iOS page](https://airbridge.traesite.cn/ios-en.html) provides the unsigned IPA — sign and install it with a free Apple ID via SideStore / SideInstaller / AltStore / Sideloadly (valid for 7 days; refresh over the existing install to keep your data); you can also add the official SideStore source `https://airbridge.traesite.cn/ios/source.json` in a supported signing tool.
 
 ## Download & upgrade
@@ -124,7 +124,7 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
 - Android APK: current version **0.15.23**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
-- **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 16.0 or newer; no install is needed if the iPhone only receives.
+- **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 15.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
 > On 0.15.14 and earlier, [download the 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) in your phone browser and install it over the existing app.

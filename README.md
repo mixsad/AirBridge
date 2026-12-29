@@ -116,13 +116,13 @@
   <img src="docs/images/ios-messages.jpg" width="30%" alt="AirBridge iOS 接收端消息页：订阅 ntfy 主题">
 </p>
 
-**iPhone 只当接收端时不用安装 AirBridge**：在 App Store 装 Bark，把密钥填进安卓端就能收短信、验证码和通知；也可以把邮箱或电脑端作为接收端。需要 **iPhone 当发送端**、**内置 ntfy 接收端**或**局域网传输主机**时，再安装 AirBridge iOS（需要 iOS 16.0 及以上）。
+**iPhone 只当接收端时不用安装 AirBridge**：在 App Store 装 Bark，把密钥填进安卓端就能收短信、验证码和通知；也可以把邮箱或电脑端作为接收端。需要 **iPhone 当发送端**、**内置 ntfy 接收端**或**局域网传输主机**时，再安装 AirBridge iOS（需要 iOS 15.0 及以上）。
 
 - **发送端**：9 个推送通道（Bark、ntfy、电脑端、飞书、企业微信、钉钉、Telegram、邮箱 SMTP、自定义 Webhook）、关键词 / 免打扰 / 去重 / 来源黑白名单规则与发送日志，协议与安卓端一致。
 - **写一条消息**：iOS 不允许第三方 App 读取本机短信、通知和通话记录，所以 iPhone 端通过「写一条消息」、快捷指令「发送消息」或 `airbridge://send` 深链发送，也能照常接收安卓端转来的消息。
 - **接收端**：订阅 ntfy 主题实时接收消息与图片附件，弹成本地通知；识别到验证码可一键复制；在 App 里管理签名有效期，到期提醒与续签助手可帮助续签。
 - **传文件与快投**：iPhone 可以当局域网传输主机（出示二维码 / 地址 / 6 位配对码），也能作为客户端收发文件；支持扫码绑定电脑端「主力机快投」，电脑拖入的文件自动保存到「文件」→ AirBridge。
-- **界面与更新**：粒子舞台（16 种形态、页面间连续变形、滚动景深、高刷最高 120fps）、左右横滑切页与原生 Liquid Glass（iOS 26+ 使用系统原生玻璃控件，iOS 16–25 使用自绘玻璃回退）；设置里可检查更新、在 App 内下载并校验官方未签名 IPA，再分享给签名工具或保存到「文件」。
+- **界面与更新**：粒子舞台（16 种形态、页面间连续变形、滚动景深、高刷最高 120fps）、左右横滑切页与原生 Liquid Glass（iOS 26+ 使用系统原生玻璃控件，iOS 15–25 使用纯平面界面）；设置里可检查更新、在 App 内下载并校验官方未签名 IPA，再分享给签名工具或保存到「文件」。
 - **安装方式**：官网 [iOS 安装页](https://airbridge.traesite.cn/ios.html) 提供未签名 IPA，可用免费 Apple ID 配合 SideStore / SideInstaller / AltStore / Sideloadly 等工具签名安装（7 天有效期，到期前覆盖刷新即可，数据保留）；也可以在支持的签名工具里添加官方 SideStore 源 `https://airbridge.traesite.cn/ios/source.json`。
 
 ## 下载与升级
@@ -131,7 +131,7 @@
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
 - Android 安装包：当前 **0.15.23**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
-- **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 16.0 及以上；iPhone 只当接收端时不需要安装。
+- **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 15.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
 > 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.23 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.23/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
