@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.15.24] - 2026-12-29
+
+### 修复
+
+- 钉钉机器人通道识别增强：Webhook 地址只粘贴 `access_token` 值（如 `f938dc68…`）、`access_token=...`、缺少 `https://` 的钉钉地址或带说明文字的地址时，都会自动补全为 `https://oapi.dingtalk.com/robot/send?access_token=<token>`；不再报 `Expected URL scheme 'http' or 'https'...`。
+- 已有配置里保存了不完整地址也会在发送前自动补全；配置加签密钥时按地址是否已有查询参数正确拼接 `timestamp` 与 `sign`；无效地址给出明确中文提示。
+
+### 其他
+
+- 电脑端同步更新到 0.15.24，功能保持不变。
+- iOS 客户端同步修复钉钉 Webhook 识别（0.4.14）。
+
 ## [0.15.23] - 2026-12-28
 
 ### 新增

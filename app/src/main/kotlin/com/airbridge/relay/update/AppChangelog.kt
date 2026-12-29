@@ -12,6 +12,16 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.24",
+            date = "2026-12-29",
+            notes = """
+                ### 修复
+
+                - 钉钉机器人 Webhook 只粘贴 access_token 值（或 access_token=...、缺少 https:// 的钉钉地址）时，会自动补全完整 Webhook 地址并正常测试 / 发送；已有配置也会在发送前自动纠正。
+                - 配置加签密钥时正确拼接 timestamp 与 sign；无效地址会给出明确中文提示。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.23",
             date = "2026-12-28",
             notes = """
@@ -39,21 +49,6 @@ object AppChangelog {
                 - 粒子动画全程跟随屏幕刷新率，120Hz 屏幕按 120fps 渲染，静止时的呼吸与波动不再降到 30fps。
                 - 优化粒子绘制：缓存光晕画刷、预计算截面频率，切换页面和滚动时更跟手、更丝滑。
                 - 回到前台时重新确认最高刷新率显示模式，兼容更多高刷机型。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.21",
-            date = "2026-12-27",
-            notes = """
-                ### 新增
-
-                - 主导航支持左右全屏横滑切换页面，页面、底部导航和粒子随手指跟手移动；点击标签仍有过渡动画。
-                - 规则页直接显示已选应用名单，可展开查看全部；点开可按「全部 / 已选」切换、搜索应用名或包名并点按移除。
-
-                ### 修复
-
-                - Bark 通道粘贴 Bark 首页的示例命令、JSON 或「地址和密钥」时也能正确取出 Device Key。
-                - Bark 提示 failed to get device token 时，会说明怎么重新复制正确的密钥。
             """.trimIndent()
         )
     )
