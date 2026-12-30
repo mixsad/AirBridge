@@ -99,6 +99,14 @@ data class CallDetailOptions(
     val showForwarded: Boolean = true
 )
 
+/** 转发消息时是否在正文末尾附带发送设备的信息，方便主力机分辨是哪一台备用机。 */
+@Serializable
+data class DeviceTagOptions(
+    val enabled: Boolean = true,
+    val showSystem: Boolean = true,
+    val showApp: Boolean = false
+)
+
 @Serializable
 data class CallForwardConfig(
     val targetNumber: String = "",
@@ -137,6 +145,9 @@ class SettingsRepository(context: Context) {
         private set
 
     var callDetailOptions: CallDetailOptions = read(KEY_CALL_DETAIL_OPTIONS, CallDetailOptions())
+        private set
+
+    var deviceTag: DeviceTagOptions = read(KEY_DEVICE_TAG, DeviceTagOptions())
         private set
 
     var receiver: ReceiverConfig = read(KEY_RECEIVER, ReceiverConfig())
@@ -203,6 +214,10 @@ class SettingsRepository(context: Context) {
     var hideFromRecents: Boolean = prefs.getBoolean(KEY_HIDE_FROM_RECENTS, false)
         private set
 
+    /** 隐藏前台通知：开启后 Android 13+ 撤下前台服务的常驻通知，服务仍在后台运行。 */
+    var hideForegroundNotification: Boolean = prefs.getBoolean(KEY_HIDE_FGS_NOTIFICATION, false)
+        private set
+
     /** 后台引导里无法自动检测的步骤，用户从系统设置返回后手动确认；key 为「品牌:步骤序号」。 */
     var backgroundConfirmed: Set<String> =
         prefs.getStringSet(KEY_BACKGROUND_CONFIRMED, emptySet())?.toSet().orEmpty()
@@ -220,6 +235,13 @@ class SettingsRepository(context: Context) {
         if (hideFromRecents == enabled) return
         hideFromRecents = enabled
         prefs.edit().putBoolean(KEY_HIDE_FROM_RECENTS, enabled).apply()
+        bump()
+    }
+
+    fun setHideForegroundNotification(enabled: Boolean) {
+        if (hideForegroundNotification == enabled) return
+        hideForegroundNotification = enabled
+        prefs.edit().putBoolean(KEY_HIDE_FGS_NOTIFICATION, enabled).apply()
         bump()
     }
 
@@ -256,6 +278,11 @@ class SettingsRepository(context: Context) {
     fun updateCallDetailOptions(block: (CallDetailOptions) -> CallDetailOptions) {
         callDetailOptions = block(callDetailOptions)
         write(KEY_CALL_DETAIL_OPTIONS, callDetailOptions)
+    }
+
+    fun updateDeviceTag(block: (DeviceTagOptions) -> DeviceTagOptions) {
+        deviceTag = block(deviceTag)
+        write(KEY_DEVICE_TAG, deviceTag)
     }
 
     fun updateReceiver(block: (ReceiverConfig) -> ReceiverConfig) {
@@ -339,6 +366,7 @@ class SettingsRepository(context: Context) {
         const val KEY_RULES = "rules"
         const val KEY_CALL_FORWARD = "call_forward"
         const val KEY_CALL_DETAIL_OPTIONS = "call_detail_options"
+        const val KEY_DEVICE_TAG = "device_tag"
         const val KEY_RECEIVER = "receiver"
         const val KEY_RECEIVER_ROLE = "receiver_role"
         const val KEY_RECEIVER_PLATFORM = "receiver_platform"
@@ -353,6 +381,7 @@ class SettingsRepository(context: Context) {
         const val KEY_SWIPE_HINT_SHOWN = "swipe_hint_shown"
         const val KEY_LISTENING = "listening_enabled"
         const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
+        const val KEY_HIDE_FGS_NOTIFICATION = "hide_fgs_notification"
         const val KEY_BACKGROUND_CONFIRMED = "background_confirmed"
         const val MAX_RECENT_PACKAGES = 60
     }

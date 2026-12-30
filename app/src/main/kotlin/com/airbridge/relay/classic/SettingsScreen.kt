@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -130,6 +131,9 @@ fun SettingsScreen(
     val themeMode = remember(revision) { AppGraph.settings.themeMode }
     val language = remember(revision) { AppGraph.settings.language }
     val hideFromRecents = remember(revision) { AppGraph.settings.hideFromRecents }
+    val hideForeground = remember(revision) { AppGraph.settings.hideForegroundNotification }
+    val receiverRole = remember(revision) { AppGraph.settings.receiverRole }
+    val deviceTag = remember(revision) { AppGraph.settings.deviceTag }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -138,6 +142,7 @@ fun SettingsScreen(
     var showLanguage by rememberSaveable { mutableStateOf(false) }
     var showReset by rememberSaveable { mutableStateOf(false) }
     var showFaq by rememberSaveable { mutableStateOf(false) }
+    var showDeviceTag by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -147,6 +152,17 @@ fun SettingsScreen(
     var feedbackOk by remember { mutableStateOf(false) }
     var showTip by rememberSaveable { mutableStateOf(false) }
     val feedbackConfigured = remember { FeedbackSender.configured }
+
+    fun setHideForeground(value: Boolean) {
+        AppGraph.settings.setHideForegroundNotification(value)
+        if (!value) return
+        val hint = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            "在通知栏把 AirBridge 的常驻通知滑掉即可，之后不会再重新弹出"
+        } else {
+            "需要 Android 13 及以上才支持隐藏常驻通知"
+        }
+        Toast.makeText(context, AppLanguage.translate(hint), Toast.LENGTH_LONG).show()
+    }
 
     GlassScaffold { padding ->
         SubpageList("设置", onBack, padding) {
@@ -221,6 +237,73 @@ fun SettingsScreen(
                             AppGraph.settings.setHideFromRecents(it)
                             Recents.apply(context, it)
                         })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Hairline()
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("隐藏前台通知", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "开启后可在通知栏滑掉常驻通知，之后不会再弹出，服务仍在后台运行（Android 13 及以上）",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        GlassSwitch(checked = hideForeground, onCheckedChange = {
+                            setHideForeground(it)
+                        })
+                    }
+                }
+            }
+
+            item {
+                if (!receiverRole) {
+                    Spacer(Modifier.height(24.dp))
+                    SectionCaption("消息")
+                    Spacer(Modifier.height(8.dp))
+                    GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                        SurfaceRow(onClick = { showDeviceTag = true }) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(fillColor()),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Smartphone,
+                                    contentDescription = null,
+                                    tint = accentColor(),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("附带设备信息", style = MaterialTheme.typography.bodyLarge)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    "在转发消息末尾附上这台备用机的信息",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (deviceTag.enabled) "已开启" else "未开启",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = mutedTextColor()
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = mutedTextColor().copy(alpha = 0.6f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -749,6 +832,10 @@ fun SettingsScreen(
             },
             onDismiss = { showReset = false }
         )
+    }
+
+    if (showDeviceTag) {
+        com.airbridge.relay.ui.DeviceTagSheet(revision) { showDeviceTag = false }
     }
 }
 

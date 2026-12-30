@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
@@ -421,6 +422,7 @@ private fun detailTypeIcon(type: EventType): ImageVector = when (type) {
     EventType.SMS -> Icons.Rounded.Sms
     EventType.CALL -> Icons.Rounded.Call
     EventType.MISSED_CALL -> Icons.Rounded.CallEnd
+    EventType.TEXT -> Icons.AutoMirrored.Rounded.Send
     EventType.TEST -> Icons.Rounded.Bolt
     EventType.NOTIFICATION -> Icons.Rounded.Notifications
 }
@@ -429,6 +431,7 @@ private fun detailTypeLabel(type: EventType): String = when (type) {
     EventType.SMS -> "短信"
     EventType.CALL -> "来电"
     EventType.MISSED_CALL -> "未接来电"
+    EventType.TEXT -> "文字消息"
     EventType.TEST -> "测试通知"
     EventType.NOTIFICATION -> "通知"
 }

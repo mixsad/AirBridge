@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,6 +76,7 @@ import com.airbridge.relay.transfer.TransferLink
 import com.airbridge.relay.transfer.QuickLink
 import com.airbridge.relay.ui.QuickPanel
 import com.airbridge.relay.ui.QuickPairDialog
+import com.airbridge.relay.ui.QuickTextPanel
 import com.airbridge.relay.transfer.TransferProgress
 import com.airbridge.relay.transfer.TransferServer
 import com.airbridge.relay.transfer.UploadProgress
@@ -206,12 +208,13 @@ fun TransferScreen(
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
         ) {
             item { PageHeader("传输") }
 
             item("quick") { QuickPanel(::openScanner) }
+            item("text") { QuickTextPanel() }
             item {
                 Spacer(Modifier.height(20.dp))
                 when (val client = clientState) {

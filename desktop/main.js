@@ -66,7 +66,7 @@ let activeNotifications = new Set();
 let transfer = null;
 let quick = null;
 let updater = null;
-const ALLOWED_TYPES = new Set(['sms', 'notification', 'call', 'missed_call', 'test']);
+const ALLOWED_TYPES = new Set(['sms', 'notification', 'call', 'missed_call', 'text', 'test']);
 
 function defaultTransferDir() {
   return path.join(app.getPath('downloads'), 'AirBridge');

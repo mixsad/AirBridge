@@ -62,11 +62,13 @@ fun pickTime(context: Context, currentMinute: Int, onPicked: (Int) -> Unit) {
 }
 
 /** 通道测试和引导里共用的测试事件。 */
-fun testEvent(): RelayEvent = RelayEvent(
-    EventType.TEST,
-    "test",
-    "AirBridge 测试",
-    "如果你收到这条推送，说明通道可用。"
+fun testEvent(): RelayEvent = com.airbridge.relay.core.DeviceSignature.applyCurrent(
+    RelayEvent(
+        EventType.TEST,
+        "test",
+        "AirBridge 测试",
+        "如果你收到这条推送，说明通道可用。"
+    )
 )
 
 /** 配置教学里的一步：编号 + 说明 + 可点的链接。 */

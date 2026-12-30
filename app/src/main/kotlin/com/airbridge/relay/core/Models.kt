@@ -5,6 +5,7 @@ enum class EventType(val wire: String) {
     NOTIFICATION("notification"),
     CALL("call"),
     MISSED_CALL("missed_call"),
+    TEXT("text"),
     TEST("test");
 
     companion object {

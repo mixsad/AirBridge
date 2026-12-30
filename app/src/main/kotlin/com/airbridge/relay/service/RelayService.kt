@@ -27,6 +27,7 @@ import com.airbridge.relay.quick.QuickAction
 import com.airbridge.relay.quick.QuickControlCenter
 import com.airbridge.relay.receive.NtfyReceiver
 import com.airbridge.relay.update.UpdatePromptManager
+import com.airbridge.relay.util.ForegroundNotifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,7 @@ class RelayService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pendingCount = 0
+    private var foregroundReady = false
 
     // 锁屏期间发不出去的消息，亮屏后立刻补发，不等下一轮定时任务
     private val screenReceiver = object : BroadcastReceiver() {
@@ -75,22 +77,19 @@ class RelayService : Service() {
         scope.launch {
             AppDatabase.get(this@RelayService).messageDao().pendingCount().collect { count ->
                 pendingCount = count
-                getSystemService<NotificationManager>()
-                    ?.notify(NOTIFICATION_ID, buildNotification())
+                refreshNotification()
             }
         }
         scope.launch {
             // 接收端联机状态变化时刷新常驻通知上的文案
             NtfyReceiver.state.collect {
-                getSystemService<NotificationManager>()
-                    ?.notify(NOTIFICATION_ID, buildNotification())
+                refreshNotification()
             }
         }
         scope.launch {
-            // 暂停转发 / 切换接收等设置变化时，同步刷新通知上的文案与快捷按钮
+            // 暂停转发 / 切换接收 / 隐藏前台通知等设置变化时，同步刷新通知
             AppGraph.settings.revision.collect {
-                getSystemService<NotificationManager>()
-                    ?.notify(NOTIFICATION_ID, buildNotification())
+                refreshNotification()
             }
         }
         scope.launch {
@@ -106,7 +105,8 @@ class RelayService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForegroundCompat()
+        // 已经在前台时不再重复 startForeground，避免被滑掉的常驻通知又被重新弹出
+        if (!foregroundReady) startForegroundCompat()
         // 用户在设置里切换了模式，或者改了接收端配置，这里重新对齐
         applyMode()
         return START_STICKY
@@ -116,7 +116,7 @@ class RelayService : Service() {
         super.onTaskRemoved(rootIntent)
         if (!AppGraph.settings.listening || UpdatePromptManager.isCriticalBlocked(this)) return
         // 个别 ROM 在划掉任务时会顺带停掉服务；这里重新声明前台状态并把服务拉回来
-        runCatching { startForegroundCompat() }
+        if (!ForegroundNotifications.hidden()) runCatching { startForegroundCompat() }
         runCatching { start(applicationContext) }
     }
 
@@ -148,12 +148,20 @@ class RelayService : Service() {
     }
 
     private fun startForegroundCompat() {
+        val notification = buildNotification()
         ServiceCompat.startForeground(
             this,
             NOTIFICATION_ID,
-            buildNotification(),
+            notification,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         )
+        foregroundReady = true
+        ForegroundNotifications.afterStart(this, NOTIFICATION_ID)
+    }
+
+    /** 状态变化时刷新常驻通知；开启「隐藏前台通知」后不会重新弹出已滑掉的通知。 */
+    private fun refreshNotification() {
+        ForegroundNotifications.refresh(this, NOTIFICATION_ID, buildNotification())
     }
 
     private fun buildNotification(): Notification {

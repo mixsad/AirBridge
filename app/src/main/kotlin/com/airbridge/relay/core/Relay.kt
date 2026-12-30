@@ -13,14 +13,16 @@ object Relay {
         val app = context.applicationContext
         // 接收端不转发本机消息，否则两台手机互收会绕成环
         if (AppGraph.settings.receiverRole) return null
-        // 关闭监听后不再处理采集事件；手动测试推送仍放行
-        if (!AppGraph.settings.listening && event.type != EventType.TEST) return null
+        // 关闭监听后不再处理采集事件；手动测试推送与手动发送的文字仍放行
+        if (!AppGraph.settings.listening && event.type != EventType.TEST && event.type != EventType.TEXT) return null
         val rules = AppGraph.settings.rules
         val filtered = RuleEngine.evaluate(event, rules) ?: return null
-        if (filtered.type != EventType.TEST && Dedupe.isDuplicate(filtered, rules.dedupeSeconds)) return null
+        if (filtered.type != EventType.TEST && filtered.type != EventType.TEXT &&
+            Dedupe.isDuplicate(filtered, rules.dedupeSeconds)
+        ) return null
 
         return AppGraph.scope.launch {
-            MessageQueue.enqueue(app, filtered)
+            MessageQueue.enqueue(app, DeviceSignature.applyCurrent(filtered))
             FlushScheduler.backup(app)
             MessageQueue.flush(app)
         }

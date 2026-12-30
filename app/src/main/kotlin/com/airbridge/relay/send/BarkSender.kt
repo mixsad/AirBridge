@@ -2,6 +2,8 @@ package com.airbridge.relay.send
 
 import android.content.Context
 import android.util.Base64
+import com.airbridge.relay.core.AppGraph
+import com.airbridge.relay.core.DeviceSignature
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
@@ -132,14 +134,19 @@ class BarkSender : Sender {
             }.toString()
         }
 
+        // 设备信息行不参与「长内容」判定：附带设备信息后，普通消息仍能在通知栏显示全文
+        val signature = runCatching { DeviceSignature.currentTag(AppGraph.settings.deviceTag) }
+            .getOrNull()?.takeIf { body.endsWith("\n$it") }
+        val plainBody = if (signature != null) body.removeSuffix("\n$signature") else body
         // 长内容：通知里只放短预览，完整正文放进官网静态详情页的 URL 片段，点通知即可查看
-        val viewerUrl = if (NotificationViewer.isLongBody(body)) {
+        val viewerUrl = if (NotificationViewer.isLongBody(plainBody)) {
             NotificationViewer.buildUrl(event.copy(title = title, body = body))
         } else {
             null
         }
         val viewerContent = viewerUrl?.let { viewer ->
-            content(NotificationViewer.preview(body), viewer)
+            val preview = NotificationViewer.preview(plainBody)
+            content(if (signature != null) "$preview\n$signature" else preview, viewer)
         }
         val payload = if (viewerContent != null) {
             val candidate = encode(viewerContent)

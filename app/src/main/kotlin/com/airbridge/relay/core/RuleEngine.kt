@@ -11,13 +11,13 @@ object RuleEngine {
     /** 返回 null 表示这条事件不需要转发。 */
     fun evaluate(event: RelayEvent, rules: Rules, now: Long = System.currentTimeMillis()): RelayEvent? {
         if (rules.paused) return null
-        // 手动测试推送只验证通道，不受关键词、包名、免打扰规则影响
-        if (event.type == EventType.TEST) return event
+        // 手动测试推送与手动发送的文字是用户主动发出的，不受关键词、包名、免打扰规则影响
+        if (event.type == EventType.TEST || event.type == EventType.TEXT) return event
         when (event.type) {
             EventType.SMS -> if (!rules.smsEnabled) return null
             EventType.NOTIFICATION -> if (!rules.notificationEnabled) return null
             EventType.CALL, EventType.MISSED_CALL -> if (!rules.callEnabled) return null
-            EventType.TEST -> Unit
+            EventType.TEXT, EventType.TEST -> Unit
         }
 
         if (event.type == EventType.NOTIFICATION && !acceptPackage(event.source, rules)) return null

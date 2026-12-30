@@ -1,5 +1,6 @@
 package com.airbridge.relay.transfer
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -12,7 +13,9 @@ import androidx.core.content.ContextCompat
 import com.airbridge.relay.AirBridgeApp
 import com.airbridge.relay.MainActivity
 import com.airbridge.relay.R
+import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.i18n.AppLanguage
+import com.airbridge.relay.util.ForegroundNotifications
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -161,24 +164,58 @@ class QuickService : Service() {
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val pause = PendingIntent.getService(this, 791, Intent(this, QuickService::class.java).setAction("pause"), flags)
         val open = PendingIntent.getActivity(this, 792, Intent(this, MainActivity::class.java), flags)
-        val notification = NotificationCompat.Builder(this, AirBridgeApp.CHANNEL_STATUS)
-            .setSmallIcon(R.drawable.ic_stat_relay).setOngoing(true)
-            .setContentTitle("AirBridge · " + AppLanguage.translate("跨设备快投"))
-            .setContentText(QuickDrop.peer.value?.name)
-            .setContentIntent(open).addAction(0, AppLanguage.translate("暂停接收"), pause).build()
-        startForeground(43877, notification)
+        val notification = buildQuickNotification(open, pause, saved = null)
+        startForeground(QUICK_NOTIFICATION_ID, notification)
+        ForegroundNotifications.afterStart(this, QUICK_NOTIFICATION_ID)
         scope.launch { listen() }
         scope.launch {
             QuickDrop.latest.collect { files ->
                 val saved = files.firstOrNull() ?: return@collect
-                val updated = NotificationCompat.Builder(this@QuickService, AirBridgeApp.CHANNEL_STATUS)
-                    .setSmallIcon(R.drawable.ic_stat_relay).setOngoing(true).setOnlyAlertOnce(true)
-                    .setContentTitle(AppLanguage.translate("已接收") + " · " + saved.name)
-                    .setContentText(saved.path).setContentIntent(open)
-                    .addAction(0, AppLanguage.translate("暂停接收"), pause).build()
-                startForeground(43877, updated)
+                refreshQuickNotification(open, pause, saved)
             }
         }
+        scope.launch {
+            // 隐藏前台通知等设置变化时同步刷新
+            AppGraph.settings.revision.collect {
+                refreshQuickNotification(open, pause, QuickDrop.latest.value.firstOrNull())
+            }
+        }
+    }
+
+    private fun buildQuickNotification(
+        open: PendingIntent,
+        pause: PendingIntent,
+        saved: TransferStorage.Saved?
+    ): Notification {
+        val builder = NotificationCompat.Builder(this, AirBridgeApp.CHANNEL_STATUS)
+            .setSmallIcon(R.drawable.ic_stat_relay).setOngoing(true)
+            .setContentIntent(open)
+            .addAction(0, AppLanguage.translate("暂停接收"), pause)
+        if (saved == null) {
+            builder.setContentTitle("AirBridge · " + AppLanguage.translate("跨设备快投"))
+                .setContentText(QuickDrop.peer.value?.name)
+        } else {
+            builder.setOnlyAlertOnce(true)
+                .setContentTitle(AppLanguage.translate("已接收") + " · " + saved.name)
+                .setContentText(saved.path)
+        }
+        return builder.build()
+    }
+
+    private fun refreshQuickNotification(
+        open: PendingIntent,
+        pause: PendingIntent,
+        saved: TransferStorage.Saved?
+    ) {
+        ForegroundNotifications.refresh(
+            this,
+            QUICK_NOTIFICATION_ID,
+            buildQuickNotification(open, pause, saved)
+        )
+    }
+
+    private companion object {
+        const val QUICK_NOTIFICATION_ID = 43877
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

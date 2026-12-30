@@ -12,6 +12,17 @@ object AppChangelog {
     /** 按时间倒序，只展示最近三个版本；手机端保持简短，详细内容放 GitHub Release。 */
     val recent: List<ChangelogEntry> = listOf(
         ChangelogEntry(
+            version = "0.15.27",
+            date = "2026-12-30",
+            notes = """
+                ### 新增
+
+                - 传输页「发送文字」：输入文字后选一个已启用的通道，一键发到主力机或电脑，最多 1000 字。
+                - 消息附带设备信息：设置 → 消息 → 附带设备信息，转发消息末尾附上发送机型和系统版本，主力机一眼认出发消息的备用机；可分别开关机型、系统版本和 App 版本，带实时预览，默认开启。
+                - 隐藏前台通知（Android 13 及以上）：在通知栏滑掉常驻通知后不再弹出，服务和监听仍在后台运行。
+            """.trimIndent()
+        ),
+        ChangelogEntry(
             version = "0.15.26",
             date = "2026-12-30",
             notes = """
@@ -35,16 +46,6 @@ object AppChangelog {
                 ### 修复
 
                 - Android 12+ 从小组件或磁贴开启监听时通过透明中转页启动前台服务，避免后台启动被系统拦截。
-            """.trimIndent()
-        ),
-        ChangelogEntry(
-            version = "0.15.24",
-            date = "2026-12-29",
-            notes = """
-                ### 修复
-
-                - 钉钉机器人 Webhook 只粘贴 access_token 值（或 access_token=...、缺少 https:// 的钉钉地址）时，会自动补全完整 Webhook 地址并正常测试 / 发送；已有配置也会在发送前自动纠正。
-                - 配置加签密钥时正确拼接 timestamp 与 sign；无效地址会给出明确中文提示。
             """.trimIndent()
         )
     )

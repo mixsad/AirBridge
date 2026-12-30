@@ -311,6 +311,7 @@ object NtfyReceiver {
             "sms" in lowered -> EventType.SMS
             "missed_call" in lowered -> EventType.MISSED_CALL
             "call" in lowered -> EventType.CALL
+            "text" in lowered -> EventType.TEXT
             "test" in lowered -> EventType.TEST
             // 外部直接往这个主题发消息时，没有类型标签，按普通通知展示
             else -> EventType.NOTIFICATION
@@ -321,6 +322,7 @@ object NtfyReceiver {
         EventType.SMS -> "短信"
         EventType.CALL -> "来电"
         EventType.MISSED_CALL -> "未接来电"
+        EventType.TEXT -> "文字消息"
         EventType.TEST -> "AirBridge 测试"
         EventType.NOTIFICATION -> "通知"
     }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
@@ -775,6 +776,7 @@ private fun typeIcon(type: EventType): ImageVector = when (type) {
     EventType.SMS -> Icons.Rounded.Sms
     EventType.CALL -> Icons.Rounded.Call
     EventType.MISSED_CALL -> Icons.Rounded.CallEnd
+    EventType.TEXT -> Icons.AutoMirrored.Rounded.Send
     EventType.TEST -> Icons.Rounded.Bolt
     EventType.NOTIFICATION -> Icons.Rounded.Notifications
 }

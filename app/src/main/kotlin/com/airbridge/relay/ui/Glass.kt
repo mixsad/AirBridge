@@ -249,6 +249,7 @@ fun GlassTextField(
     modifier: Modifier = Modifier,
     hint: String = "",
     singleLine: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
     secret: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default
 ) {
@@ -279,6 +280,7 @@ fun GlassTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
+            maxLines = if (singleLine) 1 else maxLines,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(accent),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,

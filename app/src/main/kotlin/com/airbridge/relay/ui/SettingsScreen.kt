@@ -121,6 +121,9 @@ fun SettingsScreen(
     val themeMode = remember(revision) { AppGraph.settings.themeMode }
     val language = remember(revision) { AppGraph.settings.language }
     val hideFromRecents = remember(revision) { AppGraph.settings.hideFromRecents }
+    val hideForeground = remember(revision) { AppGraph.settings.hideForegroundNotification }
+    val receiverRole = remember(revision) { AppGraph.settings.receiverRole }
+    val deviceTag = remember(revision) { AppGraph.settings.deviceTag }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -129,6 +132,7 @@ fun SettingsScreen(
     var showLanguage by rememberSaveable { mutableStateOf(false) }
     var showReset by rememberSaveable { mutableStateOf(false) }
     var showFaq by rememberSaveable { mutableStateOf(false) }
+    var showDeviceTag by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -139,6 +143,17 @@ fun SettingsScreen(
     var panel by rememberSaveable { mutableStateOf("") }
     var showTip by rememberSaveable { mutableStateOf(false) }
     val feedbackConfigured = remember { FeedbackSender.configured }
+
+    fun setHideForeground(value: Boolean) {
+        AppGraph.settings.setHideForegroundNotification(value)
+        if (!value) return
+        val hint = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            "在通知栏把 AirBridge 的常驻通知滑掉即可，之后不会再重新弹出"
+        } else {
+            "需要 Android 13 及以上才支持隐藏常驻通知"
+        }
+        Toast.makeText(context, AppLanguage.translate(hint), Toast.LENGTH_LONG).show()
+    }
 
     Box(Modifier.fillMaxSize()) {
         SignalList(
@@ -167,6 +182,32 @@ fun SettingsScreen(
                         Recents.apply(context, it)
                     }
                 }
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).rowPress {
+                    setHideForeground(!hideForeground)
+                }, verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.NotificationsOff, null, modifier = Modifier.size(21.dp), tint = mutedTextColor())
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("隐藏前台通知", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "开启后可在通知栏滑掉常驻通知，之后不会再弹出，服务仍在后台运行（Android 13 及以上）",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedTextColor()
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    GlassSwitch(hideForeground) { setHideForeground(it) }
+                }
+            }
+            if (!receiverRole) item {
+                Spacer(Modifier.height(25.dp))
+                SectionCaption("消息")
+                Spacer(Modifier.height(8.dp))
+                ActionLine(
+                    Icons.Outlined.Smartphone,
+                    "附带设备信息",
+                    if (deviceTag.enabled) "已开启" else "未开启"
+                ) { showDeviceTag = true }
             }
             item {
                 Spacer(Modifier.height(25.dp))
@@ -582,6 +623,10 @@ fun SettingsScreen(
             },
             onDismiss = { showReset = false }
         )
+    }
+
+    if (showDeviceTag) {
+        DeviceTagSheet(revision) { showDeviceTag = false }
     }
 }
 
