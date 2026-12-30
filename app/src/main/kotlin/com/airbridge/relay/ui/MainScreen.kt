@@ -73,10 +73,10 @@ fun MainScreen(
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val onboardingDone = remember(revision) { AppGraph.settings.onboardingDone }
 
-    // 状态提前声明：从设置里重走引导时，回来要清掉之前的二级页
+    // 重走引导只进入临时路由，保留已完成的首次引导标记。
     var subpage by rememberSaveable { mutableStateOf("") }
 
-    val guide = if (!onboardingDone) rememberGuideNavigation() else null
+    val guide = if (!onboardingDone || subpage == "guide") rememberGuideNavigation() else null
     val context = LocalContext.current
     val receiverMode = remember(revision) { AppGraph.settings.receiverRole }
     val pages = rememberSaveableStateHolder()
@@ -114,7 +114,7 @@ fun MainScreen(
         }
     }
     fun goBack() {
-        subpage = ""
+        subpage = if (subpage == "guide") "settings" else ""
         pendingRelease = null
     }
     BackHandler(enabled = onboardingDone && subpage.isNotEmpty(), onBack = ::goBack)
@@ -135,7 +135,7 @@ fun MainScreen(
             modifier = Modifier.padding(inset).consumeWindowInsets(inset),
             header = {
                 when {
-                    guide != null -> GuideHeader(guide)
+                    guide != null -> GuideHeader(guide, if (onboardingDone) ::goBack else null)
                     subpage.isNotEmpty() -> SubpageHeader(if (subpage == "forward") "呼叫转移" else "设置", ::goBack)
                     else -> AppHeader(if (receiverMode) "接收端" else "发送端") { subpage = "settings" }
                 }
@@ -147,7 +147,11 @@ fun MainScreen(
             }
         ) {
             if (guide != null) {
-                GuideScreen(guide, onFinish = { AppGraph.settings.setOnboardingDone(true) })
+                GuideScreen(guide, onFinish = {
+                    subpage = ""
+                    pager.open(Tab.HOME)
+                    AppGraph.settings.setOnboardingDone(true)
+                })
             } else {
                 Box(Modifier.fillMaxSize()) {
                     AnimatedContent(
@@ -161,7 +165,8 @@ fun MainScreen(
                         label = "subpage"
                     ) { page ->
                         when (page) {
-                            "settings" -> SettingsScreen(revision, onMinimalModeChange, initialRelease = pendingRelease)
+                            "settings" -> SettingsScreen(revision, onMinimalModeChange,
+                                onReplayGuide = { subpage = "guide" }, initialRelease = pendingRelease)
                             "forward" -> CallForwardScreen(revision)
                             else -> TabPages(pager, pages) { current ->
                                 when (current) {

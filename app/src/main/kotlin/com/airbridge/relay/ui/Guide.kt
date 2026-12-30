@@ -38,7 +38,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.NorthEast
@@ -421,15 +420,19 @@ private fun ReceiverIntroStep() {
 }
 
 @Composable
-internal fun GuideHeader(nav: GuideNavigation) {
+internal fun GuideHeader(nav: GuideNavigation, onExit: (() -> Unit)?) {
     val index = if (nav.intro.value) 1 else nav.step.value.ordinal
     val total = if (nav.intro.value || nav.role.value == DeviceRole.RECEIVER) 2 else SetupStep.entries.size
     val language = AppLanguage.current
     Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (index == 0) Wordmark() else {
-            Box(Modifier.size(44.dp).pressFade(onClick = nav::back), contentAlignment = Alignment.CenterStart) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "上一步", modifier = Modifier.size(23.dp))
+        if (index == 0) {
+            if (onExit != null) {
+                NavigationBackButton(onExit)
+                Spacer(Modifier.width(8.dp))
             }
+            Wordmark()
+        } else {
+            NavigationBackButton(nav::back, "上一步")
             Text("0${index+1}   /   0$total", style = MaterialTheme.typography.labelMedium, color = mutedTextColor())
         }
         Spacer(Modifier.weight(1f))

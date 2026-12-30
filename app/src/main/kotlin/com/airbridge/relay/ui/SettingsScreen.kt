@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -112,6 +111,7 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     revision: Long,
     onMinimalModeChange: (Boolean) -> Unit,
+    onReplayGuide: () -> Unit,
     initialRelease: ReleaseInfo? = null
 ) {
     val context = LocalContext.current
@@ -174,7 +174,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 ActionLine(Icons.Outlined.HelpOutline, "常见问题解答") { showFaq = true }
                 ActionLine(Icons.Outlined.Refresh, "重走引导",
-                    if (AppGraph.settings.receiverRole) "接收端" else "发送端") { AppGraph.settings.setOnboardingDone(false) }
+                    if (AppGraph.settings.receiverRole) "接收端" else "发送端") { onReplayGuide() }
                 ActionLine(Icons.Outlined.RestartAlt, "恢复出厂设置") { showReset = true }
                 Spacer(Modifier.height(22.dp))
             }
@@ -597,42 +597,12 @@ private fun ResetSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         shape = SheetShape,
         dragHandle = { SheetHandle() }
     ) {
-        Column(
-            signalSheetModifier()
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp)
+        SettingsSheetBody(
+            title = "恢复出厂设置",
+            subtitle = "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",
+            onBack = onDismiss,
+            modifier = signalSheetModifier()
         ) {
-            Row(
-                Modifier.revealOnEnter(0),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(SystemRed.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        tint = SystemRed,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("恢复出厂设置", style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
             Spacer(Modifier.height(16.dp))
             Column(
                 Modifier
@@ -682,33 +652,6 @@ private fun ResetPoint(text: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-internal fun SubpageHeader(title: String, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .revealOnEnter(0),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .pressFade { onBack() },
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "返回",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -863,46 +806,12 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
         shape = SheetShape,
         dragHandle = { SheetHandle() }
     ) {
-        Column(
-            signalSheetModifier()
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp)
+        SettingsSheetBody(
+            title = release.name,
+            subtitle = subtitle,
+            onBack = onDismiss,
+            modifier = signalSheetModifier()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.revealOnEnter(0)
-            ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(accentColor().copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = accentColor(),
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        release.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
 
             Spacer(Modifier.height(16.dp))
             Hairline()

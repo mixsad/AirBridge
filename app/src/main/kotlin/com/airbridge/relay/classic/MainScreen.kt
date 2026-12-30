@@ -112,7 +112,7 @@ fun MainScreen(
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val onboardingDone = remember(revision) { AppGraph.settings.onboardingDone }
 
-    // 状态提前声明：从设置里重走引导时，回来要清掉之前的二级页
+    // 重走引导只进入临时路由，保留已完成的首次引导标记。
     var subpage by rememberSaveable { mutableStateOf("") }
 
     if (!onboardingDone) {
@@ -162,7 +162,11 @@ fun MainScreen(
         }
     }
 
-    BackHandler(enabled = subpage.isNotEmpty()) { subpage = "" }
+    fun goBack() {
+        subpage = if (subpage == "guide") "settings" else ""
+        pendingRelease = null
+    }
+    BackHandler(enabled = subpage.isNotEmpty(), onBack = ::goBack)
 
     // 首次进入主界面时，在右侧边缘播放一次横滑光效提示，只播一次
     var swipeHint by remember { mutableStateOf(false) }
@@ -193,13 +197,15 @@ fun MainScreen(
                 "settings" -> SettingsScreen(
                     onMinimalModeChange = onMinimalModeChange,
                     revision = revision,
-                    onBack = {
-                        subpage = ""
-                        pendingRelease = null
-                    },
+                    onBack = ::goBack,
+                    onReplayGuide = { subpage = "guide" },
                     initialRelease = pendingRelease
                 )
-                "forward" -> CallForwardScreen(revision, onBack = { subpage = "" })
+                "guide" -> GuideScreen(onExit = ::goBack, onFinish = {
+                    subpage = ""
+                    pager.open(Tab.HOME)
+                })
+                "forward" -> GlassScaffold { padding -> CallForwardScreen(revision, padding, ::goBack) }
                 else -> GlassScaffold(bottomBar = { TabBar(pager, tabs) }) { padding ->
                     TabPages(pager, pages, Modifier.padding(padding)) { current ->
                         when (current) {

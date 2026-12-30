@@ -1,5 +1,6 @@
 package com.airbridge.relay.classic
 
+import com.airbridge.relay.ui.NavigationBackButton
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,7 +39,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -181,7 +181,7 @@ fun rememberSetupState(snapshot: Perms.Snapshot, revision: Long): SetupState =
 /* ---------- 引导页 ---------- */
 
 @Composable
-fun GuideScreen(onFinish: () -> Unit) {
+fun GuideScreen(onExit: (() -> Unit)? = null, onFinish: () -> Unit) {
     val context = LocalContext.current
     val revision = AppGraph.settings.revision.collectAsStateWithLifecycle().value
     val resumeTick = rememberResumeTick()
@@ -285,6 +285,15 @@ fun GuideScreen(onFinish: () -> Unit) {
         if (nextIndex < steps.size) step = steps[nextIndex] else onFinish()
     }
 
+    fun previous() {
+        when {
+            receiverIntro -> receiverIntro = false
+            steps.indexOf(step) > 0 -> step = steps[steps.indexOf(step) - 1]
+            else -> onExit?.invoke()
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = receiverIntro || index > 0, onBack = ::previous)
+
     GlassScaffold { padding ->
         Column(
             Modifier
@@ -299,14 +308,8 @@ fun GuideScreen(onFinish: () -> Unit) {
                 title = if (receiverIntro) "接收端准备" else step.title,
                 language = language,
                 onLanguage = { showLanguage = true },
-                onBack = {
-                    if (receiverIntro) {
-                        receiverIntro = false
-                        return@GuideHeader
-                    }
-                    val current = steps.indexOf(step)
-                    if (current > 0) step = steps[current - 1]
-                }
+                canExit = onExit != null,
+                onBack = ::previous
             )
 
             if (receiverIntro) {
@@ -491,27 +494,14 @@ private fun GuideHeader(
     title: String,
     language: String,
     onLanguage: () -> Unit,
+    canExit: Boolean,
     onBack: () -> Unit
 ) {
     Column(Modifier.padding(top = 8.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (index > 0) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(fillColor())
-                        .bounceClick(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "上一步",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
+            if (index > 0 || canExit) {
+                NavigationBackButton(onBack, if (index > 0) "上一步" else "返回")
+                Spacer(Modifier.width(8.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(

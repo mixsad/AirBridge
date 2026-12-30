@@ -1,5 +1,7 @@
 package com.airbridge.relay.classic
 
+import com.airbridge.relay.ui.SubpageHeader
+import com.airbridge.relay.ui.SettingsSheetBody
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -35,7 +37,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BugReport
@@ -118,6 +119,7 @@ import java.util.Locale
 fun SettingsScreen(
     revision: Long,
     onMinimalModeChange: (Boolean) -> Unit,
+    onReplayGuide: () -> Unit,
     onBack: () -> Unit,
     initialRelease: ReleaseInfo? = null
 ) {
@@ -147,15 +149,7 @@ fun SettingsScreen(
     val feedbackConfigured = remember { FeedbackSender.configured }
 
     GlassScaffold { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding(),
-            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 32.dp)
-        ) {
-            item { SettingsHeader(onBack) }
-
+        SubpageList("设置", onBack, padding) {
             item {
                 Spacer(Modifier.height(22.dp))
                 SectionCaption("外观")
@@ -309,7 +303,7 @@ fun SettingsScreen(
                 SectionCaption("引导与重置")
                 Spacer(Modifier.height(8.dp))
                 GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
-                    SurfaceRow(onClick = { AppGraph.settings.setOnboardingDone(false) }) {
+                    SurfaceRow(onClick = { onReplayGuide() }) {
                         Box(
                             Modifier
                                 .size(34.dp)
@@ -769,42 +763,11 @@ private fun ResetSheet(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp)
+        SettingsSheetBody(
+            title = "恢复出厂设置",
+            subtitle = "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",
+            onBack = onDismiss
         ) {
-            Row(
-                Modifier.revealOnEnter(0),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(SystemRed.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        tint = SystemRed,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("恢复出厂设置", style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        "用于排查异常；清除后应用会退出，重新打开即进入首次引导。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
             Spacer(Modifier.height(16.dp))
             Column(
                 Modifier
@@ -895,29 +858,21 @@ private fun QuickControlRow(icon: ImageVector, title: String, detail: String, on
 }
 
 @Composable
-private fun SettingsHeader(onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .revealOnEnter(0),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .pressFade { onBack() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "返回",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-            )
+internal fun SubpageList(
+    title: String,
+    onBack: () -> Unit,
+    padding: PaddingValues,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Box(Modifier.padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 4.dp)) {
+            SubpageHeader(title, onBack)
         }
-        Spacer(Modifier.width(4.dp))
-        Text("设置", style = MaterialTheme.typography.headlineMedium)
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 32.dp),
+            content = content
+        )
     }
 }
 
@@ -1120,45 +1075,11 @@ private fun ReleaseSheet(release: ReleaseInfo, onDismiss: () -> Unit) {
         shape = SheetShape,
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp)
+        SettingsSheetBody(
+            title = release.name,
+            subtitle = subtitle,
+            onBack = onDismiss
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.revealOnEnter(0)
-            ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(accentColor().copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = accentColor(),
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        release.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
 
             Spacer(Modifier.height(16.dp))
             Hairline()
