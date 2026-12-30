@@ -137,7 +137,7 @@
 - **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 15.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
-> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.27 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-debug.apk) 并直接覆盖安装，无需卸载旧版。
+> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.27 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-v0.15.27.apk) 并直接覆盖安装，无需卸载旧版。
 > 0.15.15 及以后版本可在「设置 → 版本 → 检查更新」直接升级。
 
 0.15.15+ 的应用内更新流程：读取 GitHub 最新 Release → 点「下载并安装」→ 从官网直接下载 APK → 校验签名 → 拉起系统安装器（首次需要允许「安装未知应用」）。
@@ -147,10 +147,10 @@
 
 ### 1. 装到安卓手机
 
-[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-debug.apk)，也可以用以下命令自行构建。
+[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-v0.15.27.apk)，也可以用以下命令自行构建。
 
 ```bash
-bash scripts/build.sh        # 产物：dist/AirBridge-debug.apk
+bash scripts/build.sh        # 产物：dist/AirBridge-v<版本>.apk
 ```
 
 安装前需要在手机上允许「安装未知来源应用」。

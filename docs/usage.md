@@ -42,7 +42,7 @@
 
 ## 安装
 
-1. 构建：`bash scripts/build.sh`，产物在 `dist/AirBridge-debug.apk`。
+1. 构建：`bash scripts/build.sh`，产物在 `dist/AirBridge-v<版本>.apk`。
 2. 把 APK 传到安卓机（数据线、微信文件传输助手、网盘都行）。
 3. 点开安装，系统会提示来源未知，按下面放行：
    - 小米：设置 → 应用设置 → 应用管理 → 右上角 ⋯ → 其他设置 → 安装未知应用

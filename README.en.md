@@ -130,7 +130,7 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 - **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 15.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
-> On 0.15.14 and earlier, [download the 0.15.27 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-debug.apk) in your phone browser and install it over the existing app.
+> On 0.15.14 and earlier, [download the 0.15.27 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-v0.15.27.apk) in your phone browser and install it over the existing app.
 > On 0.15.15 and later, use Settings → Version → Check for updates.
 
 In-app update on 0.15.15+: fetch the latest GitHub Release → tap “Download and install” → the APK is downloaded from the official site → signature verified → system installer opens (the first time you'll be asked to allow “install unknown apps”).
@@ -140,10 +140,10 @@ The desktop app checks for updates under Settings → Version & updates, verifie
 
 ### 1. Install on the Android phone
 
-[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-debug.apk) or build it with the commands below.
+[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.27/AirBridge-v0.15.27.apk) or build it with the commands below.
 
 ```bash
-bash scripts/build.sh        # output: dist/AirBridge-debug.apk
+bash scripts/build.sh        # output: dist/AirBridge-v<version>.apk
 ```
 
 Allow “Install unknown apps” on the phone before installing.
