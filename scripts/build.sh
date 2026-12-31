@@ -8,7 +8,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/env.sh"
 
 cd "$ROOT"
-./gradlew assembleDebug "$@"
+# Kotlin 会把 BuildConfig.VERSION_NAME / VERSION_CODE 常量内联进调用方字节码；
+# 只改版本号时增量编译和 Gradle 构建缓存可能复用旧字面量，导致界面/更新检查显示旧版本。
+# 因此这里清理构建产物并跳过构建缓存，确保版本号重新内联。
+./gradlew clean assembleDebug --no-build-cache "$@"
 
 VERSION="$(sed -n 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
 OUT="dist/AirBridge-v${VERSION}.apk"
