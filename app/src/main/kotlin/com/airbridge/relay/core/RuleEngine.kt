@@ -14,24 +14,47 @@ object RuleEngine {
         // 手动测试推送与手动发送的文字是用户主动发出的，不受关键词、包名、免打扰规则影响
         if (event.type == EventType.TEST || event.type == EventType.TEXT) return event
         when (event.type) {
-            EventType.SMS -> if (!rules.smsEnabled) return null
-            EventType.NOTIFICATION -> if (!rules.notificationEnabled) return null
+            EventType.SMS -> {
+                if (!rules.smsEnabled) return null
+                if (!acceptSms(event, rules)) return null
+            }
+            EventType.NOTIFICATION -> {
+                if (!rules.notificationEnabled) return null
+                if (!acceptPackage(event.source, rules)) return null
+                if (!acceptNotificationKeywords(event, rules)) return null
+            }
             EventType.CALL, EventType.MISSED_CALL -> if (!rules.callEnabled) return null
             EventType.TEXT, EventType.TEST -> Unit
         }
-
-        if (event.type == EventType.NOTIFICATION && !acceptPackage(event.source, rules)) return null
-
-        val text = "${event.title}\n${event.body}"
-        if (rules.keywordExclude.any { it.isNotBlank() && text.contains(it, ignoreCase = true) }) return null
-        val include = rules.keywordInclude.filter { it.isNotBlank() }
-        if (include.isNotEmpty() && include.none { text.contains(it, ignoreCase = true) }) return null
 
         if (rules.quietHoursEnabled && rules.onlyUrgentInQuietHours &&
             inQuietHours(now, rules) && !isUrgent(event)
         ) return null
 
         return event
+    }
+
+    /** 短信关键词只作用于短信，不会影响应用通知和来电。 */
+    private fun acceptSms(event: RelayEvent, rules: Rules): Boolean {
+        val text = "${event.title}\n${event.body}"
+        if (rules.smsKeywordExclude.any { it.isNotBlank() && text.contains(it, ignoreCase = true) }) return false
+        val include = rules.smsKeywordInclude.filter { it.isNotBlank() }
+        val matchesInclude = include.any { text.contains(it, ignoreCase = true) }
+        return if (rules.smsOnlyVerification) {
+            // 验证码短信直接放行；开启后仍允许用关键词补充银行、快递等关键短信
+            event.code != null || matchesInclude
+        } else {
+            include.isEmpty() || matchesInclude
+        }
+    }
+
+    /** 应用通知默认只按 App 名单过滤，关键词过滤需要单独开启。 */
+    private fun acceptNotificationKeywords(event: RelayEvent, rules: Rules): Boolean {
+        if (!rules.notificationKeywordEnabled) return true
+        val text = "${event.title}\n${event.body}"
+        if (rules.notificationKeywordExclude.any { it.isNotBlank() && text.contains(it, ignoreCase = true) }) return false
+        val include = rules.notificationKeywordInclude.filter { it.isNotBlank() }
+        return include.isEmpty() || include.any { text.contains(it, ignoreCase = true) }
     }
 
     private fun acceptPackage(pkg: String, rules: Rules): Boolean =

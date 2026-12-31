@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
@@ -68,8 +70,10 @@ fun RulesScreen(revision: Long) {
     val recentPackages = remember(revision) { AppGraph.settings.recentPackages }
 
     // 只跟随各自保存过的值，避免改其它规则时把还没保存的输入冲掉
-    var includeText by rememberSaveable(rules.keywordInclude) { mutableStateOf(rules.keywordInclude.joinToString(", ")) }
-    var excludeText by rememberSaveable(rules.keywordExclude) { mutableStateOf(rules.keywordExclude.joinToString(", ")) }
+    var smsIncludeText by rememberSaveable(rules.smsKeywordInclude) { mutableStateOf(rules.smsKeywordInclude.joinToString(", ")) }
+    var smsExcludeText by rememberSaveable(rules.smsKeywordExclude) { mutableStateOf(rules.smsKeywordExclude.joinToString(", ")) }
+    var notifyIncludeText by rememberSaveable(rules.notificationKeywordInclude) { mutableStateOf(rules.notificationKeywordInclude.joinToString(", ")) }
+    var notifyExcludeText by rememberSaveable(rules.notificationKeywordExclude) { mutableStateOf(rules.notificationKeywordExclude.joinToString(", ")) }
     var dedupeText by rememberSaveable(rules.dedupeSeconds) { mutableStateOf(rules.dedupeSeconds.toString()) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val whitelist = rules.notificationMode == Rules.MODE_WHITELIST
@@ -124,19 +128,39 @@ fun RulesScreen(revision: Long) {
             onOpen = { openPicker(true) }
         )
 
-        item("keywords") {
-            Spacer(Modifier.height(20.dp))
-            CaptionWithAction(title = "关键词", action = "保存") {
+        item("sms-filter") {
+            Spacer(Modifier.height(24.dp))
+            CaptionWithAction(title = "短信过滤", action = "保存") {
                 android.widget.Toast.makeText(context, AppLanguage.translate("已保存"), android.widget.Toast.LENGTH_SHORT).show()
                 update {
                     it.copy(
-                        keywordInclude = includeText.splitToKeywords(),
-                        keywordExclude = excludeText.splitToKeywords()
+                        smsKeywordInclude = smsIncludeText.splitToKeywords(),
+                        smsKeywordExclude = smsExcludeText.splitToKeywords()
                     )
                 }
             }
             Spacer(Modifier.height(8.dp))
             GlassCard {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Sms, null, modifier = Modifier.size(21.dp), tint = mutedTextColor())
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("只转发验证码短信", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "开启后只保留识别出验证码的短信，可在下方补充其它放行关键词",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedTextColor()
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    GlassSwitch(rules.smsOnlyVerification) { on ->
+                        update { it.copy(smsOnlyVerification = on) }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     "多个词用逗号分隔，留空表示不过滤。",
                     style = MaterialTheme.typography.bodySmall,
@@ -144,18 +168,83 @@ fun RulesScreen(revision: Long) {
                 )
                 Spacer(Modifier.height(12.dp))
                 GlassTextField(
-                    value = includeText,
-                    onValueChange = { includeText = it },
-                    label = "只转发包含这些词的消息",
+                    value = smsIncludeText,
+                    onValueChange = { smsIncludeText = it },
+                    label = if (rules.smsOnlyVerification) "额外放行包含这些词的短信（可选）" else "只转发包含这些词的短信",
                     singleLine = false
                 )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField(
-                    value = excludeText,
-                    onValueChange = { excludeText = it },
-                    label = "不转发包含这些词的消息",
+                    value = smsExcludeText,
+                    onValueChange = { smsExcludeText = it },
+                    label = "不转发包含这些词的短信",
                     singleLine = false
                 )
+                Spacer(Modifier.height(4.dp))
+            }
+        }
+
+        item("notification-filter") {
+            Spacer(Modifier.height(24.dp))
+            CaptionWithAction(title = "应用通知过滤", action = "保存") {
+                android.widget.Toast.makeText(context, AppLanguage.translate("已保存"), android.widget.Toast.LENGTH_SHORT).show()
+                update {
+                    it.copy(
+                        notificationKeywordInclude = notifyIncludeText.splitToKeywords(),
+                        notificationKeywordExclude = notifyExcludeText.splitToKeywords()
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            GlassCard {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Notifications, null, modifier = Modifier.size(21.dp), tint = mutedTextColor())
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("按关键词过滤应用通知", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (rules.notificationKeywordEnabled) {
+                                "开启后只对应用通知生效，可在下方填写关键词"
+                            } else {
+                                "默认关闭，只按上方 App 名单转发，不受短信关键词影响"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedTextColor()
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    GlassSwitch(rules.notificationKeywordEnabled) { on ->
+                        update { it.copy(notificationKeywordEnabled = on) }
+                    }
+                }
+                AnimatedVisibility(rules.notificationKeywordEnabled) {
+                    Column {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "多个词用逗号分隔，留空表示不过滤。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        GlassTextField(
+                            value = notifyIncludeText,
+                            onValueChange = { notifyIncludeText = it },
+                            label = "只转发包含这些词的应用通知",
+                            singleLine = false
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        GlassTextField(
+                            value = notifyExcludeText,
+                            onValueChange = { notifyExcludeText = it },
+                            label = "不转发包含这些词的应用通知",
+                            singleLine = false
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
             }
         }
 

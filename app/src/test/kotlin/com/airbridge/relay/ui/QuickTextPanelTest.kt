@@ -39,7 +39,9 @@ class QuickTextPanelTest {
             quietHoursEnabled = true,
             quietStartMinute = 0,
             quietEndMinute = 23 * 60 + 59,
-            keywordExclude = listOf("你好")
+            smsKeywordExclude = listOf("你好"),
+            notificationKeywordEnabled = true,
+            notificationKeywordExclude = listOf("你好")
         )
         assertNotNull(RuleEngine.evaluate(event, strict))
     }

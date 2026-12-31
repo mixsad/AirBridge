@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -37,8 +38,15 @@ data class Rules(
     /** MODE_BLACKLIST：转发除名单外的全部通知；MODE_WHITELIST：只转发名单内的通知 */
     val notificationMode: String = MODE_BLACKLIST,
     val notificationPackages: Set<String> = DEFAULT_PACKAGES,
-    val keywordInclude: List<String> = emptyList(),
-    val keywordExclude: List<String> = emptyList(),
+    // 旧版的全局关键词只用于短信；沿用原来的存储键，升级后自动归为短信过滤，应用通知不再被误过滤。
+    @SerialName("keywordInclude") val smsKeywordInclude: List<String> = emptyList(),
+    @SerialName("keywordExclude") val smsKeywordExclude: List<String> = emptyList(),
+    /** 只转发识别出验证码的短信；开启后仍可用 smsKeywordInclude 额外放行其它短信。 */
+    val smsOnlyVerification: Boolean = false,
+    /** 应用通知默认只按 App 名单过滤，开启后才应用通知关键词。 */
+    val notificationKeywordEnabled: Boolean = false,
+    val notificationKeywordInclude: List<String> = emptyList(),
+    val notificationKeywordExclude: List<String> = emptyList(),
     val quietHoursEnabled: Boolean = false,
     val quietStartMinute: Int = 23 * 60,
     val quietEndMinute: Int = 7 * 60,
