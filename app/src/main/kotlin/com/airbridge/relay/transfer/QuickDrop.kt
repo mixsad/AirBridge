@@ -24,6 +24,9 @@ import java.io.IOException
 
 private val emptyPost = ByteArray(0).toRequestBody()
 
+// 电脑不在线 / 局域网不可用时按退避重试，避免每几秒反复建连接和搜索局域网耗电。
+private val QUICK_RETRY_MILLIS = longArrayOf(1_500L, 3_000L, 6_000L, 12_000L, 30_000L, 60_000L)
+
 internal object QuickDrop {
     private lateinit var app: AirBridgeApp
     private val prefs get() = app.getSharedPreferences("quick_device", Context.MODE_PRIVATE)
@@ -229,14 +232,18 @@ class QuickService : Service() {
 
     private suspend fun listen() {
         var failures = 0
+        var noNetworkAttempts = 0
         while (currentCoroutineContext().isActive && QuickDrop.enabled.value) {
             val link = QuickDrop.peer.value ?: break
             val network = LanNetwork.localNetwork()
             if (network == null) {
                 QuickDrop.online.value = false
-                delay(5000)
+                // 不在局域网（例如只用移动数据）时不要每 5 秒轮询一次
+                delay(if (noNetworkAttempts == 0) 15_000L else 45_000L)
+                noNetworkAttempts++
                 continue
             }
+            noNetworkAttempts = 0
             try {
                 val connection = client?.takeIf { it.network == network && it.link == link }
                     ?: QuickConnection(link, network).also { client?.close(); client = it }
@@ -263,8 +270,8 @@ class QuickService : Service() {
                 client?.close()
                 client = null
                 failures++
-                if (failures == 1 || failures % 4 == 0) link.discover(network)?.let(QuickDrop::updateAddress)
-                delay(if (failures < 4) 1700 else 9000)
+                if (failures == 1 || failures % 6 == 0) link.discover(network)?.let(QuickDrop::updateAddress)
+                delay(QUICK_RETRY_MILLIS[(failures - 1).coerceAtMost(QUICK_RETRY_MILLIS.lastIndex)])
             }
         }
     }

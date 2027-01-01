@@ -1,7 +1,10 @@
 package com.airbridge.relay.ui
 
+import android.content.Context
 import android.graphics.Paint
 import android.os.Build
+import android.os.PowerManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.MotionDurationScale
 import androidx.lifecycle.Lifecycle
@@ -221,24 +224,44 @@ internal fun SignalField(form: SignalForm, touch: SignalTouch, modifier: Modifie
     }
     // 光晕只跟尺寸和明暗有关，缓存起来避免每帧新建渐变画刷。
     val halo = remember { HaloBrushCache() }
+    val context = LocalContext.current
+    val powerManager = remember(context) {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+    }
+    val currentForm = rememberUpdatedState(form)
     LaunchedEffect(lifecycle, touch) {
         val duration = coroutineContext[MotionDurationScale]
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var previous = 0L
+            var lastForm = form
+            var activeUntil = 0L
             while (true) {
                 withFrameNanos { frame ->
                     val speed = duration?.scaleFactor ?: 1f
                     if (scale.floatValue != speed) scale.floatValue = speed
+                    // 粒子是缓慢流动的氛围背景，没必要跟随 120Hz 满帧重算 1 万多个点：
+                    // 交互、转场和形态切换时最多 60fps，静止后降到 30fps；省电模式始终 30fps。
+                    val interacting = abs(touch.pitch) > .001f || touch.recession > .01f
+                    if (currentForm.value != lastForm) {
+                        lastForm = currentForm.value
+                        activeUntil = maxOf(activeUntil, frame + 900_000_000L)
+                    }
+                    if (interacting) activeUntil = frame + 400_000_000L
+                    val powerSave = runCatching { powerManager?.isPowerSaveMode == true }.getOrDefault(false)
+                    val idle = frame > activeUntil
+                    val minInterval = if (powerSave || idle) 32_000_000L else 13_000_000L
+                    if (previous != 0L && frame - previous < minInterval) return@withFrameNanos
                     // 快速甩动时优先保护文字对比度，回到顶部后柔和恢复清晰度。
                     val wanted = touch.recession
                     val current = depth.floatValue
-                    val dt = ((frame - previous) * 1e-9f).coerceIn(0f, .06f)
+                    val dt = if (previous == 0L) 0f else ((frame - previous) * 1e-9f).coerceIn(0f, .06f)
                     previous = frame
                     val rate = if (wanted > current) 34f else 17f
-                    val next = if (speed == 0f || abs(wanted - current) < .001f) wanted else
+                    val next = if (speed == 0f || dt == 0f || abs(wanted - current) < .001f) wanted else
                         (current + (wanted - current) * (1f - exp(-rate * dt))).coerceAtLeast(wanted - .16f)
                     if (next != current) depth.floatValue = next
-                    // 每帧都在刷新，跟随屏幕最高刷新率（120Hz 屏即 120fps）；仅尊重系统「移除动画」。
+                    // 仅尊重系统「移除动画」；其余时间按上面的帧预算更新画布时钟。
                     if (speed > 0f) clock.longValue = frame
                 }
             }

@@ -1,13 +1,10 @@
 package com.airbridge.relay.ui
 
 import com.airbridge.relay.ParticleBlue
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -55,7 +52,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,6 +84,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 @Composable fun pageColor(): Color = MaterialTheme.colorScheme.background
@@ -386,6 +388,23 @@ fun GlassChip(
     }
 }
 
+/** 低帧率呼吸相位：呼吸状态点按 24fps 重绘即可，避免无限动画把整屏一直拉满帧。 */
+@Composable
+private fun rememberPulsePhase(periodMillis: Long, fps: Int = 24): State<Float> {
+    val phase = remember { mutableFloatStateOf(0f) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, periodMillis, fps) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val interval = (1000L / fps.coerceAtLeast(1)).coerceAtLeast(16L)
+            while (true) {
+                phase.floatValue = (SystemClock.uptimeMillis() % periodMillis).toFloat() / periodMillis
+                delay(interval)
+            }
+        }
+    }
+    return phase
+}
+
 /** 会呼吸的状态点。只有 pulsing 时才创建动画，列表中大量静态圆点不会空转。 */
 @Composable
 fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
@@ -393,24 +412,15 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
         Box(Modifier.size(size).clip(CircleShape).background(color))
         return
     }
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val scaleState = transition.animateFloat(
-        1f, 2f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "scale"
-    )
-    val alphaState = transition.animateFloat(
-        0.4f, 0f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "alpha"
-    )
+    val phase = rememberPulsePhase(1800L)
 
     Canvas(Modifier.size(size)) {
         val radius = this.size.minDimension / 2f
-        // 在绘制阶段读取动画值，避免每帧重组
+        val p = FastOutSlowInEasing.transform(phase.value)
+        // 在绘制阶段读取相位值，避免每帧重组
         drawCircle(
-            color = color.copy(alpha = alphaState.value),
-            radius = radius * scaleState.value,
+            color = color.copy(alpha = .4f * (1f - p)),
+            radius = radius * (1f + p),
             center = center
         )
         drawCircle(color = color, radius = radius, center = center)

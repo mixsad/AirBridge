@@ -31,6 +31,7 @@ import com.airbridge.relay.update.UpdatePromptManager
 import com.airbridge.relay.util.ForegroundNotifications
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -46,6 +47,7 @@ class RelayService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pendingCount = 0
     private var foregroundReady = false
+    private var pendingRetry: Job? = null
 
     // 锁屏期间发不出去的消息，亮屏后立刻补发，不等下一轮定时任务
     private val screenReceiver = object : BroadcastReceiver() {
@@ -79,6 +81,21 @@ class RelayService : Service() {
             AppDatabase.get(this@RelayService).messageDao().pendingCount().collect { count ->
                 pendingCount = count
                 refreshNotification()
+                if (count <= 0) {
+                    pendingRetry?.cancel()
+                    pendingRetry = null
+                } else if (pendingRetry?.isActive != true) {
+                    // 没有积压时完全不轮询；只有确实有发不出去的消息时才按退避补发
+                    AppGraph.scope.launch { MessageQueue.flush(applicationContext) }
+                    pendingRetry = scope.launch {
+                        var wait = 30_000L
+                        while (isActive) {
+                            delay(wait)
+                            MessageQueue.flush(applicationContext)
+                            wait = (wait * 2).coerceAtMost(5 * 60_000L)
+                        }
+                    }
+                }
             }
         }
         scope.launch {
@@ -92,12 +109,6 @@ class RelayService : Service() {
             AppGraph.settings.revision.collect {
                 refreshNotification()
                 if (!AppGraph.settings.receiverRole) ReplyControl.apply(this@RelayService)
-            }
-        }
-        scope.launch {
-            while (isActive) {
-                delay(FLUSH_INTERVAL_MILLIS)
-                MessageQueue.flush(this@RelayService)
             }
         }
     }
@@ -221,7 +232,6 @@ class RelayService : Service() {
 
     companion object {
         private const val NOTIFICATION_ID = 1001
-        private const val FLUSH_INTERVAL_MILLIS = 60_000L
 
         private val _running = MutableStateFlow(false)
 

@@ -115,49 +115,19 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 让高刷屏按最高刷新率显示这个窗口。
+     * 不把窗口锁死在最高刷新率，由系统按内容与触摸动态调节。
      *
-     * 部分 ROM 会把没有主动声明高刷的 App 限制在 60Hz，导致信标、转场和滚动发涩；
-     * 这里在同分辨率下选刷新率最高的显示模式，省电模式下仍尊重系统限制。
+     * 之前强制选择最高刷新率会让 LTPO 屏幕在静止时也长期停在 120Hz，
+     * 叠加粒子动画持续绘制会造成发热、耗电和掉帧。这里只在 Android 15+
+     * 允许「触摸时临时升到屏幕上限」，保留滑动顺滑，静止时交还给系统降频。
      */
     private fun applyHighRefreshRate() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         try {
             if (getSystemService(PowerManager::class.java)?.isPowerSaveMode == true) return
-            @Suppress("DEPRECATION")
-            val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                display
-            } else {
-                windowManager.defaultDisplay
-            } ?: return
-            val currentMode = currentDisplay.mode ?: return
-            val modes = currentDisplay.supportedModes ?: return
-            // 只比较同分辨率的模式，避免为了刷新率切分辨率造成布局变化或闪烁
-            val sameResolution = modes.filter {
-                it.physicalWidth == currentMode.physicalWidth &&
-                    it.physicalHeight == currentMode.physicalHeight
-            }
-            val best = (sameResolution.ifEmpty { modes.toList() })
-                .maxByOrNull { it.refreshRate } ?: return
-            if (best.refreshRate <= currentMode.refreshRate) return
-            val attrs = window.attributes
-            var changed = false
-            if (attrs.preferredDisplayModeId != best.modeId) {
-                attrs.preferredDisplayModeId = best.modeId
-                changed = true
-            }
-            // 旧 ROM 只认 preferredRefreshRate，一并写上让系统优先留在最高刷新率
-            if (attrs.preferredRefreshRate != best.refreshRate) {
-                attrs.preferredRefreshRate = best.refreshRate
-                changed = true
-            }
-            if (changed) window.attributes = attrs
-            // Android 15+：触摸时允许系统把刷新率拉到屏幕上限
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                window.setFrameRateBoostOnTouchEnabled(true)
-            }
+            window.setFrameRateBoostOnTouchEnabled(true)
         } catch (_: Exception) {
-            // 个别 ROM 的 Display 接口行为不一致，失败时保持系统默认刷新率
+            // 个别 ROM 的接口行为不一致，失败时保持系统默认刷新率策略
         }
     }
 }

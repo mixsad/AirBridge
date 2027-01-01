@@ -1,14 +1,11 @@
 package com.airbridge.relay.classic
 
 import com.airbridge.relay.ParticleBlue
+import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -58,7 +55,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,6 +82,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -116,15 +118,30 @@ fun mutedTextColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
 
 /* ---------- 背景 ---------- */
 
+/**
+ * 低帧率氛围相位：配置变更/呼吸类装饰不需要跟随屏幕满帧刷新。
+ * 默认 20fps 足够顺滑，静止时不会让 GPU 与主线程一直满负荷工作。
+ */
+@Composable
+internal fun rememberAmbientPhase(periodMillis: Long, fps: Int = 20): State<Float> {
+    val phase = remember { mutableFloatStateOf(0f) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, periodMillis, fps) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val interval = (1000L / fps.coerceAtLeast(1)).coerceAtLeast(16L)
+            while (true) {
+                phase.floatValue = (SystemClock.uptimeMillis() % periodMillis).toFloat() / periodMillis
+                delay(interval)
+            }
+        }
+    }
+    return phase
+}
+
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier) {
     val amount = themeAmount()
-    val phaseState = rememberInfiniteTransition(label = "liquidBg").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(26000, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "liquidPhase"
-    )
+    val phase = rememberAmbientPhase(26_000L, fps = 12)
     Box(
         modifier
             .fillMaxSize()
@@ -132,7 +149,7 @@ fun GlassBackground(modifier: Modifier = Modifier) {
     ) {
         // 缓慢流动的柔和氛围光：低饱和的冷灰蓝、暖白和雾青，只做玻璃底色的明暗层次，不出现鲜艳色块
         Canvas(Modifier.fillMaxSize()) {
-            val p = phaseState.value * 2f * PI.toFloat()
+            val p = FastOutSlowInEasing.transform(phase.value) * 2f * PI.toFloat()
             val w = size.width
             val h = size.height
 
@@ -628,24 +645,15 @@ fun StatusDot(color: Color, pulsing: Boolean = false, size: Dp = 8.dp) {
         Box(Modifier.size(size).clip(CircleShape).background(color))
         return
     }
-    val transition = rememberInfiniteTransition(label = "pulse")
-    val scaleState = transition.animateFloat(
-        1f, 2f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "scale"
-    )
-    val alphaState = transition.animateFloat(
-        0.4f, 0f,
-        infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Restart),
-        label = "alpha"
-    )
+    val phase = rememberAmbientPhase(1800L, fps = 24)
 
     Canvas(Modifier.size(size)) {
         val radius = this.size.minDimension / 2f
-        // 在绘制阶段读取动画值，避免每帧重组
+        val p = FastOutSlowInEasing.transform(phase.value)
+        // 在绘制阶段读取相位值，按 24fps 重绘，避免无限动画把整屏拖到满帧
         drawCircle(
-            color = color.copy(alpha = alphaState.value),
-            radius = radius * scaleState.value,
+            color = color.copy(alpha = .4f * (1f - p)),
+            radius = radius * (1f + p),
             center = center
         )
         drawCircle(color = color, radius = radius, center = center)

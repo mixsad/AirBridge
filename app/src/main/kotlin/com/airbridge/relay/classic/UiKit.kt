@@ -2,11 +2,6 @@ package com.airbridge.relay.classic
 
 import com.airbridge.relay.ParticleBlue
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -67,15 +62,9 @@ fun SignalBeacon(
     size: Dp = 64.dp
 ) {
     val phaseState: androidx.compose.runtime.State<Float> = if (active) {
-        val transition = rememberInfiniteTransition(label = "beacon")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
-            label = "phase"
-        )
+        rememberAmbientPhase(2400L, fps = 24)
     } else {
-        remember { androidx.compose.runtime.mutableStateOf(0f) }
+        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     }
 
     val rings = 3
