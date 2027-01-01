@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -119,6 +120,8 @@ fun ReceiverScreen(
     var saveNoticeOk by remember { mutableStateOf(true) }
     var connectRequestId by remember { mutableIntStateOf(0) }
     var bannerMessage by remember { mutableStateOf<ReceivedEntity?>(null) }
+    var showBackgroundGuide by remember { mutableStateOf(false) }
+    var guideRefreshTick by remember { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
 
     // 点通知打开 App 时直达对应消息；列表还没加载出来就直接按 id 查库
@@ -138,9 +141,18 @@ fun ReceiverScreen(
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
     }
-    val notificationQuiet = remember(resumeTick, permissionTick) {
-        val status = Perms.snapshot(context)
-        !status.notificationsEnabled || !status.inboxChannelHigh || !status.notificationsAlerting
+    val backgroundStatus = remember(resumeTick, revision, permissionTick + guideRefreshTick) {
+        Perms.snapshot(context)
+    }
+    val notificationQuiet = remember(backgroundStatus) {
+        !backgroundStatus.notificationsEnabled || !backgroundStatus.inboxChannelHigh ||
+            !backgroundStatus.notificationsAlerting
+    }
+    val backgroundReady = remember(backgroundStatus, revision) {
+        backgroundGuideComplete(backgroundStatus, AppGraph.settings.backgroundConfirmed)
+    }
+    val backgroundProgress = remember(backgroundStatus, revision) {
+        backgroundGuideProgress(backgroundStatus, AppGraph.settings.backgroundConfirmed)
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -342,6 +354,26 @@ fun ReceiverScreen(
                 }
             }
 
+            if (config.enabled && !backgroundReady) {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "后台保活未放行，锁屏后可能收不到推送。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SystemOrange,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "去设置",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .bounceClick { showBackgroundGuide = true }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
             if (lastReceivedAt > 0) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -415,6 +447,16 @@ fun ReceiverScreen(
                         }
                     )
                 }
+        }
+
+        item {
+            Spacer(Modifier.height(14.dp))
+            val (bgDone, bgTotal) = backgroundProgress
+            GlassCard(padding = PaddingValues(horizontal = 16.dp, vertical = 2.dp)) {
+                ActionLine(Icons.Outlined.Shield, "后台保活与放行", "$bgDone / $bgTotal") {
+                    showBackgroundGuide = true
+                }
+            }
         }
 
         item {
@@ -546,6 +588,13 @@ fun ReceiverScreen(
 
     if (showGuide) {
         ReceiverGuideSheet { showGuide = false }
+    }
+
+    if (showBackgroundGuide) {
+        BackgroundGuideSheet(
+            onDismiss = { showBackgroundGuide = false },
+            onPermissionChanged = { guideRefreshTick++ }
+        )
     }
 
     detail?.let { item ->
