@@ -2,9 +2,13 @@ package com.airbridge.relay.send
 
 import android.content.Context
 import android.util.Base64
+import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.reply.ReplyProtocol
+import com.airbridge.relay.reply.ReplyStore
+import com.airbridge.relay.reply.ReplyTarget
 import com.airbridge.relay.util.ImageStore
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -35,7 +39,8 @@ class NtfySender : Sender {
             "https://docs.ntfy.sh/"
         ),
         GuideStep("想一个别人猜不到的主题名，填到「Topic」，比如 my-airbridge-7x9k2。"),
-        GuideStep("服务器地址留空会自动使用官方 https://ntfy.sh；自己搭的话在「服务器地址」填你的地址。")
+        GuideStep("服务器地址留空会自动使用官方 https://ntfy.sh；自己搭的话在「服务器地址」填你的地址。"),
+        GuideStep("接收端也是 AirBridge 时，可在「设置 → 消息 → 远程回复」开启后，直接回复已转发的短信或应用通知（仅支持通知带快捷回复的会话）。")
     )
 
     override fun tip() = "主题名相当于密码，别用常见词，否则别人订阅同一个主题就能收到你的短信。"
@@ -45,6 +50,7 @@ class NtfySender : Sender {
         val topic = config.params["topic"].orEmpty()
         val token = config.params["token"].orEmpty()
         val urgent = event.code != null || event.type == EventType.CALL || event.type == EventType.MISSED_CALL
+        val replyTag = wantsReply(event)
 
         // 带图片/动图时走 ntfy 附件上传，保留原始字节（GIF 仍能播放）
         val image = event.liveImage()
@@ -66,6 +72,7 @@ class NtfySender : Sender {
                             add(event.type.wire)
                             add("framed_picture")
                             if (urgent) add("rotating_light")
+                            if (replyTag) add(ReplyProtocol.TAG_REPLYABLE)
                         }.joinToString(",")
                     )
                     if (token.isNotBlank()) put("Authorization", "Bearer $token")
@@ -76,22 +83,48 @@ class NtfySender : Sender {
                     image.mime.ifBlank { "application/octet-stream" },
                     headers
                 )
-                if (uploaded.ok) return SendResult.Ok
+                if (uploaded.ok) {
+                    rememberReply(context, event, uploaded.body, replyTag)
+                    return SendResult.Ok
+                }
                 // 自建服务器关闭附件功能时退回纯文本，至少文字还能送达
-                return postTextMessage(server, topic, token, event, withImageMarker(event.body, true), urgent)
+                return postTextMessage(context, server, topic, token, event, withImageMarker(event.body, true), urgent, replyTag)
             }
         }
 
-        return postTextMessage(server, topic, token, event, event.body.ifBlank { "（无正文）" }, urgent)
+        return postTextMessage(context, server, topic, token, event, event.body.ifBlank { "（无正文）" }, urgent, replyTag)
+    }
+
+    private fun wantsReply(event: RelayEvent): Boolean =
+        AppGraph.settings.remoteReplyEnabled && event.replyable &&
+            (event.type == EventType.SMS || event.type == EventType.NOTIFICATION)
+
+    private fun rememberReply(context: Context, event: RelayEvent, responseBody: String, enabled: Boolean) {
+        if (!enabled) return
+        val id = ReplyProtocol.messageId(responseBody) ?: return
+        ReplyStore.remember(
+            context.applicationContext,
+            ReplyTarget(
+                messageId = id,
+                type = event.type.wire,
+                source = event.source,
+                title = event.title,
+                body = event.body.take(200),
+                notificationKey = event.notificationKey,
+                createdAt = System.currentTimeMillis()
+            )
+        )
     }
 
     private suspend fun postTextMessage(
+        context: Context,
         server: String,
         topic: String,
         token: String,
         event: RelayEvent,
         body: String,
-        urgent: Boolean
+        urgent: Boolean,
+        replyTag: Boolean
     ): SendResult {
         // 用 JSON 发布接口：中文标题放进请求体会被字节编码，
         // 避免 OkHttp 拒绝非 ASCII 请求头（之前中文标题会在构建请求时直接抛异常崩溃）。
@@ -107,12 +140,17 @@ class NtfySender : Sender {
                 add(JsonPrimitive("airbridge"))
                 add(JsonPrimitive(event.type.wire))
                 if (urgent) add(JsonPrimitive("rotating_light"))
+                if (replyTag) add(JsonPrimitive(ReplyProtocol.TAG_REPLYABLE))
             })
         }
 
         val headers = if (token.isNotBlank()) mapOf("Authorization" to "Bearer $token") else emptyMap()
         val result = Http.postJson(server, payload.toString(), headers)
-        return if (result.ok) SendResult.Ok else SendResult.Err(result.describe())
+        if (result.ok) {
+            rememberReply(context, event, result.body, replyTag)
+            return SendResult.Ok
+        }
+        return SendResult.Err(result.describe())
     }
 
     /** ntfy 的标题/正文放在请求头里，非 ASCII 需要用 RFC 2047 编码。 */

@@ -77,7 +77,7 @@ class SmsReceiver : BroadcastReceiver() {
         val timestamp = messages.maxOf { it.timestampMillis }
         val code = VerificationCode.extract(body)
         val title = if (code != null) "验证码 $code · $sender" else "短信 · $sender"
-        return RelayEvent(EventType.SMS, sender, title, body, code, slot, timestamp)
+        return RelayEvent(EventType.SMS, sender, title, body, code, slot, timestamp, replyable = true)
     }
 
     private companion object {

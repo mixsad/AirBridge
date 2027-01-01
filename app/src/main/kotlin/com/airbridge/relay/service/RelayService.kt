@@ -26,6 +26,7 @@ import com.airbridge.relay.i18n.AppLanguage
 import com.airbridge.relay.quick.QuickAction
 import com.airbridge.relay.quick.QuickControlCenter
 import com.airbridge.relay.receive.NtfyReceiver
+import com.airbridge.relay.reply.ReplyControl
 import com.airbridge.relay.update.UpdatePromptManager
 import com.airbridge.relay.util.ForegroundNotifications
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +91,7 @@ class RelayService : Service() {
             // 暂停转发 / 切换接收 / 隐藏前台通知等设置变化时，同步刷新通知
             AppGraph.settings.revision.collect {
                 refreshNotification()
+                if (!AppGraph.settings.receiverRole) ReplyControl.apply(this@RelayService)
             }
         }
         scope.launch {
@@ -125,6 +127,7 @@ class RelayService : Service() {
         runCatching { unregisterReceiver(screenReceiver) }
         CallCollector.stop(this)
         NtfyReceiver.stop()
+        ReplyControl.stop()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         scope.cancel()
         super.onDestroy()
@@ -144,6 +147,7 @@ class RelayService : Service() {
         } else {
             NtfyReceiver.stop()
             CallCollector.start(this)
+            ReplyControl.apply(this)
         }
     }
 

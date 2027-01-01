@@ -33,7 +33,9 @@ data class MessageEntity(
     @ColumnInfo(defaultValue = "0") val imageWidth: Int = 0,
     @ColumnInfo(defaultValue = "0") val imageHeight: Int = 0,
     @ColumnInfo(defaultValue = "0") val imageAnimated: Boolean = false,
-    val imageName: String? = null
+    val imageName: String? = null,
+    val notificationKey: String? = null,
+    @ColumnInfo(defaultValue = "0") val replyable: Boolean = false
 ) {
     companion object {
         const val STATUS_PENDING = "PENDING"
@@ -55,7 +57,9 @@ fun RelayEvent.toEntity(): MessageEntity = MessageEntity(
     imageWidth = image?.width ?: 0,
     imageHeight = image?.height ?: 0,
     imageAnimated = image?.animated == true,
-    imageName = image?.name
+    imageName = image?.name,
+    notificationKey = notificationKey,
+    replyable = replyable
 )
 
 fun MessageEntity.toEvent(): RelayEvent = RelayEvent(
@@ -75,5 +79,7 @@ fun MessageEntity.toEvent(): RelayEvent = RelayEvent(
             animated = imageAnimated,
             name = imageName ?: "image"
         )
-    }
+    },
+    notificationKey = notificationKey,
+    replyable = replyable
 )

@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [MessageEntity::class, ReceivedEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -51,6 +51,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4：远程回复需要保存原通知 key、是否可回复，以及接收端消息对应的发送端消息 id。 */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `notificationKey` TEXT")
+                db.execSQL("ALTER TABLE `messages` ADD COLUMN `replyable` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `received` ADD COLUMN `replyId` TEXT")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -60,7 +69,7 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "airbridge.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
                 .also { instance = it }
         }

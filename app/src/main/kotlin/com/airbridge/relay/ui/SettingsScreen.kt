@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -124,6 +125,7 @@ fun SettingsScreen(
     val hideForeground = remember(revision) { AppGraph.settings.hideForegroundNotification }
     val receiverRole = remember(revision) { AppGraph.settings.receiverRole }
     val deviceTag = remember(revision) { AppGraph.settings.deviceTag }
+    val remoteReply = remember(revision) { AppGraph.settings.remoteReplyEnabled }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -133,6 +135,7 @@ fun SettingsScreen(
     var showReset by rememberSaveable { mutableStateOf(false) }
     var showFaq by rememberSaveable { mutableStateOf(false) }
     var showDeviceTag by rememberSaveable { mutableStateOf(false) }
+    var showRemoteReply by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -208,6 +211,11 @@ fun SettingsScreen(
                     "附带设备信息",
                     if (deviceTag.enabled) "已开启" else "未开启"
                 ) { showDeviceTag = true }
+                ActionLine(
+                    Icons.AutoMirrored.Outlined.Reply,
+                    "远程回复",
+                    if (remoteReply) "已开启" else "未开启"
+                ) { showRemoteReply = true }
             }
             item {
                 Spacer(Modifier.height(25.dp))
@@ -627,6 +635,9 @@ fun SettingsScreen(
 
     if (showDeviceTag) {
         DeviceTagSheet(revision) { showDeviceTag = false }
+    }
+    if (showRemoteReply) {
+        RemoteReplySheet(revision) { showRemoteReply = false }
     }
 }
 

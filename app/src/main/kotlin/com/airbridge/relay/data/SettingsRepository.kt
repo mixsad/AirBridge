@@ -226,6 +226,10 @@ class SettingsRepository(context: Context) {
     var hideForegroundNotification: Boolean = prefs.getBoolean(KEY_HIDE_FGS_NOTIFICATION, false)
         private set
 
+    /** 远程回复：允许同一 ntfy 主题配对的 AirBridge 接收端直接回复已转发的短信 / 通知。 */
+    var remoteReplyEnabled: Boolean = prefs.getBoolean(KEY_REMOTE_REPLY_ENABLED, false)
+        private set
+
     /** 后台引导里无法自动检测的步骤，用户从系统设置返回后手动确认；key 为「品牌:步骤序号」。 */
     var backgroundConfirmed: Set<String> =
         prefs.getStringSet(KEY_BACKGROUND_CONFIRMED, emptySet())?.toSet().orEmpty()
@@ -250,6 +254,13 @@ class SettingsRepository(context: Context) {
         if (hideForegroundNotification == enabled) return
         hideForegroundNotification = enabled
         prefs.edit().putBoolean(KEY_HIDE_FGS_NOTIFICATION, enabled).apply()
+        bump()
+    }
+
+    fun setRemoteReplyEnabled(enabled: Boolean) {
+        if (remoteReplyEnabled == enabled) return
+        remoteReplyEnabled = enabled
+        prefs.edit().putBoolean(KEY_REMOTE_REPLY_ENABLED, enabled).apply()
         bump()
     }
 
@@ -390,6 +401,7 @@ class SettingsRepository(context: Context) {
         const val KEY_LISTENING = "listening_enabled"
         const val KEY_HIDE_FROM_RECENTS = "hide_from_recents"
         const val KEY_HIDE_FGS_NOTIFICATION = "hide_fgs_notification"
+        const val KEY_REMOTE_REPLY_ENABLED = "remote_reply_enabled"
         const val KEY_BACKGROUND_CONFIRMED = "background_confirmed"
         const val MAX_RECENT_PACKAGES = 60
     }

@@ -25,5 +25,7 @@ data class ReceivedEntity(
     @ColumnInfo(defaultValue = "0") val imageWidth: Int = 0,
     @ColumnInfo(defaultValue = "0") val imageHeight: Int = 0,
     @ColumnInfo(defaultValue = "0") val imageAnimated: Boolean = false,
-    val imageName: String? = null
+    val imageName: String? = null,
+    /** 发送端 ntfy 消息 id；非空表示这条消息可以通过发送端快捷回复。 */
+    val replyId: String? = null
 )

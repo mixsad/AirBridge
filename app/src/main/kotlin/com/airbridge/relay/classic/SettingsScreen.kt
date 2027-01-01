@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -134,6 +135,7 @@ fun SettingsScreen(
     val hideForeground = remember(revision) { AppGraph.settings.hideForegroundNotification }
     val receiverRole = remember(revision) { AppGraph.settings.receiverRole }
     val deviceTag = remember(revision) { AppGraph.settings.deviceTag }
+    val remoteReply = remember(revision) { AppGraph.settings.remoteReplyEnabled }
 
     var checking by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -143,6 +145,7 @@ fun SettingsScreen(
     var showReset by rememberSaveable { mutableStateOf(false) }
     var showFaq by rememberSaveable { mutableStateOf(false) }
     var showDeviceTag by rememberSaveable { mutableStateOf(false) }
+    var showRemoteReply by rememberSaveable { mutableStateOf(false) }
 
     var feedbackKind by rememberSaveable { mutableStateOf(FeedbackSender.KIND_FEATURE) }
     var feedbackText by rememberSaveable { mutableStateOf("") }
@@ -293,6 +296,46 @@ fun SettingsScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (deviceTag.enabled) "已开启" else "未开启",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = mutedTextColor()
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = mutedTextColor().copy(alpha = 0.6f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Hairline(start = 46.dp)
+                        SurfaceRow(onClick = { showRemoteReply = true }) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(fillColor()),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.Reply,
+                                    contentDescription = null,
+                                    tint = accentColor(),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("远程回复", style = MaterialTheme.typography.bodyLarge)
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    "在接收端直接回复已转发的消息",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (remoteReply) "已开启" else "未开启",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = mutedTextColor()
                             )
@@ -836,6 +879,9 @@ fun SettingsScreen(
 
     if (showDeviceTag) {
         com.airbridge.relay.ui.DeviceTagSheet(revision) { showDeviceTag = false }
+    }
+    if (showRemoteReply) {
+        com.airbridge.relay.ui.RemoteReplySheet(revision) { showRemoteReply = false }
     }
 }
 

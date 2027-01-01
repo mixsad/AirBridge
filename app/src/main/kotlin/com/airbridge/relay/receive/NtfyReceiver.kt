@@ -13,6 +13,7 @@ import com.airbridge.relay.core.VerificationCode
 import com.airbridge.relay.data.AppDatabase
 import com.airbridge.relay.data.ReceivedEntity
 import com.airbridge.relay.data.ReceiverConfig
+import com.airbridge.relay.reply.ReplyProtocol
 import com.airbridge.relay.util.ImageStore
 import com.airbridge.relay.util.Notify
 import kotlinx.coroutines.CoroutineScope
@@ -266,6 +267,9 @@ object NtfyReceiver {
         if (rawBody.isEmpty() && attachment == null) return
 
         val type = typeOf(message.tags)
+        val replyable = message.tags.any { it.equals(ReplyProtocol.TAG_REPLYABLE, ignoreCase = true) } &&
+            (type == EventType.SMS || type == EventType.NOTIFICATION) && message.id.isNotBlank()
+        val replyId = message.id.takeIf { replyable }
         val title = message.title.trim().ifBlank { defaultTitle(type) }
         val receivedAt = if (message.time > 0) message.time * 1_000 else System.currentTimeMillis()
         val code = VerificationCode.extract("$title\n$rawBody")
@@ -294,7 +298,8 @@ object NtfyReceiver {
                     imageWidth = image?.width ?: 0,
                     imageHeight = image?.height ?: 0,
                     imageAnimated = image?.animated == true,
-                    imageName = image?.name
+                    imageName = image?.name,
+                    replyId = replyId
                 )
             )
             val cutoff = System.currentTimeMillis() - RETENTION_MILLIS

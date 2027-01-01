@@ -46,5 +46,9 @@ data class RelayEvent(
     val code: String? = null,
     val simSlot: Int = -1,
     val timestamp: Long = System.currentTimeMillis(),
-    val image: EventImage? = null
+    val image: EventImage? = null,
+    /** 原通知的 key，远程回复时用来找回原通知的快捷回复动作。 */
+    val notificationKey: String? = null,
+    /** 应用通知是否带快捷回复（RemoteInput）；短信设为 true，回复时再匹配系统短信通知。 */
+    val replyable: Boolean = false
 )

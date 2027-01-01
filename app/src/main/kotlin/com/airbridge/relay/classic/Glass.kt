@@ -45,6 +45,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -470,8 +471,10 @@ fun GlassTextField(
     modifier: Modifier = Modifier,
     hint: String = "",
     singleLine: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
     secret: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     val accent = accentColor()
     val shape = RoundedCornerShape(12.dp)
@@ -487,7 +490,7 @@ fun GlassTextField(
     }
 
     Column(modifier.fillMaxWidth().bringIntoViewRequester(requester)) {
-        Text(
+        if (label.isNotEmpty()) Text(
             label,
             style = MaterialTheme.typography.bodySmall,
             color = mutedTextColor(),
@@ -497,10 +500,12 @@ fun GlassTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = singleLine,
+            maxLines = if (singleLine) 1 else maxLines,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(accent),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (singleLine) 48.dp else 96.dp)

@@ -557,6 +557,7 @@ fun ReceiverScreen(
             timeMillis = item.receivedAt,
             imagePath = item.imagePath,
             imageAnimated = item.imageAnimated,
+            replyId = item.replyId,
             onDismiss = { detail = null }
         )
     }

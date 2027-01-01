@@ -19,6 +19,16 @@ import com.airbridge.relay.core.VerificationCode
 /** 读取本机通知。同时承担来电号码的兜底来源（读拨号盘通知）。 */
 class NotificationCollector : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         // 系统回调里抛异常会拖垮整个进程，这里兜住单条通知的解析异常
         runCatching { handle(sbn) }
@@ -142,7 +152,18 @@ class NotificationCollector : NotificationListenerService() {
         AppGraph.settings.noteRecentPackage(pkg)
         Relay.submit(
             this,
-            RelayEvent(EventType.NOTIFICATION, pkg, displayTitle, body, code, -1, sbn.postTime, image)
+            RelayEvent(
+                type = EventType.NOTIFICATION,
+                source = pkg,
+                title = displayTitle,
+                body = body,
+                code = code,
+                simSlot = -1,
+                timestamp = sbn.postTime,
+                image = image,
+                notificationKey = sbn.key,
+                replyable = com.airbridge.relay.reply.DirectReply.hasReplyAction(notification)
+            )
         )
     }
 
@@ -197,7 +218,10 @@ class NotificationCollector : NotificationListenerService() {
                 packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
             }.getOrDefault(pkg)
 
-    private companion object {
+    companion object {
+        @Volatile
+        internal var instance: NotificationCollector? = null
+
         /** Android 15+ 对含验证码的通知做 OTP 脱敏时，未受信任的通知监听器会读到这段占位文字。 */
         const val REDACTED_TEXT = "Sensitive notification content hidden"
 

@@ -43,6 +43,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -251,7 +252,8 @@ fun GlassTextField(
     singleLine: Boolean = true,
     maxLines: Int = Int.MAX_VALUE,
     secret: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     val accent = accentColor()
     val shape = RoundedCornerShape(15.dp)
@@ -287,6 +289,7 @@ fun GlassTextField(
             keyboardOptions = if (secret && keyboardOptions == KeyboardOptions.Default) KeyboardOptions(
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false
             ) else keyboardOptions,
+            keyboardActions = keyboardActions,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (singleLine) 48.dp else 64.dp)
