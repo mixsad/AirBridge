@@ -250,7 +250,9 @@ internal fun SignalField(form: SignalForm, touch: SignalTouch, modifier: Modifie
                     if (interacting) activeUntil = frame + 400_000_000L
                     val powerSave = runCatching { powerManager?.isPowerSaveMode == true }.getOrDefault(false)
                     val idle = frame > activeUntil
-                    val minInterval = if (powerSave || idle) 32_000_000L else 13_000_000L
+                    // 交互帧预算取 10ms：60Hz 屏满帧 60fps，90Hz 屏满帧 90fps，
+                    // 120Hz 屏按每两帧一次约 60fps，144Hz 屏约 72fps，避免固定阈值让 90Hz 掉到 45fps。
+                    val minInterval = if (powerSave || idle) 32_000_000L else 10_000_000L
                     if (previous != 0L && frame - previous < minInterval) return@withFrameNanos
                     // 快速甩动时优先保护文字对比度，回到顶部后柔和恢复清晰度。
                     val wanted = touch.recession
