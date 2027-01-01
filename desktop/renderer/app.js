@@ -82,6 +82,12 @@
     detailCodeValue: $('detailCodeValue'),
     copyDetailCode: $('copyDetailCode'),
     copyDetailAll: $('copyDetailAll'),
+    detailReply: $('detailReply'),
+    replyText: $('replyText'),
+    replyCount: $('replyCount'),
+    replyStatus: $('replyStatus'),
+    replySendBtn: $('replySendBtn'),
+    replySendLabel: $('replySendLabel'),
     closeDrawer: $('closeDrawer'),
     toastWrap: $('toastWrap')
   };
@@ -98,6 +104,11 @@
   let resetTimer = null;
   let clearArmed = false;
   let clearTimer = null;
+  let replyForId = null;
+  let replyText = '';
+  let replyBusy = false;
+  let replyStatus = null;
+  let replySeq = 0;
 
   let transferAddress = '';
   let transferCode = '';
@@ -921,8 +932,8 @@
     els.switchAutoLaunch.setAttribute('aria-checked', state.settings.autoLaunch ? 'true' : 'false');
     els.switchNotifications.setAttribute('aria-checked', state.settings.notifications ? 'true' : 'false');
     els.historyCount.textContent = `${state.history.length} 条`;
-    els.aboutVersion.textContent = `版本 ${state.version || '0.15.28'}`;
-    els.versionCurrent.textContent = state.version || '0.15.28';
+    els.aboutVersion.textContent = `版本 ${state.version || '0.15.29'}`;
+    els.versionCurrent.textContent = state.version || '0.15.29';
     const platformLabel = state.platform === 'darwin' ? 'macOS' : (state.platform === 'win32' ? 'Windows' : (state.platform || '—'));
     els.versionPlatform.textContent = state.arch ? `${platformLabel} · ${state.arch}` : platformLabel;
 
@@ -1015,11 +1026,81 @@
       els.detailCode.hidden = true;
       els.detailCodeValue.textContent = '';
     }
+    renderReplyUi();
+  }
+
+  function replyReasonText(reason) {
+    switch (reason) {
+      case 'expired': return '该消息已过期，无法回复';
+      case 'notification_gone': return '发送手机上的原通知已消失，无法快捷回复';
+      case 'redacted': return '通知内容被系统隐藏，无法确认要回复的会话';
+      case 'unsupported': return '该通知不支持快捷回复';
+      case 'listener_off': return '发送手机未开启通知读取或远程回复';
+      default: return '回复失败，请在发送手机上重试';
+    }
+  }
+
+  function renderReplyUi() {
+    const msg = currentDetail;
+    const canReply = !!(msg && msg.replyable === true && (msg.type === 'sms' || msg.type === 'notification'));
+    els.detailReply.hidden = !canReply;
+    if (!canReply) return;
+    if (els.replyText.value !== replyText) els.replyText.value = replyText;
+    els.replyText.disabled = replyBusy;
+    els.replyCount.textContent = `${replyText.length} / 500`;
+    els.replySendBtn.disabled = replyBusy || !replyText.trim();
+    els.replySendLabel.textContent = replyBusy ? '发送中…' : '发送回复';
+    if (replyStatus && replyStatus.text) {
+      els.replyStatus.hidden = false;
+      els.replyStatus.textContent = replyStatus.text;
+      els.replyStatus.className = `reply-status ${replyStatus.tone || ''}`.trim();
+    } else {
+      els.replyStatus.hidden = true;
+      els.replyStatus.textContent = '';
+      els.replyStatus.className = 'reply-status';
+    }
+  }
+
+  async function sendReply() {
+    if (replyBusy || !currentDetail) return;
+    const text = replyText.trim();
+    if (!text) return;
+    const id = currentDetail.id;
+    const token = ++replySeq;
+    replyBusy = true;
+    replyStatus = { tone: '', text: '发送中，等待发送手机确认…' };
+    renderReplyUi();
+    let result;
+    try {
+      result = await window.airbridge.sendReply(id, text);
+    } catch (_) {
+      result = { ok: false, error: '回复发送失败，请重试' };
+    }
+    if (token !== replySeq || selectedId !== id) return;
+    replyBusy = false;
+    if (result && result.ok) {
+      replyText = '';
+      replyStatus = { tone: 'ok', text: '已回复' };
+    } else if (result && result.timeout) {
+      replyStatus = { tone: 'error', text: '未收到发送手机确认，请检查通知是否仍在' };
+    } else if (result && result.reason) {
+      replyStatus = { tone: 'error', text: replyReasonText(result.reason) };
+    } else {
+      replyStatus = { tone: 'error', text: (result && result.error) || '回复发送失败，请稍后重试' };
+    }
+    renderReplyUi();
   }
 
   async function openDetail(id) {
     const msg = state.history.find((m) => m.id === id);
     if (!msg) return;
+    if (replyForId !== id) {
+      replyForId = id;
+      replyText = '';
+      replyStatus = null;
+      replyBusy = false;
+      replySeq++;
+    }
     selectedId = id;
     populateDetail(msg);
     els.detailDrawer.classList.add('open');
@@ -1371,8 +1452,28 @@
       if (!currentDetail) return;
       copy(`${currentDetail.title || ''}\n${currentDetail.body || ''}`.trim(), '全文已复制');
     });
+    els.replyText.addEventListener('input', () => {
+      replyText = els.replyText.value.slice(0, 500);
+      if (els.replyText.value !== replyText) els.replyText.value = replyText;
+      if (!replyBusy) replyStatus = null;
+      renderReplyUi();
+    });
+    els.replyText.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        sendReply();
+      }
+    });
+    els.replySendBtn.addEventListener('click', sendReply);
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeDrawer();
+      if (e.key === 'Escape' && !e.isComposing) {
+        if (document.activeElement === els.replyText) {
+          els.replyText.blur();
+        } else {
+          closeDrawer();
+        }
+      }
     });
   }
 

@@ -26,6 +26,7 @@
     <symbol id="i-phone-small" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M10.5 18.5h3"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8.5L2 8.5 21 3Z"/></symbol>
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/></symbol>
     <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3.5 9.5a12 12 0 0 1 17 0"/><path d="M6.6 13a8 8 0 0 1 10.8 0"/><path d="M9.7 16.4a3.8 3.8 0 0 1 4.6 0"/><circle cx="12" cy="19.4" r="1"/></symbol>
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5.5m0 0L8.2 9.3M12 5.5l3.8 3.8"/><path d="M5 15.5v2A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-2"/></symbol>
@@ -254,12 +255,12 @@
               <div class="glass settings-card wide" id="updateCard">
                 <div class="card-head-row">
                   <div class="card-title">版本与更新</div>
-                  <span class="soft-pill" id="aboutVersion">版本 0.15.28</span>
+                  <span class="soft-pill" id="aboutVersion">版本 0.15.29</span>
                 </div>
                 <div class="update-layout">
                   <div class="update-left">
                     <div class="info-rows">
-                      <div class="info-row"><span>当前版本</span><strong id="versionCurrent">0.15.28</strong></div>
+                      <div class="info-row"><span>当前版本</span><strong id="versionCurrent">0.15.29</strong></div>
                       <div class="info-row"><span>运行平台</span><strong id="versionPlatform">—</strong></div>
                       <div class="info-row"><span>更新来源</span><strong>GitHub Release</strong></div>
                     </div>
@@ -404,6 +405,21 @@
       <button class="btn btn-primary small" id="copyDetailCode">
         <svg class="icon"><use href="#i-copy"/></svg>
         复制验证码
+      </button>
+    </div>
+    <div class="detail-reply" id="detailReply" hidden>
+      <div class="reply-head">
+        <div>
+          <span>回复</span>
+          <small>在发送手机上通过原通知快捷回复</small>
+        </div>
+        <span class="reply-count" id="replyCount">0 / 500</span>
+      </div>
+      <textarea id="replyText" class="glass-textarea reply-input" rows="3" maxlength="500" placeholder="输入回复内容…" spellcheck="false"></textarea>
+      <div class="reply-status" id="replyStatus" hidden></div>
+      <button class="btn btn-primary full" id="replySendBtn" disabled>
+        <svg class="icon"><use href="#i-send"/></svg>
+        <span id="replySendLabel">发送回复</span>
       </button>
     </div>
     <div class="drawer-foot">

@@ -8,7 +8,7 @@ Forward **SMS / verification codes / app notifications / missed calls** from an 
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![ios](https://img.shields.io/badge/iOS-15.0%2B%20sideload-000000)
-![version](https://img.shields.io/badge/version-0.15.28-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.29-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge particle status screen">
@@ -43,7 +43,8 @@ So I built this app: leave the Android spare somewhere with power and a network,
 ## Features
 
 - **SMS forwarding**: dual SIM, long SMS reassembly, automatic verification-code detection; full text and codes can be copied or opened from the push.
-- **App notification forwarding**: pick apps from an icon grid to forward or block (“Forward selected” / “Block selected” one-tap switch), with keyword filters and quiet hours; the Rules page shows the chosen apps, expandable to all, searchable by name or package and removable with a tap.
+- **App notification forwarding**: pick apps from an icon grid to forward or block (“Forward selected” / “Block selected” one-tap switch), with keyword filters and quiet hours; the Rules page shows the chosen apps, expandable to all, searchable by name or package and removable with a tap. SMS and app notifications can now use separate keyword lists (app keywords are off by default), and you can forward verification-code SMS only; calls are not affected by keywords.
+- **Remote reply**: after enabling Settings → Messages → Remote reply on the sender, a receiver (another Android AirBridge or a paired desktop) can type a reply directly in the detail view of a forwarded SMS or app notification. The sending phone submits it through the original notification's quick-reply action to the same conversation, without opening WeChat or the SMS app and without accessibility permission. Off by default.
 - **Incoming and missed call alerts**: call notifications include call time, number region and missed-call ring duration. Region lookup uses built-in offline data; no network, no number upload. Customize which fields are shown with live preview under “Status → Call alerts → Call notification details”.
 - **9 sending channels**: Bark, Feishu, WeCom, DingTalk, Telegram, ntfy, **Desktop**, Email SMTP, and custom Webhook.
 - **Encrypted Bark push**: the Bark channel accepts an AES-256-GCM key (16 / 24 / 32 characters map to AES-128/192/256; 32 recommended) and then sends ciphertext only. “Save to Bark history” can be turned off (isArchive=0), and “Auto-expiry” removes notifications after a chosen time (ttl). Pasting “Address and Key”, a full push URL, an example command or JSON from Bark's home page still extracts the Device Key.
@@ -125,12 +126,12 @@ Download from [GitHub Releases](https://github.com/mixsad/AirBridge/releases) (`
 
 - **Website**: <https://airbridge.traesite.cn> (Chinese and English pages; APK, desktop and iOS downloads live here)
 - **GitHub Releases**: <https://github.com/mixsad/AirBridge/releases>
-- Android APK: current version **0.15.28**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
+- Android APK: current version **0.15.29**, about 22 MB, requires **Android 5.0 or newer**; the sender, the receiver and LAN transfer all use the same APK.
 - Desktop: `mac-arm64` (Apple silicon), `mac-x64` (Intel Macs), `win-x64` (Windows 64-bit).
 - **iOS client**: unsigned sideload IPA and installation notes on the [official iOS page](https://airbridge.traesite.cn/ios-en.html) (also available from [GitHub Releases](https://github.com/mixsad/AirBridge/releases)), requires iOS 15.0 or newer; no install is needed if the iPhone only receives.
 
 > **Upgrading from an older version? The previous domain is gone.**
-> On 0.15.14 and earlier, [download the 0.15.28 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.28/AirBridge-v0.15.28.apk) in your phone browser and install it over the existing app.
+> On 0.15.14 and earlier, [download the 0.15.29 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk) in your phone browser and install it over the existing app.
 > On 0.15.15 and later, use Settings → Version → Check for updates.
 
 In-app update on 0.15.15+: fetch the latest GitHub Release → tap “Download and install” → the APK is downloaded from the official site → signature verified → system installer opens (the first time you'll be asked to allow “install unknown apps”).
@@ -140,7 +141,7 @@ The desktop app checks for updates under Settings → Version & updates, verifie
 
 ### 1. Install on the Android phone
 
-[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.28/AirBridge-v0.15.28.apk) or build it with the commands below.
+[Download the APK for Android 5.0 and later](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk) or build it with the commands below.
 
 ```bash
 bash scripts/build.sh        # output: dist/AirBridge-v<version>.apk

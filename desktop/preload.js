@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('airbridge', {
   markRead: (id) => ipcRenderer.invoke('history:read', id),
   markAllRead: () => ipcRenderer.invoke('history:read-all'),
   clearHistory: () => ipcRenderer.invoke('history:clear'),
+  sendReply: (messageId, text) => ipcRenderer.invoke('reply:send', { messageId, text }),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   copyText: (text) => ipcRenderer.invoke('clip:copy', text),
   openExternal: (url) => ipcRenderer.invoke('open:external', url),

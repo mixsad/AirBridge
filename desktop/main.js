@@ -23,6 +23,7 @@ const QRCode = require('qrcode');
 const { TransferManager, parseTransferInput } = require('./transfer');
 const { QuickDrop } = require('./quick');
 const { Updater } = require('./updater');
+const { sendRemoteReply } = require('./reply');
 
 const APP_NAME = 'AirBridge';
 const APP_ID = 'com.airbridge.desktop';
@@ -164,7 +165,8 @@ function sanitizeHistoryItem(item) {
     simSlot: finiteNumber(item.simSlot, -1),
     timestamp,
     receivedAt,
-    read: !!item.read
+    read: !!item.read,
+    replyable: item.replyable === true
   };
 }
 
@@ -391,7 +393,8 @@ function handleNtfyMessage(evt) {
     simSlot: finiteNumber(payload.simSlot, -1),
     timestamp: finiteNumber(payload.timestamp, Date.now()),
     receivedAt: Date.now(),
-    read: false
+    read: false,
+    replyable: payload.replyable === true
   };
 
   const dupe = store.history.some((m) => m.id === id);
@@ -671,6 +674,18 @@ function setupIpc() {
       broadcast();
     }
     return publicState();
+  });
+
+  ipcMain.handle('reply:send', async (event, payload) => {
+    if (event.senderFrame !== mainWindow?.webContents.mainFrame) {
+      return { ok: false, error: '无效请求' };
+    }
+    return sendRemoteReply({
+      history: store ? store.history : [],
+      config,
+      messageId: payload && payload.messageId,
+      text: payload && payload.text
+    });
   });
 
   ipcMain.handle('clip:copy', (event, text) => {

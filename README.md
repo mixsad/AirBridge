@@ -8,7 +8,7 @@
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![ios](https://img.shields.io/badge/iOS-15.0%2B%20sideload-000000)
-![version](https://img.shields.io/badge/version-0.15.28-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.29-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge 粒子界面状态页">
@@ -45,7 +45,8 @@
 ## 功能
 
 - **短信转发**：多卡、长短信拼接、自动识别验证码；正文与验证码可在推送里直接复制或查看全文。
-- **App 通知转发**：用应用图标网格选择要转发或屏蔽的 App（「只转发选中的」/「只屏蔽选中的」一键切换），支持关键词过滤与免打扰时段；规则页直接显示已选应用名单，可展开全部、按名称或包名搜索并点按移除。
+- **App 通知转发**：用应用图标网格选择要转发或屏蔽的 App（「只转发选中的」/「只屏蔽选中的」一键切换），支持关键词过滤与免打扰时段；规则页直接显示已选应用名单，可展开全部、按名称或包名搜索并点按移除。短信与 App 通知可分别设置关键词（App 通知关键词默认关闭），还可只转发验证码短信；来电不受关键词影响。
+- **远程回复**：发送端开启「设置 → 消息 → 远程回复」后，接收端（另一台安卓 AirBridge 或已配对的电脑端）可在短信、应用通知详情里直接输入回复，由发送手机通过原通知的快捷回复提交到原会话，不打开微信或短信界面，也不需要无障碍权限；默认关闭。
 - **来电与未接来电提醒**：来电通知附带来电时间、号码归属地和未接响铃时长；归属地使用内置离线号段数据查询，不联网、不上传号码。可在「状态 → 来电提醒 → 来电通知内容」中自定义显示哪些字段并实时预览。
 - **9 个发送通道**：Bark、飞书、企业微信、钉钉、Telegram、ntfy、**电脑端**、邮箱 SMTP、自定义 Webhook。
 - **Bark 加密推送**：Bark 通道支持 AES-256-GCM 密钥（16 / 24 / 32 个字符的密钥对应 AES-128/192/256，推荐 32 位），开启后只发密文；「保存到 Bark 历史记录」可关闭（isArchive=0），「自动过期时间」可让通知在指定时间后自动消失（ttl）。粘贴 Bark 首页的「地址和密钥」、整条推送地址、示例命令或 JSON 都会自动取出 Device Key。
@@ -132,12 +133,12 @@
 
 - **官网**：<https://airbridge.traesite.cn>（中英文页面，APK、电脑端与 iOS 客户端下载都在这里）
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
-- Android 安装包：当前 **0.15.28**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
+- Android 安装包：当前 **0.15.29**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
 - **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 15.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
-> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.28 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.28/AirBridge-v0.15.28.apk) 并直接覆盖安装，无需卸载旧版。
+> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.29 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk) 并直接覆盖安装，无需卸载旧版。
 > 0.15.15 及以后版本可在「设置 → 版本 → 检查更新」直接升级。
 
 0.15.15+ 的应用内更新流程：读取 GitHub 最新 Release → 点「下载并安装」→ 从官网直接下载 APK → 校验签名 → 拉起系统安装器（首次需要允许「安装未知应用」）。
@@ -147,7 +148,7 @@
 
 ### 1. 装到安卓手机
 
-[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.28/AirBridge-v0.15.28.apk)，也可以用以下命令自行构建。
+[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk)，也可以用以下命令自行构建。
 
 ```bash
 bash scripts/build.sh        # 产物：dist/AirBridge-v<版本>.apk
