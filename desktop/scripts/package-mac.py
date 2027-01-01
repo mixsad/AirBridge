@@ -7,7 +7,6 @@ zip 由 Python 标准库写出：中文文件名带 UTF-8 标记（任何解压�
 import json
 import os
 import stat
-import sys
 import zipfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
