@@ -19,6 +19,14 @@ class ReplyProtocolTest {
         assertNotEquals(envelope, ReplyProtocol.encryptCommand(command, key))
     }
 
+    @Test fun desktopPairingKeyEnvelopeInterop() {
+        // 电脑端用配对二维码里的 32 字节密钥加密，信封格式与 Android 端一致
+        val pairingKey = java.util.Base64.getDecoder().decode("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+        val envelope = """{"v":1,"iv":"AAECAwQFBgcICQoL","data":"VsfWGaprs8vNlRWcS+21YZVjd+hMkRn4R/GKlpQH2OHF3xQka1O2nHi4GbtxAyahsg45fCqct7ZbYQ5/JCsvTp0yVAEGE2ubcUsmcpcSaRo+9awfKg6AyeTVNLTWION43bJmLU9QgvYCrjSvYjnSOR+4Dw=="}"""
+        val expected = ReplyCommand("desktop-msg-1", "桌面端回复", 1_800_000_000_000L, "nonce-desktop-1")
+        assertEquals(expected, ReplyProtocol.decryptCommand(envelope, pairingKey))
+    }
+
     @Test fun ackRoundTripAndReasons() {
         val ack = ReplyAck("nonce-1", false, ReplyProtocol.REASON_NOT_FOUND)
         val envelope = ReplyProtocol.encryptAck(ack, key)

@@ -2,9 +2,13 @@ package com.airbridge.relay.send
 
 import android.content.Context
 import android.util.Base64
+import com.airbridge.relay.core.AppGraph
 import com.airbridge.relay.core.EventType
 import com.airbridge.relay.core.RelayEvent
 import com.airbridge.relay.data.ChannelConfig
+import com.airbridge.relay.reply.ReplyProtocol
+import com.airbridge.relay.reply.ReplyStore
+import com.airbridge.relay.reply.ReplyTarget
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -48,9 +52,11 @@ class DesktopSender : Sender {
         val topic = config.params["topic"].orEmpty()
         val keyBytes = Base64.decode(config.params["key"].orEmpty(), Base64.DEFAULT)
         val token = config.params["token"].orEmpty()
+        val replyable = wantsReply(event)
 
         val plain = fitPlain(
-            if (event.liveImage() != null) event.copy(body = withImageMarker(event.body, true)) else event
+            if (event.liveImage() != null) event.copy(body = withImageMarker(event.body, true)) else event,
+            replyable
         )
 
         val envelope = runCatching {
@@ -76,44 +82,73 @@ class DesktopSender : Sender {
 
         val headers = if (token.isNotBlank()) mapOf("Authorization" to "Bearer $token") else emptyMap()
         val result = Http.postJson(server, payload.toString(), headers)
-        return if (result.ok) SendResult.Ok else SendResult.Err(result.describe())
+        if (result.ok) {
+            rememberReply(context, event, result.body, replyable)
+            return SendResult.Ok
+        }
+        return SendResult.Err(result.describe())
     }
 
-    private fun buildPlain(event: RelayEvent, title: String, body: String): String = buildJsonObject {
-        put("v", 1)
-        put("type", event.type.wire)
-        put("source", event.source)
-        put("title", title)
-        put("body", body)
-        put("code", event.code?.let { JsonPrimitive(it) } ?: JsonPrimitive(null as String?))
-        put("simSlot", event.simSlot)
-        put("timestamp", event.timestamp)
-    }.toString()
+    private fun wantsReply(event: RelayEvent): Boolean =
+        AppGraph.settings.remoteReplyEnabled && event.replyable &&
+            (event.type == EventType.SMS || event.type == EventType.NOTIFICATION)
 
-    private fun plainBytes(event: RelayEvent, title: String, body: String): Int =
-        buildPlain(event, title, body).toByteArray(Charsets.UTF_8).size
+    private fun rememberReply(context: Context, event: RelayEvent, responseBody: String, enabled: Boolean) {
+        if (!enabled) return
+        val id = ReplyProtocol.messageId(responseBody) ?: return
+        ReplyStore.remember(
+            context.applicationContext,
+            ReplyTarget(
+                messageId = id,
+                type = event.type.wire,
+                source = event.source,
+                title = event.title,
+                body = event.body.take(200),
+                notificationKey = event.notificationKey,
+                createdAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    private fun buildPlain(event: RelayEvent, title: String, body: String, replyable: Boolean): String =
+        buildJsonObject {
+            put("v", 1)
+            put("type", event.type.wire)
+            put("source", event.source)
+            put("title", title)
+            put("body", body)
+            put("code", event.code?.let { JsonPrimitive(it) } ?: JsonPrimitive(null as String?))
+            put("simSlot", event.simSlot)
+            put("timestamp", event.timestamp)
+            if (replyable) put("replyable", true)
+        }.toString()
+
+    private fun plainBytes(event: RelayEvent, title: String, body: String, replyable: Boolean): Int =
+        buildPlain(event, title, body, replyable).toByteArray(Charsets.UTF_8).size
 
     /**
      * ntfy 单条 message 上限约 4KB：AES-GCM + Base64 会把正文放大约 1.5 倍，
      * 超长短信/通知先截断正文（保留标题），避免整条消息被公共服务器拒绝。
      */
-    private fun fitPlain(event: RelayEvent): String {
+    private fun fitPlain(event: RelayEvent, replyable: Boolean): String {
         var title = event.title
-        while (title.length > 1 && plainBytes(event, title, "") > MAX_PLAIN_BYTES) {
+        while (title.length > 1 && plainBytes(event, title, "", replyable) > MAX_PLAIN_BYTES) {
             title = title.dropLast(1)
         }
         val body = event.body
-        if (plainBytes(event, title, body) <= MAX_PLAIN_BYTES) return buildPlain(event, title, body)
+        if (plainBytes(event, title, body, replyable) <= MAX_PLAIN_BYTES) {
+            return buildPlain(event, title, body, replyable)
+        }
         var low = 0
         var high = body.length
         while (low < high) {
             val mid = (low + high + 1) / 2
             val candidate = if (mid < body.length) "${body.substring(0, mid)}…" else body
-            if (plainBytes(event, title, candidate) <= MAX_PLAIN_BYTES) low = mid else high = mid - 1
+            if (plainBytes(event, title, candidate, replyable) <= MAX_PLAIN_BYTES) low = mid else high = mid - 1
         }
         val kept = body.substring(0, low).trimEnd()
         val clipped = if (low < body.length) "$kept…" else kept
-        return buildPlain(event, title, clipped)
+        return buildPlain(event, title, clipped, replyable)
     }
 
     private companion object {

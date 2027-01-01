@@ -103,7 +103,7 @@ internal fun RemoteReplySheet(revision: Long, onDismiss: () -> Unit) {
                 ReplyInfoRow(
                     icon = Icons.Rounded.Lock,
                     title = "安全说明",
-                    subtitle = "仅同一 ntfy 主题配对的 AirBridge 接收端可回复，关闭开关立即失效"
+                    subtitle = "仅同一主题配对的 AirBridge 接收端或电脑端可回复，关闭开关立即失效"
                 )
             }
 
