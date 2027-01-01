@@ -8,7 +8,7 @@
 ![platform](https://img.shields.io/badge/Android-5.0%2B-3DDC84)
 ![desktop](https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-3565CC)
 ![ios](https://img.shields.io/badge/iOS-15.0%2B%20sideload-000000)
-![version](https://img.shields.io/badge/version-0.15.29-lightgrey)
+![version](https://img.shields.io/badge/version-0.15.30-lightgrey)
 
 <p align="center">
   <img src="docs/images/app-status-01519.jpg" width="30%" alt="AirBridge 粒子界面状态页">
@@ -133,12 +133,12 @@
 
 - **官网**：<https://airbridge.traesite.cn>（中英文页面，APK、电脑端与 iOS 客户端下载都在这里）
 - **GitHub Releases**：<https://github.com/mixsad/AirBridge/releases>
-- Android 安装包：当前 **0.15.29**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
+- Android 安装包：当前 **0.15.30**，约 22 MB，需要 **Android 5.0 及以上**；发送端、接收端、局域网传文件都用同一个 APK。
 - 电脑端：`mac-arm64`（Apple 芯片）、`mac-x64`（Intel Mac）、`win-x64`（Windows 64 位）。
 - **iOS 客户端**：未签名侧载版 IPA 与安装说明在 [官网 iOS 页面](https://airbridge.traesite.cn/ios.html)（也可在 [GitHub Releases](https://github.com/mixsad/AirBridge/releases) 下载），支持 iOS 15.0 及以上；iPhone 只当接收端时不需要安装。
 
 > **从旧版本升级？之前的域名已经停用。**
-> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.29 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk) 并直接覆盖安装，无需卸载旧版。
+> 0.15.14 及更早版本无法在 App 内更新：请用手机浏览器[下载 0.15.30 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.30/AirBridge-v0.15.30.apk) 并直接覆盖安装，无需卸载旧版。
 > 0.15.15 及以后版本可在「设置 → 版本 → 检查更新」直接升级。
 
 0.15.15+ 的应用内更新流程：读取 GitHub 最新 Release → 点「下载并安装」→ 从官网直接下载 APK → 校验签名 → 拉起系统安装器（首次需要允许「安装未知应用」）。
@@ -148,7 +148,7 @@
 
 ### 1. 装到安卓手机
 
-[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.29/AirBridge-v0.15.29.apk)，也可以用以下命令自行构建。
+[直接下载 Android 5.0 及以上版本的 APK](https://github.com/mixsad/AirBridge/releases/download/v0.15.30/AirBridge-v0.15.30.apk)，也可以用以下命令自行构建。
 
 ```bash
 bash scripts/build.sh        # 产物：dist/AirBridge-v<版本>.apk
